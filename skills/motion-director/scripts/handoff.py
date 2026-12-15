@@ -83,6 +83,10 @@ def plan_inputs(src):
             require(isinstance(module, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*\.js",module),
                     "Use project-local JavaScript modules")
             add(module, "module")
+        for face in studio.font_assets.declarations(plan,src):
+            add(face["file"],"font",face.get("credit",""))
+            if "notice" in face:
+                add(face["notice"],"font-notice")
         if "captions" in plan:
             name, _ = captions.options(plan["captions"])
             add(name, "captions", extensions={".srt",".vtt",".json"})
@@ -91,8 +95,8 @@ def plan_inputs(src):
             add(item["file"], "picture", item.get("credit",""))
             media.resolve(item,src,frames,max(plan["width"],plan["height"]))
     else:
-        require(not any(k in plan for k in ("modules","assets","captions")),
-                "Space cannot render Studio modules, captions or assets")
+        require(not any(k in plan for k in ("modules","assets","captions","fonts")),
+                "Space cannot render Studio modules, captions, fonts or assets")
         space.Scene(plan, studio.read(scene))
 
     if plan["audio"] != "none" and ((src/"score.json").is_file() or plan["audio"] == "required"):
@@ -162,7 +166,7 @@ def receipt_for(render, preview):
     return data
 
 
-def instructions(kind, flags, report, has_score, linked):
+def instructions(kind, flags, report, has_score, linked, has_fonts=False):
     lines = ["# Motion Director · 交接说明", "",
              "先检查工程代码与素材授权，再打开可信预览。修改前保留原包，在新的目录导出。",
              "Inspect code and rights before opening a trusted preview. Edit the source folder and keep this archive intact.",
@@ -184,6 +188,9 @@ def instructions(kind, flags, report, has_score, linked):
     lines += ["安装兼容的 Motion Director，设置 SKILL 为安装目录。从解压目录执行。先用小尺寸检查字体与构图。",
               "Set SKILL to a compatible Motion Director installation. From this directory run the commands below. Check fonts and framing first.", "",
               "```sh"]
+    if has_fonts:
+        lines += ['# Only to rebuild the supplied font project. Use a project virtual environment.',
+                  'python3 -m pip install -r "$SKILL/scripts/font-requirements.txt"']
     if kind=="studio":
         lines += [f'python3 "$SKILL/scripts/studio.py" preview source --out proof{flags}',
                   'python3 "$SKILL/scripts/studio.py" setup --tools renderer-tools',
@@ -264,7 +271,7 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
     require(bool(master)==bool(evidence), "Provide both --master and --review, or omit both")
     kind,entries=plan_inputs(source)
     require(render is None or kind=="studio","Use --master and --review for Space")
-    imports=[row for row in entries if set(row["roles"]) & {"picture","audio"}]
+    imports=[row for row in entries if set(row["roles"]) & {"picture","audio","font"}]
     require(not imports or include_media,
             "This project references original media. Inspect with list, then use --include-media to include whole files")
     flags=(" --portrait" if portrait else "")+(f" --short-side {short_side}" if short_side is not None else "")
@@ -304,7 +311,7 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
             studio.write(base/"receipt.json",studio.dump(receipt))
         copy_input(studio.HERE.parent/"LICENSE",base/"LICENSE-motion-director.txt")
         studio.write(base/"README.md", instructions(kind,flags,report,(project/"score.json").is_file(),
-                                                     render is not None))
+                                                     render is not None, bool(plan.get("fonts"))))
         rate,total,_=review.timeline(plan)
         summary={"format":"motion-director/1","engine":kind,"inputs":entries,
                  "width":plan["width"],"height":plan["height"],"frames":total,"fps":str(rate),
@@ -325,7 +332,7 @@ def main():
     create=commands.add_parser("pack",help="Collect an editable project and optional reviewed master")
     create.add_argument("source",type=Path)
     create.add_argument("--out",type=Path,required=True,help="New .zip archive")
-    create.add_argument("--include-media",action="store_true",help="Include entire declared picture and audio files")
+    create.add_argument("--include-media",action="store_true",help="Include declared picture, audio and font files in full")
     create.add_argument("--portrait",action="store_true",help="Resolve a portrait Studio preview")
     create.add_argument("--short-side",type=int,help="Resolve the Studio proof at this short edge")
     create.add_argument("--render",type=Path,help="Include a Studio output with a verified receipt")

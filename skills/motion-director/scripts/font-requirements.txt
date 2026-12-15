@@ -1,0 +1,2 @@
+# Optional. Only needed when declaring local TTF or OTF faces in plan.fonts.
+fonttools==4.62.1

@@ -113,6 +113,38 @@ globalThis.drawFrame = s => {
 - For essential facts, names or source lines give each text element a stable ID and declare [reading windows](visibility.md). Studio checks exact wording and measures the ink on the finished source composite. Confirm actual glyphs in the encoded master.
 - Keep the paused timeline and media contracts intact. See [HyperFrames](hyperframes.md) for the legacy study and engine checks. Never post generated dependencies, customer inputs or private timing data with public source by accident.
 
+## Local type
+
+For cleared, project-local title or brand fonts install the optional parser in a project environment. The default Studio works without it.
+
+```sh
+python3 -m pip install -r "$SKILL/scripts/font-requirements.txt"
+```
+
+Add a `fonts` array to `plan.json`. This example uses the two files from the repository’s `examples/night-post/`.
+
+```json
+{
+  "fonts": [{
+    "id": "post",
+    "file": "night-post.ttf",
+    "roles": ["display"],
+    "required": "夜邮 · NIGHT POST 24",
+    "credit": "Original lettering · MIT",
+    "notice": "LETTERING-LICENSE.txt"
+  }]
+}
+```
+
+```js
+s.text("夜邮",s.w/2,680,{id:"title",font:s.font("post"),size:328,weight:400,align:"center"});
+```
+
+- Use project-relative standalone TTF or OTF files. The build embeds the **entire file** in `font-info.js`. Every worker loads the binary before drawing frame zero. No font installation is required on the viewer’s Mac or PC. Confirm the right to embed it before previewing. For [editable delivery](handoff.md) also confirm redistribution rights. Keep the notice alongside it. This is independent of the license on the code.
+- `id` must be unique, start with a letter and contain only ASCII letters, digits, dashes and underscores. Optional `roles` prepend this face to `s.theme.display`, `sans` or `mono`. Assign each role once. `s.font(id)` selects the family directly. Supply matching CSS `weight` and `italic` to text calls to avoid synthesized faces. The default face description uses the font's OS/2 metadata. For a different declared instance set a numeric `weight` and `style` of `normal` or `italic`. Verify variable axes visually.
+- A lowercase `sha256` pins the actual bytes. Inspect `fonts.json` for the digest, family, mappings and notice. `required` is always checked before drawing. `s.text` and `s.measure` also check the primary local face at the frame of use. A missing character stops the probe by default. Only when fallback is intended, set `strict` to `false` and inspect each `font_fallback` in the report. The fallback itself can vary between computers.
+- 字体预检只能判断 Unicode 映射。手写 Canvas、轮廓图、原片里的字不会自动登记。字形质量、繁简与地区字形、连字、变体、组合符号、实际选中的字重及最终像素仍需看成片。只给展示字分配 `display`，避免把片名专用字用于字幕和整段正文。
+
 ## Media
 
 Keep short, cleared SDR sources in the project. Add this optional field to a plan with at least 90 frames.

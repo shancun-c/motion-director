@@ -11,6 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import captions
+import font_assets
 import media
 import review
 import sound
@@ -179,7 +180,7 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
     modules = plan.get("modules", [])
     if not isinstance(modules, list) or not all(
             isinstance(m, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*\.js", m)
-            and m.lower() not in ("scene.js", "plan.js", "peaks.js", "cues.js", "media-info.js")
+            and m.lower() not in ("scene.js", "plan.js", "peaks.js", "cues.js", "media-info.js", "font-info.js")
             and local(m) for m in modules):
         raise ValueError("plan.modules must list local JS filenames such as product.js")
     if len(modules) != len({m.lower() for m in modules}):
@@ -198,6 +199,13 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
     write(root/"plan.js", "globalThis.MD_PLAN = " + dump(plan) + ";")
     libraries = list(RUNTIME)
     tracks = []
+    faces=font_assets.prepare(plan,source,root)
+    if faces:
+        libraries.append("fonts.js")
+        tracks.append("font-info.js")
+        for face in faces:
+            if not face["credit"].strip():
+                print(f'Font {face["id"]} has no credit. Check embedding and handoff rights.',file=sys.stderr)
     text = captions.prepare(plan,source,root)
     if text:
         for warning in text["warnings"]:

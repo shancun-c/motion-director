@@ -12,11 +12,13 @@ python3 "$SKILL/scripts/handoff.py" check island-source.zip
 
 Every package has `README.md`, `source/`, a file manifest and a license for the Motion Director code. A Studio package also has `preview/preview.html` with the assembled scripts and sound. Extract the whole ZIP first. A [Space](space.md) package contains the editable sculpture and frame plan, with instructions to render a still or a film. To make changes, edit `source/` and rebuild with a compatible Skill. The recipient still needs the [render tools](studio.md#local-renderer) for a new Studio MP4.
 
-**带外部素材的工程**　先检查 `list`。有权一并交接图片、视频或音轨原件时用 `--include-media`。即使时间轴只取了 2 秒，交接包也会包含整份原件。原始文件可能含定位、备注、未采用镜头等内容。授权只及成片时，单独交付成片。字幕、JS 模块、文案、审片页、笔记和预览也可能带有私有信息。检查完成前不要外发。
+**带外部素材的工程**　先检查 `list`。有权一并交接图片、视频、字体或音轨原件时用 `--include-media`。即使时间轴只取了 2 秒，交接包也会包含整份原件。原始文件可能含定位、备注、未采用镜头等内容。授权只及成片时，单独交付成片。字幕、JS 模块、文案、审片页、笔记和预览也可能带有私有信息。检查完成前不要外发。
 
 ```sh
 python3 "$SKILL/scripts/handoff.py" pack island --include-media --out island-with-inputs.zip
 ```
+
+[Local type](studio.md#local-type) goes into both the editable project and its preview. Confirm font embedding and file redistribution terms separately. A font notice in the manifest records the supplied text and cannot grant permission. For restricted type deliver only a cleared master or use an authorized alternative, then recheck the layout.
 
 ## Include a reviewed export
 

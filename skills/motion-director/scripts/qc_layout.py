@@ -266,6 +266,42 @@ def check_reads(audit, records=()):
     return results
 
 
+def font_coverage(audit, records):
+    """Summarize the Unicode mappings consulted by Stage.measure in each observed frame."""
+    faces=audit.plan.get("fonts",[])
+    require(isinstance(faces,list) and all(isinstance(face,dict) and valid_id(face.get("id"))
+                                          for face in faces),"Use named local font entries")
+    summary={face["id"]:dict(measured_frames=0,missing=set()) for face in faces}
+    require(len(summary)==len(faces),"Use distinct font IDs")
+    for record in records:
+        n=record["frame"]
+        if "fonts" not in record:
+            audit.add("font_coverage",n,n+1,"No font coverage data. Regenerate the layout.","minor")
+            continue
+        rows=record["fonts"]
+        require(isinstance(rows,list),f"Expected a font list at frame {n}")
+        seen=set()
+        for item in rows:
+            require(isinstance(item,dict) and valid_id(item.get("id")) and item["id"] in summary
+                    and item["id"] not in seen,f"Unknown or repeated font at frame {n}")
+            name=item["id"]
+            seen.add(name)
+            stats=summary[name]
+            missing=item.get("missing")
+            require(type(item.get("points")) is int and isinstance(missing,list)
+                    and all(type(k) is int and 0<=k<=0x10ffff for k in missing)
+                    and len(set(missing))==len(missing)<=item["points"]<=0x110000,
+                    f"Invalid font observations for {name} at frame {n}")
+            if item["points"]:
+                stats["measured_frames"]+=1
+            if missing:
+                stats["missing"].update(missing)
+                codes=" ".join(f"U+{k:04X}" for k in sorted(missing)[:6])
+                audit.add("font_fallback",n,n+1,
+                          f"{name} has no mapping for {codes}. Check the fallback glyphs.",subjects=(name,))
+    return {k:dict(v,missing=sorted(v["missing"])) for k,v in summary.items()}
+
+
 def check_layout(layout, audit):
     """Review supplied boxes in export pixels. No OCR or pixel visibility claim."""
     width, height = audit.plan["width"], audit.plan["height"]
@@ -322,6 +358,8 @@ def check_layout(layout, audit):
                     safe=safe, min_text_px=minimum, reference_frames=len(audit.references))
     if measured or unknown:
         coverage.update(ink_boxes=measured, ink_unknown_boxes=unknown)
+    if audit.plan.get("fonts"):
+        coverage["fonts"]=font_coverage(audit,records)
     if audit.qc.get("reads"):
         coverage["reads"] = check_reads(audit, records)
         audit.warnings.sort(key=itemgetter("frame"))

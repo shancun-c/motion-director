@@ -91,6 +91,12 @@
       if (!Number.isFinite(this.fps) || this.fps <= 0) throw Error("Stage expects a positive numeric fps");
       this.theme = styles.get(plan.style);
       if (!this.theme) throw Error("Unknown style: " + plan.style);
+      if (plan.fonts?.length) {
+        this.typeKit=globalThis.MD_TYPE;
+        this.typeUse=new Map();
+        if (!this.typeKit) throw Error("Rebuild this project with font assets");
+        this.theme=this.typeKit.theme(this.theme);
+      }
       this.scale = Math.min(canvas.width, canvas.height) / 1080;
       this.w = canvas.width / this.scale;
       this.h = canvas.height / this.scale;
@@ -100,6 +106,7 @@
     }
 
     draw(frame, paint) {
+      if (this.typeKit) this.typeUse=new Map();
       const c = this.c;
       if (!Number.isInteger(frame) || frame < 0 || frame >= this.frames) throw Error("Frame out of range: " + frame);
       this.frame = frame;
@@ -123,7 +130,13 @@
         c.restore();
         c.beginPath();
       }
-      return {frame, shot:this.shot.id, boxes:this.boxes};
+      const audit={frame, shot:this.shot.id, boxes:this.boxes};
+      if (this.typeKit) audit.fonts=this.typeKit.stats(this.typeUse);
+      return audit;
+    }
+    font(id) {
+      if (!this.typeKit) throw Error("Declare a font in plan.fonts before requesting "+id);
+      return this.typeKit.stack(id);
     }
     at(start, frames, curve) { return progress(this.frame, start, frames, curve); }
     scope(fn) {
@@ -220,6 +233,7 @@
       const c = this.c;
       const {size = 64, weight = 500, align = "left", font = this.theme.sans,
              italic = false, tracking = 0, maxWidth = Infinity} = opts;
+      if(this.typeKit)this.typeKit.check(this.typeUse,font,String(text),this.frame);
       if (!(size > 0 && maxWidth > 0)) throw Error("Use positive size and maxWidth");
       c.textAlign = align;
       c.textBaseline = "alphabetic";

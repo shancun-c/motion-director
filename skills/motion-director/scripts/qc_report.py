@@ -392,6 +392,12 @@ if (sound) {
 }
 $('layout').hidden = !geometry;
 if (geometry) text($('layout'),'p',geometry.boxes + ' supplied boxes over ' + geometry.frames + '/' + geometry.total_frames + ' frames. Inspect type and masks on the final picture.');
+for (const [id, face] of Object.entries(geometry?.fonts || {})) {
+  const missing=face.missing.slice(0,10).map(cp=>'U+'+cp.toString(16).padStart(4,'0').toUpperCase());
+  text($('layout'),'p',id+' · '+face.measured_frames+' frames measured · '+
+    (missing.length ? 'missing mappings '+missing.join(' ') : 'no missing mappings observed')+
+    '. Check glyph shapes and spacing.');
+}
 if (geometry?.ink_boxes !== undefined) text($('layout'),'p',geometry.ink_boxes +
   ' source boxes measured for contrast · ' + geometry.ink_unknown_boxes +
   ' unmeasurable. Check the encoded picture separately.');
