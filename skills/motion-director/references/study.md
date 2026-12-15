@@ -6,6 +6,8 @@
 
 Watch the whole action when possible. Pick one question a test can answer. Can a marker turn back without a jump? Does the world shift when the subject stops? Does a hit lead the change? Mark the ID of the object, framing layer and visible interval. Record speculation separately. Check the source's display cadence and the output clock.
 
+Use a standalone movie such as MP4, MOV, MKV or WebM. Flatten a playlist to a single authorized local movie before analysis so its hash identifies the actual source.
+
 A manual pass needs no computer vision installation. Use [review samples](review.md), mark frame numbers, compare positions normalized to the displayed frame and check synchronized audio. For a short local clip with one distinctive colored region, the optional workflow below also measures a trajectory. Use FFmpeg and ffprobe. Use a dedicated Python 3.12 environment for the pinned analysis packages. Studio, the gallery, audio and ordinary review have no dependency on these packages.
 
 ```sh

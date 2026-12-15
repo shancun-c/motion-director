@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory, TemporaryFile
 
 import media
 from md_notice import include_notice
+from qc_input import movie_input
 from review import require
 from sound_tempo import RATE, analyze_audio
 from study_export import compare, rebuild, summarize
@@ -20,10 +21,9 @@ DESK = Path(__file__).resolve().parents[1]/"assets"/"study"
 
 def probe(file, edge):
     require(file.is_file(), "Use a local video file")
-    cmd = ["ffprobe","-v","error","-protocol_whitelist","file","-show_streams",
-           "-of","json",str(file.resolve())]
+    cmd = ["ffprobe","-v","error","-show_streams","-of","json",*movie_input(str(file.resolve()))]
     process = subprocess.run(cmd,capture_output=True)
-    require(not process.returncode, "Cannot probe the input with ffprobe")
+    require(not process.returncode, "Cannot probe a standalone movie with ffprobe")
     streams = json.loads(process.stdout)["streams"]
     video = next((s for s in streams if s["codec_type"]=="video"
                   and not s.get("disposition",{}).get("attached_pic")),None)
@@ -83,8 +83,8 @@ def scan(args, dest):
     info = probe(args.movie,args.edge)
     width,height = info["proxy"]
     filters = f"setpts=PTS-STARTPTS,fps={args.fps}:round=near,scale={width}:{height}:flags=area,setsar=1"
-    cmd = ["ffmpeg","-nostdin","-v","error","-xerror","-protocol_whitelist","file",
-           "-i",str(args.movie.resolve()),"-map",f"0:{info['stream']}","-an","-sn","-dn",
+    cmd = ["ffmpeg","-nostdin","-v","error","-xerror",
+           *movie_input(str(args.movie.resolve())),"-map",f"0:{info['stream']}","-an","-sn","-dn",
            "-vf",filters,"-frames:v",str(args.fps*300+1),"-pix_fmt","rgb24","-f","rawvideo","pipe:1"]
     with TemporaryFile() as errors, subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=errors) as process:
         try:

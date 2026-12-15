@@ -72,7 +72,7 @@ One `rail` event plays two wheel contacts. Place the first on the joint. The sec
 
 ## Mix local recordings
 
-Use only authorized, trusted media. Put the recording inside the score directory or a subdirectory. Retain provenance and usage terms in the project. Add a `tracks` array like this to the score.
+Use only authorized, trusted media. Import standalone WAV, AIFF, FLAC, MP3, AAC/M4A, Ogg, CAF or common movie files. For a playlist, export the selected recording to a single file first so the handoff contains the actual audio. Put the recording inside the score directory or a subdirectory. Retain provenance and usage terms in the project. Add a `tracks` array like this to the score.
 
 ```json
 [

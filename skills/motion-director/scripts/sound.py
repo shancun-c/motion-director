@@ -12,7 +12,7 @@ import subprocess
 import sys
 import wave
 
-from qc_input import movie_input
+from qc_input import audio_input, movie_input
 from review import timeline
 from sound_bank import BANK, RATE, synth
 
@@ -79,7 +79,7 @@ def ffmpeg(*args, data=None):
 def decode(path, rate, channels, seconds, offset=0):
     # Trim on the audio clock. Study adds the audio/video start difference separately.
     check(path.is_file(), f"Missing local audio file: {path.name}")
-    raw, _ = ffmpeg("-v", "error", "-protocol_whitelist", "file", "-i", str(path.resolve()),
+    raw, _ = ffmpeg("-v", "error", *audio_input(str(path.resolve())),
                     "-map", "0:a:0", "-af", "asetpts=PTS-STARTPTS",
                     "-ss", str(float(offset)), "-t", str(float(seconds)),
                     "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "pipe:1")

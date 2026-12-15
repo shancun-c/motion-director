@@ -144,6 +144,8 @@ class PictureTests(unittest.TestCase):
         (self.folder / "list.mov").write_text("ffconcat version 1.0\nfile 'test.mov'\n")
         with self.assertRaisesRegex(ValueError, "standalone movie"):
             self.mix(file="list.mov")
+        with self.assertRaisesRegex(ValueError, "ffmpeg failed"):
+            self.mix(file="list.mov", clock="audio")
         with patch.object(sound, "picture_offset", return_value=Fraction(0)):
             with self.assertRaisesRegex(ValueError, "ffmpeg failed"):
                 self.mix(file="list.mov")

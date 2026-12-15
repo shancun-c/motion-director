@@ -8,6 +8,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]/"skills/motion-director/scripts"
 sys.path.insert(0,str(SCRIPTS))
@@ -156,6 +157,23 @@ class VisionTests(unittest.TestCase):
             self.assertAlmostEqual(audio["onsets"][0]["frame"],6,delta=1)
             self.assertNotIn(str(movie),(dest/"measurements.js").read_text())
             self.assertNotIn("target",report["measured"][0])
+
+    def test_only_standalone_reference_media(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder)
+            movie = dest/"ref.mp4"
+            subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","color=s=160x90:r=30:d=1",
+                            "-c:v","mpeg4",str(movie)],check=True)
+            info = study.probe(movie,160)
+            listing = dest/"list.mp4"
+            listing.write_text("ffconcat version 1.0\nfile 'ref.mp4'\n")
+            with self.assertRaisesRegex(ValueError, "standalone movie"):
+                study.probe(listing,160)
+            args=SimpleNamespace(movie=listing, edge=160, fps=30, tolerance=68,
+                                 color=None, roi=(0,0,1,1), no_flow=True)
+            with patch.object(study,"probe",return_value=info), self.assertRaises(ValueError):
+                study.scan(args,dest)
+            self.assertFalse((dest/"study.json").exists())
 
 
 if __name__=="__main__":
