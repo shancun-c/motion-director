@@ -51,3 +51,7 @@ These tests cover local Chrome. A narrow viewport cannot establish phone perform
 在本地 Chrome 中从片尾附近重复播放 36 次，全部到达第 479 帧和 16.000 秒。其中 19 次播放器已经暂停，音频的 `ended` 标志仍为假。浏览器测试因此记录该标志，并独立核对实际播放事件、末帧、控件状态与音频时钟。时钟容差是一个 48 kHz 样本。
 
 In 36 short playback trials near the end, Chrome reached frame 479 and 16.000 seconds each time. In 19 trials, the monitor had paused with the audio element's `ended` flag still false. The browser check logs this flag and independently verifies the playing event, final frame, controls and audio clock within one 48 kHz sample.
+
+按 README 在隔离工作目录重建相同的 16 采样版 MP4 后，单独播放时浏览器报告零丢帧。另一次同时渲染时播放，浏览器报告丢了 2 帧。复测时保留这两种条件，避免把系统负载当成母片缺帧。重新制作三份原片使用本机 Metal，CPU 另抽查 12 帧。未做完整 CPU 重渲。
+
+An isolated run reproduced the 16-sample guide and reported zero dropped frames during standalone playback. A separate run while rendering dropped two frames in Chrome. Both results are retained. Metal rendered the three replacement clips. The CPU check sampled twelve frames.
