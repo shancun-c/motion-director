@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 from statistics import median
 
+from md_notice import include_notice
 from review import require, timeline
 
 CURVES = {
@@ -146,6 +147,7 @@ def rebuild(args,dest):
         (dest/name).write_text(json.dumps(data,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     encoded = json.dumps(result,indent=2,allow_nan=False)
     (dest/"motion.js").write_text("globalThis.MD_TAKE = "+encoded+";\n",encoding="utf-8")
+    include_notice(dest)
     template = Path(__file__).resolve().parents[1]/"assets"/"study"/"vane.js"
     (dest/"scene.js").write_text(template.read_text(encoding="utf-8"),encoding="utf-8")
     return f"{end-start} samples -> {len(keys)} keys, maximum reduction error {error:.3f} proxy px."

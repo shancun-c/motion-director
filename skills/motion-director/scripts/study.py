@@ -10,6 +10,7 @@ import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 
 import media
+from md_notice import include_notice
 from review import require
 from sound_tempo import RATE, analyze_audio
 from study_export import compare, rebuild, summarize
@@ -111,6 +112,7 @@ def scan(args, dest):
     text = json.dumps(report,ensure_ascii=False,allow_nan=False,separators=(",",":"))
     (dest/"study.json").write_text(text+"\n",encoding="utf-8")
     (dest/"measurements.js").write_text("globalThis.MD_STUDY="+text+";\n",encoding="utf-8")
+    include_notice(dest)
     for file in ("index.html","study.css","study.js"):
         shutil.copyfile(DESK/file,dest/file)
     summary = f"{len(rows)} frames at {args.fps} fps. Candidate cuts {cuts}. {len(audio['onsets'])} onsets."

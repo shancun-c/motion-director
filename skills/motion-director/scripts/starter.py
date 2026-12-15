@@ -8,6 +8,8 @@ import shutil
 import sys
 import wave
 
+from md_notice import include_notice
+
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -59,6 +61,7 @@ def main():
         ],
     }
     root.mkdir(parents=True)
+    include_notice(root)
     (root / "index.html").write_text(html, encoding="utf-8")
     (root / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     shutil.copyfile(args.gsap, root / "gsap.min.js")

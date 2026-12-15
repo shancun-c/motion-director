@@ -195,6 +195,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     details = None
     if evidence:
         import qc_report
+        from md_notice import include_notice
         details = qc_report.prepare(movie, points, audit, picture, sound)
         points = dict(sorted(points.items()))
     report = dict(technical_pass=not errors, errors=errors, video=movie.name,
@@ -218,6 +219,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
         (folder / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         if evidence:
+            include_notice(folder)
             qc_report.write(folder, report, layout)
         require(initial == movie_state(movie), "The movie changed during review. Check a finished export.")
         fresh(output)

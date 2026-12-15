@@ -211,13 +211,20 @@ class HandoffTest(unittest.TestCase):
         self.assertTrue(data["render_receipt"])
         self.assertIn("receipt.json",data["files"])
         self.assertNotIn("preview/gsap.min.js",data["files"])
+        notice="LICENSE-motion-director.txt"
+        toolkit=(studio.HERE.parent/"LICENSE").read_bytes()
+        self.assertEqual((comp/notice).read_bytes(),toolkit)
+        self.assertEqual((folder/notice).read_bytes(),toolkit)
+        with ZipFile(self.out) as archive:
+            self.assertEqual(archive.read(notice),toolkit)
+            self.assertEqual(archive.read("preview/"+notice),toolkit)
         # The original receipt still works. A new one pins the page but leaves review notes editable.
         receipt["page"] = digest(folder/"index.html")
         (render/"receipt.json").write_text(studio.dump(receipt))
         (folder/"notes.md").write_text("Checked in the studio.", encoding="utf-8")
         handoff.pack(self.src, self.root/"annotated.zip", render=render)
         for path,expected in [(self.src/"scene.js","Preview differs"),(comp/"motion/core.js","input changed"),
-                              (folder/"index.html","Review page"),
+                              (comp/notice,"input changed"),(folder/"index.html","Review page"),
                               (render/"layout.json","Layout differs"),(folder/"still-0002.png","stills differ")]:
             original=path.read_bytes()
             path.write_bytes(original+b" ")
@@ -225,6 +232,18 @@ class HandoffTest(unittest.TestCase):
                 handoff.pack(self.src,self.root/"refused.zip",render=render)
             path.write_bytes(original)
             self.assertFalse((self.root/"refused.zip").exists())
+
+        # A missing hash alone is not a legacy receipt. Both originals must lack the file.
+        del receipt["composition"][notice]
+        (render/"receipt.json").write_text(studio.dump(receipt),encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"different set"):
+            handoff.pack(self.src,self.root/"missing-hash.zip",render=render)
+        (comp/notice).unlink()
+        legacy=self.root/"legacy.zip"
+        handoff.pack(self.src,legacy,render=render)
+        self.assertTrue(handoff.check(legacy)["render_receipt"])
+        with ZipFile(legacy) as archive:
+            self.assertEqual(archive.read("preview/"+notice),toolkit)
 
     def test_space_requires_its_own_orientation(self):
         project=ROOT/"examples/sculpture"

@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 import captions
 import font_assets
+from md_notice import include_notice
 import media
 import review
 import sound
@@ -221,6 +222,7 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
         write(root/"media-info.js", "globalThis.MD_MEDIA = " + dump(pictures) + ";")
         tracks.append("media-info.js")
         libraries.append("media.js")
+    include_notice(root)
     (root/"motion").mkdir()
     for filename in [*libraries, "monitor.js", "player.js"]:
         shutil.copyfile(STUDIO/filename, root/"motion"/filename)
@@ -383,6 +385,7 @@ def new_project(args, *, announce=True):
     write(args.source/"plan.json", dump(plan))
     write(args.source/"score.json", dump(look["score"]))
     write(args.source/"scene.js", scene)
+    include_notice(args.source)
     if announce:
         print(args.source)
 

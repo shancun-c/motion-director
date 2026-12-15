@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 
+from md_notice import include_notice
 import studio
 
 ASSETS = studio.STUDIO.parent
@@ -65,6 +66,7 @@ def project(data, item, portrait=False, lang="zh"):
 def create(data, name, target, portrait=False, lang="zh"):
     plan, score, source = project(data, entry(data, name), portrait, lang)
     target.mkdir(parents=True, exist_ok=False)
+    include_notice(target)
     studio.write(target/"scene.js", source)
     studio.write(target/"plan.json", studio.dump(plan))
     studio.write(target/"score.json", studio.dump(score))

@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 import captions
+from md_notice import LICENSE, NOTICE
 import media
 import review
 from qc_input import movie_input
@@ -178,6 +179,11 @@ def receipt_for(render, preview):
     require(data.get("format")=="motion-director-render/1", "Unknown render receipt format")
     inputs=studio.render_files(preview)
     expected=data["composition"]
+    # Early v1 renders predate this notice. Only the canonical new copy can be extra.
+    original=render/"composition"/NOTICE
+    if (isinstance(expected,dict) and NOTICE not in expected and not original.exists()
+            and not original.is_symlink() and inputs.get(NOTICE)==media.digest(LICENSE)):
+        del inputs[NOTICE]
     require(isinstance(expected,dict) and set(expected)==set(inputs)|{"gsap.min.js","index.html"},
             "This preview uses a different set of files from the render")
     for name,digest in expected.items():

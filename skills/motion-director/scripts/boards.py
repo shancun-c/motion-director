@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from md_notice import include_notice
 import review
 import studio
 
@@ -83,6 +84,7 @@ def prepare(args,dest):
                           fps=plan["fps"],shots=headings(plan),**result))
     data = dict(items=items,round=bool(args.styles),lang=args.lang)
     studio.write(dest/"proofs.js","globalThis.MD_PROOFS = "+json.dumps(data,ensure_ascii=False,allow_nan=False)+";")
+    include_notice(dest)
     for file in ("index.html","boards.js","boards.css"):
         shutil.copyfile(TEMPLATE/file,dest/file)
     return sum(len(item["warnings"]) for item in items)
