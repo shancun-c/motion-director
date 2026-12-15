@@ -1,45 +1,148 @@
-# Frame plan and review
+# Frame plan and review · 分镜与审片
 
-## Technical pass
+横版、竖版分别用对应的分镜和布局文件验收。先检查尺寸、帧数与音轨。加上 `--evidence` 后，可打开 `index.html`，点击异常候选回到对应画面。用 `Guides` 看安全边距和文字框，按左右键切换抽样帧。每条记录都要对照创作意图，最后再连续看一遍、单独听一遍。`editorial_review` 始终为 `pending`，结论另记在 `notes.md`。
 
-For a constant-frame-rate short, create `plan.json` from the approved edit before rendering. Keep a separate plan for each layout. The script uses Python 3.10+ and the standard library. Video checks also need FFmpeg and ffprobe on PATH.
+## Run a review
+
+Use Python 3.10+ and the standard library. Keep the three `qc_*.py` helpers beside `review.py`. Checking a local constant-frame-rate short also needs FFmpeg and ffprobe on PATH. Set `SKILL` to the installed skill directory. Start a fresh report directory for each pass.
+
+```sh
+python3 "$SKILL/scripts/review.py" plan.json
+python3 "$SKILL/scripts/review.py" plan.json renders/v1.mp4 --out review/v1
+python3 "$SKILL/scripts/review.py" plan.json renders/v2.mp4 --out review/v2 \
+  --step 15 --handles 4 --evidence
+```
+
+Canvas Studio generates `composition/plan.json` and `layout.json` at the actual export size. Use those together. Other renderers can supply the same files. A movie alone cannot provide the source layout.
+
+```sh
+python3 "$SKILL/scripts/review.py" composition/plan.json --layout layout.json
+python3 "$SKILL/scripts/review.py" composition/plan.json master.mp4 --out review/v3 \
+  --layout layout.json --step 15 --handles 4 --evidence
+```
+
+| Option | Coverage |
+| --- | --- |
+| Plan only | Validate the plan and count proposed samples without FFmpeg. An optional `--layout` also checks the supplied boxes. |
+| Movie and `--out` | Write `report.json`. On technical success export full-size PNGs of each shot's first, middle and last frame, deduplicated in frame order. |
+| `--step 15` | Also sample every 15 frames, restarting at each shot. This is half a second at 30 fps. |
+| `--handles 4` | Include four consecutive frames on each side of a cut. A cut at 75 includes 71–74 and 75–78 when available. |
+| `--deep` | Scan the decoded picture and first audio track. Compare source grids and active regions when supplied. Keep the requested still count. |
+| `--evidence` | Include the deep scan, extra stills at findings, cue positions and nearby frames, plus an offline viewer and editable review log. |
+
+The 2,000-still limit protects disk space. Increase the step, reduce handles or review shorter sections if the plan exceeds it. Diagnostic frames use the remaining slots. `evidence.omitted_samples` counts skipped additions. All findings remain in the report.
+
+## Plan the edit
+
+Use one plan per layout. Save the approved edit as `plan.json`. The `qc` object and each of its fields are optional. The example thresholds below belong to this edit.
 
 ```json
 {
   "width": 1920, "height": 1080, "fps": 30, "audio": "required",
   "shots": [
-    {"id": "points", "frames": 75, "expect": "Seven raw samples on a fixed axis"},
+    {"id": "points", "frames": 75, "expect": "Seven samples on a fixed axis"},
     {"id": "mean", "frames": 120, "expect": "Mean begins at sample three"},
-    {"id": "hold", "frames": 105, "expect": "Readable takeaway, chord resolves at 210"}
+    {"id": "hold", "frames": 105, "expect": "Readable takeaway, then fade to black"}
+  ],
+  "qc": {
+    "safe": [0.05, 0.05, 0.05, 0.09],
+    "min_text_px": 28,
+    "holds": [[240, 297]], "dark": [[297, 300]], "silence": [[280, 300]],
+    "cues": [{"id": "reveal", "frame": 92, "tolerance": 2}],
+    "loudness_lufs": [-20, -16], "max_true_peak_dbtp": -1,
+    "regions": [
+      {"id": "cursor", "x": 210, "y": 660, "w": 800, "h": 72,
+       "start": 82, "end": 144, "max_hold_frames": 2}
+    ]
+  }
+}
+```
+
+Use an integer fps or a rational string such as `"30000/1001"`, between 1 and 240 fps. Shot IDs are unique. Positive integer shot lengths add up to the master length. Describe a visible outcome in each `expect`. Every frame index is zero-based on the full edit. Ranges include the start and exclude the end. At 30 fps, `[240, 297]` covers frame 240 through frame 296.
+
+- `audio` accepts `required`, `none` or `optional`. Required audio needs a measured peak above −90 dBFS on the first track. A silent export uses `none` and zero audio tracks.
+- `holds`, `dark` and `silence` mark intentional intervals in frames. Declare them from the approved edit. Keep unexplained warnings visible until reviewed.
+- Use `cues` for recognizable attacks with a unique ID and an expected frame. The default tolerance is two frames. Choose loudness and peak targets for the actual delivery. See [Sound and rhythm](sound.md) for authoring.
+- Use `regions` for an area that should keep moving, such as a product cursor over an animated backdrop. Each rectangle uses integer export pixels and its own active interval. A `max_hold_frames` of 2 allows animation on twos. Keep the crop tight, exclude intentional pauses and recompose it when the aspect changes. Each region needs an extra decode.
+
+## Supply a layout
+
+`layout.json` can cover every frame or selected samples. Provide strictly increasing unique frame indices. Use the plan's export pixels, with the origin at the upper left. Give visible text or other critical items stable IDs, unique within each frame. Use final transformed bounds. Include an empty `boxes` list if no items are expected.
+
+```json
+{
+  "width": 1920, "height": 1080,
+  "frames": [
+    {"frame": 74, "shot": "points", "boxes": []},
+    {"frame": 75, "shot": "mean", "boxes": [
+      {"id": "caption", "text": "Mean", "x": 112, "y": 780,
+       "w": 370, "h": 62, "size": 48}
+    ]}
   ]
 }
 ```
 
-Use an integer fps or a string such as `"30000/1001"`. Shot IDs are unique. Frame counts are positive integers in sequence order. The sum defines the master length. Audio policies are `required` (first track must have a measured peak above −90 dBFS), `none` (zero tracks) or `optional`. Set `SKILL` to the absolute path of this skill directory.
+- Optional `shot` is compared with the plan at that frame. Optional `text` helps a reader. `size` is the effective font size in output pixels. `layout` in the report counts frames, boxes, supplied sizes and shot IDs so coverage is explicit.
+- `qc.safe` uses fractional left, top, right and bottom margins. The default is 5% on each side. `qc.min_text_px` defaults to the shorter edge divided by 45. Adjust for captions and target-platform controls.
+- `safe: false` exempts a box from the margin check. `allow_overlap: true` exempts it from pairwise intersection checks, which flag more than one pixel on both axes. Off-canvas bounds and `clipped: true` still trigger a candidate. Flag unintended clipping by masks in the renderer. Check glyphs, masks, opacity and contrast on the actual PNGs.
 
-```sh
-python3 "$SKILL/scripts/review.py" plan.json
-python3 "$SKILL/scripts/review.py" plan.json renders/v1.mp4 --out review/v1
-```
+### Optional source comparison
 
-Use a fresh report folder. Exit 0 means the requested technical checks passed, 1 means a mismatch and 2 means invalid input or a tool failure. Inspect `report.json`. The checks cover a single video stream, encoded dimensions, rotation, average fps, decoded count, frame timestamps within 0.1 frame of the expected cadence, container length within about a frame and audio policy. Peak detection covers the first audio track only. Check channel routing, sync, sustained level and delivery loudness separately when relevant. Use a suitable external workflow for variable frame rate, large feature films or multi-stream masters.
+A renderer can include `grid: [32, 18]` at the top level, or `[18, 32]` for portrait. Use 2–64 columns and rows within the canvas. Add `rgb` to one or more frame records. For each cell, round the proportional pixel edges, average the composited 8-bit RGB channels and round each mean. Pack RGB triples left to right, top to bottom, then Base64-encode those bytes. Sample cuts, cue frames and moving passages. Use the same background, fonts and color treatment as the export.
 
-On technical success the script extracts full-size PNGs from each shot's first, middle and last **visible** frame. It deduplicates short shots and records source timestamps. Add `--step 15` for additional half-second samples at 30 fps. The interval resets at each shot. Preview the count with the plan alone. Split large reviews into sections above 2,000 samples to limit disk and command size. A title may intentionally be invisible at the start of a fade. Inspect its landing and hold. Extract a particular zero-based frame with
+In a deep scan, `video_analysis.reference` reports decoded mean absolute channel errors on a 0–255 scale. Large differences flag possible wrong versions, color changes or missed layers. One warning points to the worst frame per affected shot. All measured outliers remain in JSON.
+
+| Signal | How to read it |
+| --- | --- |
+| `source_mismatch` / `source_tone` | A shot has a sample with at least 2.5% of channels differing by over 32, or a mean error of at least 10. Tone-only warnings use the mean criterion alone. |
+| `source_box` | A local difference recurs around a supplied box at least five frames apart. It covers at least two cells, with overlap-weighted error at least 16 and at least triple the frame mean. Check the highlighted layer. |
+| `source_shift` | At least three distinct anchors spanning five or more frames agree on a better match 1–4 frames away, with at least 70% of qualifying votes. A positive offset means the source image appears later in the movie. Check these frames before treating nearby box differences as missing content. |
+
+Fine copy changes, small overlays, unsampled frames and similar-looking shots can escape this comparison. Font substitution, grading, compression and repeated motion can change the readings. It cannot read text or verify claims.
+
+## Read the result
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Requested technical checks passed. `warnings` may still contain major or minor candidates. |
+| 1 | A technical mismatch is recorded in `errors`. The media scan and still extraction are skipped. A supplied layout can still have findings. |
+| 2 | Invalid input, unsupported media, tool failure, a changing master or an existing output directory. No new report or sample set is published. |
+
+Review a finished export. The script stages the report beside its destination and checks that the same file is still present with unchanged size and modification time before moving the completed folder into place.
+
+The technical gate checks a single video stream, encoded dimensions, rotation, average fps, decoded frame count, timestamps within 0.1 frame of expected cadence, container length within about a frame and the audio policy. Use a separate workflow for variable frame rate, long-form or multi-video masters.
+
+`samples[].seconds` preserves the source video timestamp. Warnings and cue times are relative to the first video frame, whose timestamp is `video_start_seconds`. A warning gives the starting shot, `frame`, exclusive `end_frame`, matching seconds and the reason to inspect. Adjacent observations may be grouped. A null analysis means no reading was made.
+
+### Deep scan
+
+The following thresholds prioritize review. A warning alone cannot establish an editorial defect.
+
+| Measurement | Review cue |
+| --- | --- |
+| Picture | [FFmpeg signalstats](https://ffmpeg.org/ffmpeg-filters.html#signalstats) on an 8-bit preview up to 160 px on its long edge. Near-black uses mean luma ≤7 and maximum ≤24. Non-square pixels warrant a display check. |
+| Motion | Use the largest mean absolute frame difference across Y, U and V. Values ≤0.025 for at least 0.75 s suggest a hold. Check exact preview repeats amid movement and differences ≥32 away from cuts or black frames. Fast close-ups can trigger several consecutive changes. |
+| Motion region | The change threshold adapts to the crop's 90th percentile and stays between 0.025 and 0.75 code values. Four or more equally long holds at regular intervals suggest a cadence issue. Check the individual ranges in `video_analysis.regions`. A single slowly moving pair at either edge with increasing motion toward the interior is recorded separately in `eased_pairs`. Noise and background motion can hide a stall. |
+| Audio timing | [FFmpeg astats](https://ffmpeg.org/ffmpeg-filters.html#astats) measures about 10 ms per window. A start, end or timestamp jump exceeding the larger of 50 ms and one frame is flagged. A positive start offset means audio starts later. Silence uses RMS ≤−60 dBFS for at least 0.5 s. |
+| Audio levels | [FFmpeg ebur128](https://ffmpeg.org/ffmpeg-filters.html#ebur128) reports integrated LUFS and true peak in dBTP. Check sample peaks ≥−0.05 dBFS, true peaks ≥0 dBTP and misses against declared targets. Whole-track levels have no exact impact frame. Very short or silent material may have no reading. |
+| Cue matching | `nearby`, `outside` and `none` describe estimates from energy, bright transients or sustained rises. A positive `delta_frames` is late. Quiet swells can be missed and music can match a different sound. Listen to the cue in context. |
+
+## Complete the editorial review
+
+Open `index.html` locally. Use arrows for sampled frames, the shot list for expectations and a candidate to visit its evidence. **Guides** overlays dashed safe margins, cyan layout boxes and green active regions. Flagged boxes and individual suspect holds turn red. **Motion regions** links to the first 20 holds per region. Keep `notes.md` beside its linked stills.
+
+**Load movie** verifies the selected file's SHA-256 locally before playback. Browser seeks are approximate. Use full-size PNGs for precise boundaries. A player with the required codec may be needed.
+
+For a missing frame, extract it directly by zero-based index.
 
 ```sh
 ffmpeg -v error -i renders/v1.mp4 -vf 'select=eq(n\,89)' -frames:v 1 review/v1/detail-89.png
 ```
 
-## Editorial pass
+1. Compare samples with approved references at delivery size and the smallest intended display. Verify claims, numbers, captions, glyphs, margins and line breaks.
+2. Watch at normal speed for timing and continuity, then listen for speech, impact sync and tails. Inspect each suspect join frame by frame. Record any unavailable checks.
+3. Keep a separate verdict in `notes.md` or the project's review log. Block delivery for wrong claims, missing required content, unusable files or unresolved rights. Record accepted holds and false alarms. Retest the changed shot, its neighbours and the whole master.
 
-Open the samples and compare them to approved references. Verify copy, numbers, font fallback, contrast, caption margins, line wrapping and the transition between adjacent shots. Look at the smallest intended display size. Static samples cannot establish motion quality.
-
-Play through at normal speed where possible. Review in two passes, first motion continuity and pacing, then sound, pronunciation, impact timing and quiet tails. Inspect suspect frames at full rate. Repeated pictures can be an intentional hold. Check the shot plan before treating them as dropped motion.
-
-Keep the human or agent verdict separate from the generated report. Record evidence in a short table.
-
-| Time / frame | Expected | Observed | Severity | Change and recheck |
+| Frame | Expected | Observed | Severity | Change and recheck |
 | --- | --- | --- | --- | --- |
-| 2.50 s / 75 | Axis stays fixed | Axis jumps left 8 px | Major | Pin chart domain and compare 74–76 |
-
-Block delivery for wrong claims, unusable files, missing required content or unresolved rights. Treat distracting jumps, occlusion or sync errors as major. Label optional polish separately. Report partial review when playback, listening or source verification was unavailable.
+| 75 / 2.50 s | Axis stays fixed | Axis jumps left 8 px | Major | Pin chart domain and compare frames 74–76 |

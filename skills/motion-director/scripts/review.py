@@ -6,11 +6,10 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
+from qc_layout import Audit, check_layout, require, validate_qc
+from qc_media import audio_analysis, video_analysis
 
 
 def positive(value, name):
@@ -18,7 +17,7 @@ def positive(value, name):
     return value
 
 
-def timeline(plan, step=None):
+def timeline(plan, step=None, handles=0):
     require(isinstance(plan, dict), "Expected a JSON object")
     for key in ("width", "height"):
         positive(plan.get(key), key)
@@ -31,8 +30,9 @@ def timeline(plan, step=None):
     require(isinstance(shots, list) and shots, "Provide at least one shot")
     if step is not None:
         positive(step, "Sampling step")
+    require(type(handles) is int and handles >= 0, "Handles must be a nonnegative frame count")
     seen, points, start = set(), {}, 0
-    for shot in shots:
+    for index, shot in enumerate(shots):
         require(isinstance(shot, dict), "Each shot must be an object")
         name, expect = shot.get("id"), shot.get("expect")
         require(isinstance(name, str) and name.strip() and name not in seen,
@@ -41,6 +41,13 @@ def timeline(plan, step=None):
         seen.add(name)
         count = positive(shot.get("frames"), name)
         frames = {start, start + count // 2, start + count - 1}
+        if handles and len(shots) > 1:
+            n = min(count, handles)
+            require(n <= 2000, "Over 2000 samples. Reduce --handles or split the review.")
+            if index:
+                frames.update(range(start, start + n))
+            if index + 1 < len(shots):
+                frames.update(range(start + count - n, start + count))
         if step:
             require(len(points) + (count - 1) // step + 1 <= 2000,
                     "Over 2000 samples. Increase --step or split the review.")
@@ -49,20 +56,63 @@ def timeline(plan, step=None):
             points[frame] = {"shot": name, "expect": expect}
         require(len(points) <= 2000, "Over 2000 samples. Split the review.")
         start += count
+    validate_qc(plan, start)
     return rate, start, points
 
 
-def run(*args):
-    process = subprocess.run(args, capture_output=True, text=True)
+def run(*args, binary=False):
+    process = subprocess.run(args, capture_output=True, text=not binary)
     if process.returncode:
-        raise ValueError(f"{args[0]} failed: {process.stderr[-700:]}")
+        error = process.stderr[-700:]
+        if binary:
+            error = error.decode("utf-8", "replace")
+        raise ValueError(f"{args[0]} failed: {error}")
     return process
 
 
-def inspect(movie, plan, output, step=None):
-    rate, count, points = timeline(plan, step)
+def selection(points):
+    """Compress runs, then balance the sum to avoid FFmpeg's expression depth limit."""
+    spans = []
+    for frame in points:
+        if spans and frame == spans[-1][1] + 1:
+            spans[-1][1] = frame
+        else:
+            spans.append([frame, frame])
+    terms = [f"eq(n\\,{a})" if a == b else f"between(n\\,{a}\\,{b})" for a, b in spans]
+    while len(terms) > 1:
+        terms = ["(" + "+".join(terms[i:i+2]) + ")" for i in range(0, len(terms), 2)]
+    return "select=" + terms[0]
+
+
+def extract(path, folder, points, times):
+    pattern = Path(str(folder.resolve()).replace("%", "%%")) / "still-%04d.png"
+    run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
+        "-map", "0:v:0", "-vf", selection(points), "-fps_mode", "passthrough",
+        "-start_number", "1", str(pattern))
+    samples = []
+    for i, (frame, info) in enumerate(points.items(), 1):
+        still = folder / f"still-{i:04d}.png"
+        require(still.is_file() and still.stat().st_size, f"Missing sample {i}")
+        samples.append(dict(info, frame=frame, seconds=times[frame], file=still.name))
+    return samples
+
+
+def movie_state(movie):
+    info = movie.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def fresh(output):
+    require(not output.exists() and not output.is_symlink(), "Use a fresh report directory")
+
+
+def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=None, evidence=False):
+    rate, count, points = timeline(plan, step, handles)
     require(movie.is_file(), "Expected a local video file")
-    require(not output.exists(), "Use a fresh report directory")
+    fresh(output)
+    initial = movie_state(movie)
+    audit = Audit(plan, rate)
+    geometry = check_layout(layout, audit) if layout is not None else None
     path = str(movie.resolve())
     data = json.loads(run("ffprobe", "-v", "error", "-show_streams", "-show_format",
                           "-of", "json", path).stdout)
@@ -107,25 +157,57 @@ def inspect(movie, plan, output, step=None):
             peak = float(match[1])
         if plan["audio"] == "required" and (peak is None or peak <= -90):
             errors.append("First audio stream has no measurable signal above -90 dBFS")
-    output.mkdir(parents=True)
-    samples = []
-    if not errors:
-        select = "+".join(f"eq(n\\,{n})" for n in points)
-        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
-            "-map", "0:v:0", "-vf", "select=" + select, "-fps_mode", "passthrough",
-            "-start_number", "1", str(output.resolve() / "still-%04d.png"))
-        for i, (frame, info) in enumerate(points.items(), 1):
-            still = output / f"still-{i:04d}.png"
-            require(still.is_file() and still.stat().st_size, f"Missing sample {i}")
-            samples.append(dict(info, frame=frame, seconds=times[frame], file=still.name))
+    picture, sound = None, None
+    if (deep or evidence) and not errors:
+        aspect = video.get("sample_aspect_ratio", "")
+        if re.fullmatch(r"[1-9]\d*:[1-9]\d*", aspect) and Fraction(aspect.replace(":", "/")) != 1:
+            audit.add("pixel_aspect", 0, count,
+                      f"Non-square pixels ({aspect}). Check display shape against the encoded layout")
+        picture = video_analysis(path, run, audit)
+        if tracks:
+            sound = audio_analysis(path, run, audit, times[0], tracks[0])
+        elif audit.qc.get("cues"):
+            audit.add("cue_audio_missing", 0, count, "No audio track for the planned cues")
+
+    details = None
+    if evidence:
+        import qc_report
+        details = qc_report.prepare(movie, points, audit, picture, sound)
+        points = dict(sorted(points.items()))
     report = dict(technical_pass=not errors, errors=errors, video=movie.name,
                   width=video["width"], height=video["height"], fps=actual,
                   frames=len(times), seconds=duration, audio_tracks=len(tracks),
-                  first_track_peak_dbfs=peak, samples=samples,
+                  first_track_peak_dbfs=peak, samples=[],
+                  video_start_seconds=times[0], video_analysis=picture, audio_analysis=sound,
+                  layout=geometry, evidence=details,
+                  warnings=sorted(audit.warnings, key=lambda w: w["frame"]),
                   editorial_review="pending")
-    (output / "report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Keep failed extractions out of the delivery directory. The probes, media
+    # scans, digest and PNGs must all describe one stable version of the movie.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent, prefix=".motion-review-") as stage:
+        folder = Path(stage) / "report"
+        folder.mkdir()
+        if not errors:
+            report["samples"] = extract(path, folder, points, times)
+        (folder / "report.json").write_text(
+            json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8")
+        if evidence:
+            qc_report.write(folder, report, layout)
+        require(initial == movie_state(movie), "The movie changed during review. Check a finished export.")
+        fresh(output)
+        folder.rename(output)
     return report
+
+
+def show_warnings(warnings):
+    if warnings:
+        print(f"{len(warnings)} review candidate(s). Check each against the intended edit.")
+        for item in warnings[:12]:
+            print(f"{item['seconds']:.3f}s / {item['frame']} [{item['severity']}] "
+                  f"{item['code']} — {item['message']}")
+        if len(warnings) > 12:
+            print("Showing the first 12 candidates.")
 
 
 def main():
@@ -134,21 +216,46 @@ def main():
     parser.add_argument("movie", nargs="?", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--step", type=int, help="Also sample every N frames within each shot")
+    parser.add_argument("--handles", type=int, default=0, metavar="N",
+                        help="Include N consecutive frames on either side of every cut")
+    parser.add_argument("--deep", action="store_true",
+                        help="Scan for visual changes, holds, audio levels, silences and cues")
+    parser.add_argument("--evidence", action="store_true",
+                        help="Include --deep, diagnostic frames, local HTML viewer and notes")
+    parser.add_argument("--layout", type=Path, help="Check renderer-supplied layout JSON")
     args = parser.parse_args()
     if bool(args.movie) != bool(args.out):
         parser.error("Supply both MOVIE and --out REPORT_DIR, or neither")
+    if (args.deep or args.evidence) and not args.movie:
+        parser.error("--deep and --evidence require a movie")
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
-        rate, length, points = timeline(plan, args.step)
-        print(f"{length} frames, {float(length/rate):.3f}s, {len(points)} samples")
+        rate, length, points = timeline(plan, args.step, args.handles)
+        layout = None
+        if args.layout:
+            layout = json.loads(args.layout.read_text(encoding="utf-8"))
+            require(isinstance(layout, dict), "Expected a layout object")
+        unit = "planned samples" if args.evidence else "samples"
+        print(f"{length} frames, {float(length/rate):.3f}s, {len(points)} {unit}")
         if args.movie:
-            report = inspect(args.movie, plan, args.out, args.step)
+            report = inspect(args.movie, plan, args.out, args.step,
+                             handles=args.handles, deep=args.deep, layout=layout, evidence=args.evidence)
             print(args.out / "report.json")
+            if args.evidence:
+                print(args.out / "index.html", f"({len(report['samples'])} frames extracted)")
+                if report["evidence"]["omitted_samples"]:
+                    print("Diagnostic stills limited to 2000. See report.json for all findings.")
+            show_warnings(report["warnings"])
             if report["errors"]:
                 print("\n".join(report["errors"]), file=sys.stderr)
                 return 1
             print("Technical checks passed. Editorial review pending.")
-    except (OSError, ValueError, KeyError, ZeroDivisionError, TypeError) as exc:
+        elif layout is not None:
+            audit = Audit(plan, rate)
+            data = check_layout(layout, audit)
+            print(f"Layout covers {data['frames']}/{length} frames and {data['boxes']} boxes")
+            show_warnings(audit.warnings)
+    except (OSError, ValueError, KeyError, ZeroDivisionError, TypeError, OverflowError) as exc:
         print(f"Review failed: {exc}", file=sys.stderr)
         return 2
     return 0

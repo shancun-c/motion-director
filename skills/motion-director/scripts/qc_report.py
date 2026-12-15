@@ -1,0 +1,361 @@
+"""Optional, self-contained review desk. The movie stays in its original location."""
+from hashlib import sha256
+import json
+
+
+def prepare(movie, points, audit, picture, sound):
+    """Add diagnostic stills without displacing a single requested frame."""
+    focus, context = set(), set()
+
+    def focus_on(start, end):
+        focus.add(start)
+        context.update((start - 1, start + 1, (start + end) // 2, end - 1, end))
+
+    if picture:
+        for issue in audit.warnings:
+            focus_on(issue["frame"], issue["end_frame"])
+        for region in picture["regions"]:
+            for span in region["holds"]:
+                focus_on(*span)
+        reference = picture.get("reference")
+        if reference and reference["offset_frames"] is not None:
+            for frame in reference["offset_support"]:
+                focus.add(frame)
+                focus.add(frame + reference["offset_frames"])
+        for cue in (sound or {}).get("cues", []):
+            focus_on(cue["frame"], cue["frame"] + 1)
+            if cue["delta_frames"] is not None:
+                actual = cue["frame"] + cue["delta_frames"]
+                focus_on(actual, actual + 1)
+
+    base, omitted = len(points), 0
+    shots = {s["id"]: s["expect"] for s in audit.plan["shots"]}
+    for frame in sorted(focus) + sorted(context - focus):
+        if frame in points or not 0 <= frame < audit.total:
+            continue
+        if len(points) == 2000:
+            omitted += 1
+            continue
+        shot = audit.shot(frame)
+        points[frame] = dict(shot=shot, expect=shots[shot])
+
+    digest = sha256()
+    with movie.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return dict(page="index.html", log="notes.md", sha256=digest.hexdigest(),
+                bytes=movie.stat().st_size, planned_samples=base,
+                added_samples=len(points) - base, omitted_samples=omitted)
+
+
+def write(output, report, layout=None):
+    # Report fields include arbitrary titles, filenames and user-supplied IDs.
+    # Never interpolate them as markup, attributes or executable JavaScript.
+    selected = {s["frame"]: s["file"] for s in report["samples"]}
+    guides = {row["frame"]: [[b[k] for k in ("id", "x", "y", "w", "h")] for b in row["boxes"]]
+              for row in (layout or {}).get("frames", []) if row["frame"] in selected}
+    payload = json.dumps(dict(report, guides=guides), ensure_ascii=False,
+                         allow_nan=False).replace("<", "\\u003c")
+    page = PAGE.replace("REPORT_JSON", payload)
+    (output / "index.html").write_text(page, encoding="utf-8")
+    notes = [
+        "# Review log", "",
+        "Master SHA-256: " + report["evidence"]["sha256"], "",
+        "| Review | Status | Evidence |", "| --- | --- | --- |",
+        "| Technical gate | " + ("pass" if report["technical_pass"] else "fail")
+        + " | [report.json](report.json) |",
+        "| Stills, claims and layout | pending | |",
+        "| Cut continuity and real-time playback | pending | |",
+        "| Listening and action timing | pending | |", "",
+        "## Findings", "",
+        "Keep intentional holds and false alarms in the log with the reason for acceptance.",
+        "Record the revised master's hash and retest the changed shot, its neighbours and the whole film.",
+        "", "| Frames [start, end) | Flag | Severity | Observation | Change | Recheck |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for item in report["warnings"]:
+        frame = item["frame"]
+        span = f"{frame}–{item['end_frame']}"
+        if frame in selected:
+            span = f"[{span}]({selected[frame]})"
+        notes.append(f"| {span} | {item['code']} | {item['severity']} | | | |")
+    (output / "notes.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
+
+
+PAGE = r"""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Motion Director · Frame review</title>
+<style>
+:root{color-scheme:dark;--paper:#eeede7;--ink:#111313;--dim:#a9aaa6;--line:#393c3a;--accent:#ff9762;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--paper);max-width:1760px;margin:auto;padding:0 clamp(14px,3vw,60px) 48px;
+  font:15px/1.5 "Helvetica Neue","PingFang SC","Noto Sans",sans-serif;overflow-wrap:anywhere}
+button,a,summary{color:inherit;font:inherit;cursor:pointer}
+button{border:0;padding:0;background:transparent;text-align:left}
+button:hover,a:hover,summary:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+img,video{display:block;width:100%;height:100%;object-fit:contain}
+[hidden]{display:none!important}
+header,.tools,.heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+.mast,small,output,time,.tools a,.tools button{font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+.mast{letter-spacing:.12em;font-weight:bold;margin-right:auto}
+.mast::before{content:"";display:inline-block;height:12px;width:12px;margin-right:11px;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 7px);vertical-align:-1px}
+small{color:var(--dim)}
+h1{font:normal clamp(27px,3.4vw,52px)/1.15 Georgia,"Noto Serif SC",serif;margin:0;letter-spacing:-.025em}
+.heading{padding:22px 0;align-items:baseline}
+.heading small{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(315px,32%);gap:clamp(20px,2.4vw,46px)}
+#screen{display:grid;place-items:center;background:#070808;max-height:61vh;overflow:hidden;
+  margin-inline:auto;position:relative}
+#screen>*{min-height:0;max-height:61vh}
+#guides{position:absolute;inset:0;pointer-events:none}
+#guides span{position:absolute;border:1px solid #76e6fc;box-shadow:0 0 0 1px #0006}
+#guides .safe{border:1px dashed white}
+#guides .issue{border:2px solid #ff542e}
+#guides .region{border:2px dashed #acff80}
+#guides .region.issue{border-color:#ff542e}
+.tools{padding:10px 0;border-bottom:1px solid var(--line)}
+.tools button{padding:8px 10px;border:1px solid var(--line)}
+output{margin-right:auto;color:var(--accent)}
+p{margin:10px 0}
+aside{overflow:auto;max-height:calc(61vh + 104px);padding-right:6px;scrollbar-color:var(--line) transparent}
+summary{padding:13px 0;font-weight:600}
+details{border-top:1px solid var(--line)}
+.row{display:grid;width:100%;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:baseline;
+  padding:10px 0;border-bottom:1px solid #2b2d2c;font-size:14px}
+.row:hover,.row:focus-visible{background:#202322}
+time{color:var(--accent)}
+.muted,time.minor{color:var(--dim)}
+#status{font:12px/1.5 var(--mono);color:#b9e2c4;padding-bottom:14px}
+#errors,.alert,#status.alert{color:var(--accent)}
+h2{margin:28px 0 14px;font-size:16px;border-top:1px solid var(--line);padding-top:14px;font-weight:600}
+#stills{display:grid;gap:14px 8px;grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+#stills button{border-top:2px solid var(--line);min-width:0}
+#stills small{display:block;padding:5px 2px}
+#stills :is([aria-pressed=true],button:hover),.tools [aria-pressed=true]{border-color:var(--accent)}
+#stills [aria-pressed=true] small{color:var(--accent)}
+#stills img{height:auto;background:#070808;aspect-ratio:var(--ratio);max-height:230px}
+@media(min-width:1100px){
+  .vertical .desk{display:grid;grid-template-columns:28% minmax(0,1fr);gap:2.4vw}
+  .vertical main{grid-column:2;grid-template-columns:minmax(0,1fr) minmax(300px,43%)}
+  .vertical #sheet{grid-column:1;grid-row:1;overflow:auto;max-height:calc(100vh - 185px)}
+  .vertical #stills{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vertical h2{margin-top:0}
+}
+@media(max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);gap:12px}
+  aside{max-height:42vh}header,.heading,.tools{gap:8px}
+  .heading small{margin-left:0}.heading{padding:14px 0}
+  #stills{grid-template-columns:repeat(auto-fill,minmax(103px,1fr))}
+}
+</style></head>
+<body>
+<header><strong class="mast">MOTION DIRECTOR / REVIEW</strong><small>Editorial review pending</small>
+<a href="report.json">JSON</a><a href="notes.md" download>Review notes ↓</a></header>
+<div class="heading"><h1 id="title"></h1><small id="specs"></small></div>
+<noscript>Open report.json for measurements and the matching PNG filenames.</noscript>
+<div class="desk"><main>
+<section id="viewer">
+<div id="screen"><img id="still" alt=""><video id="movie" hidden playsinline controls></video>
+<div id="guides" hidden aria-hidden="true"></div></div>
+<div class="tools">
+<button id="prev" aria-label="Previous sample">←</button>
+<button id="next" aria-label="Next sample">→</button><output id="time"></output>
+<a id="full" target="_blank" rel="noopener">PNG ↗</a>
+<button id="grid" hidden aria-pressed="false" title="Safe margins, supplied boxes and active motion regions">Guides</button>
+<input id="file" type="file" accept="video/*" hidden><button id="open">Load movie</button>
+<button hidden id="toggle">Show still</button>
+</div>
+<p id="caption"></p>
+<small id="hint" role="status">← / → step through sampled frames. Open the matching movie to play it here.</small>
+</section>
+<aside>
+<div id="status"></div><div id="errors"></div>
+<details id="flags"><summary></summary></details>
+<details id="shots"><summary>Shot plan</summary></details>
+<details id="sound"><summary>First audio track</summary></details>
+<details id="layout"><summary>Layout coverage</summary></details>
+<details id="regions"><summary>Motion regions</summary></details>
+</aside>
+</main>
+<section id="sheet"><h2 id="count"></h2><div id="stills"></div></section></div>
+<script id="report" type="application/json">REPORT_JSON</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const r = JSON.parse($('report').textContent), samples = r.samples;
+const [num, den=1] = r.fps.split('/').map(Number), rate = num/den;
+const still = $('still'), movie = $('movie'), strip = $('stills');
+const sound = r.audio_analysis, geometry = r.layout, regions = r.video_analysis?.regions || [];
+const guide = $('guides'), grid = $('grid');
+const label = f => 'F' + String(f).padStart(4, '0');
+const value = n => n === null ? '—' : n;
+const text = (parent, tag, content) => {
+  const el = document.createElement(tag);
+  el.textContent = content;
+  parent.append(el);
+  return el;
+};
+let index = 0, showGuides = false;
+function overlay(frame) {
+  $('full').hidden = !movie.hidden;
+  grid.hidden = !movie.hidden || (!geometry && !regions.length);
+  guide.hidden = grid.hidden || !showGuides;
+  grid.setAttribute('aria-pressed',String(showGuides));
+  if (guide.hidden) return;
+  guide.replaceChildren();
+  function rect(kind,x,y,w,h) {
+    const box = text(guide,'span','');
+    box.className = kind;
+    Object.assign(box.style,{left:x/r.width*100+'%',top:y/r.height*100+'%',
+      width:w/r.width*100+'%',height:h/r.height*100+'%'});
+  }
+  if (geometry) {
+    const [left,top,right,bottom] = geometry.safe;
+    rect('safe',left*r.width,top*r.height,(1-left-right)*r.width,(1-top-bottom)*r.height);
+  }
+  const flags = r.warnings.filter(w => !w.code.startsWith('region_') && w.frame <= frame && frame < w.end_frame);
+  for (const [id,...box] of r.guides[frame] || []) {
+    rect(flags.some(w => w.subjects?.includes(id)) ? 'issue' : 'box',...box);
+  }
+  for (const region of regions) {
+    if (region.start <= frame && frame < region.end) {
+      const held = region.holds.some(([a,b]) => a <= frame && frame < b);
+      rect(held ? 'region issue' : 'region',...region.rect);
+    }
+  }
+}
+grid.onclick = () => { showGuides = !showGuides; overlay(samples[index].frame); };
+function jump(frame) {
+  const item = samples.findIndex(s => s.frame === frame);
+  if (item < 0) return;
+  select(item);
+  if ($('screen').getBoundingClientRect().top < 0) $('screen').scrollIntoView();
+}
+function select(i) {
+  if (i < 0 || i >= samples.length) return;
+  strip.children[index].setAttribute('aria-pressed','false');
+  index = i;
+  const s = samples[i];
+  overlay(s.frame);
+  strip.children[index].setAttribute('aria-pressed','true');
+  still.src = $('full').href = s.file;
+  still.alt = label(s.frame) + ' / ' + s.shot;
+  $('time').textContent = label(s.frame) + '   ' + (s.frame/rate).toFixed(3) + ' s';
+  $('caption').textContent = s.shot + '  /  ' + s.expect;
+  $('prev').disabled = !i;
+  $('next').disabled = i === samples.length-1;
+  if (movie.readyState) {
+    movie.pause();
+    movie.currentTime = s.frame ? (s.frame + .5) / rate : 0;
+  }
+}
+function row(group, frame, description, severity='') {
+  const button = text($(group),'button','');
+  button.className = 'row';
+  text(button,'time',label(frame)).className = severity;
+  text(button,'span',description);
+  button.disabled = !samples.some(s => s.frame === frame);
+  button.onclick = () => jump(frame);
+}
+$('title').textContent = document.title = r.video;
+$('specs').textContent = [r.width + ' × ' + r.height, r.frames + ' fr', (den === 1 ? num : r.fps) + ' fps', r.seconds.toFixed(3) + ' s'].join('   /   ');
+$('status').textContent = r.technical_pass ? 'Technical checks passed' : 'Technical checks failed';
+if (!r.technical_pass || r.warnings.length) $('status').className = 'alert';
+r.errors.forEach(e => text($('errors'),'p',e));
+if (!r.technical_pass) text($('errors'),'p','The media scan and still extraction were skipped.');
+$('flags').open = !!r.warnings.length;
+$('flags').querySelector('summary').textContent = 'Review candidates   /   ' + r.warnings.length;
+for (const w of r.warnings) {
+  const span = w.end_frame > w.frame + 1 ? ' through ' + label(w.end_frame-1) : '';
+  row('flags',w.frame,w.severity + span + ' · ' + w.message,w.severity);
+}
+if (!r.warnings.length) $('flags').hidden = true;
+if (r.evidence.omitted_samples) text($('errors'),'p',r.evidence.omitted_samples + ' diagnostic frames omitted by sample cap.');
+$('sound').hidden = !sound;
+if (sound) {
+  text($('sound'),'p',value(sound.integrated_lufs) + ' LUFS   /   ' + value(sound.true_peak_dbtp) + ' dBTP');
+  text($('sound'),'p','Start ' + sound.start_offset_seconds + ' s   /   End ' + sound.end_offset_seconds + ' s relative to video');
+  for (const c of sound.cues) row('sound',c.frame,c.id + ' · ' + c.status + (c.delta_frames === null ? '' : ' · Δ ' + c.delta_frames + ' fr'));
+}
+$('layout').hidden = !geometry;
+if (geometry) text($('layout'),'p',geometry.boxes + ' supplied boxes over ' + geometry.frames + '/' + geometry.total_frames + ' frames. Inspect type and masks in the PNGs.');
+const ref = r.video_analysis?.reference;
+if (ref) text($('layout'),'p',ref.frames + ' source grids compared · ' + ref.outliers.length +
+  ' whole-frame differences · ' + ref.box_outliers.length + ' local box differences · largest mean channel error ' +
+  ref.max_mae_8bit + ' / 255');
+$('regions').hidden = !regions.length;
+for (const b of regions) {
+  text($('regions'),'p',b.id + ' · ' + b.holds.length + ' holds exceeding ' + b.max_hold_frames + ' fr · rectangle ' + b.rect.join(', '));
+  for (const [start,end] of b.holds.slice(0,20)) row('regions',start,b.id + ' · ' + (end-start) + ' frames');
+  if (b.holds.length > 20) text($('regions'),'small','First 20 shown. See report.json for all ranges.');
+}
+$('sheet').hidden = $('viewer').hidden = $('shots').hidden = !samples.length;
+$('shots').open = !r.warnings.length;
+$('count').textContent = samples.length + ' sampled frames' + (r.evidence.added_samples ? '  ·  ' + r.evidence.added_samples + ' diagnostic' : '');
+if (samples.length && r.width < r.height) document.body.classList.add('vertical');
+document.body.style.setProperty('--ratio',r.width + '/' + r.height);
+$('screen').style.aspectRatio = 'var(--ratio)';
+samples.forEach((s,i) => {
+  if (!i || samples[i-1].shot !== s.shot) row('shots',s.frame,s.shot + ' · ' + s.expect);
+  const btn = text(strip,'button','');
+  const img = text(btn,'img','');
+  img.alt = s.shot;
+  img.loading = 'lazy';
+  img.src = s.file;
+  text(btn,'small',label(s.frame));
+  btn.onclick = () => jump(s.frame);
+});
+select(0);
+$('prev').onclick = () => select(index-1);
+$('next').onclick = () => select(index+1);
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target === movie) return;
+  if (e.key === 'ArrowRight') select(index+1);
+  if (e.key === 'ArrowLeft') select(index-1);
+});
+$('open').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  const hint = $('hint');
+  hint.textContent = 'Checking the master locally…';
+  try {
+    if (file.size !== r.evidence.bytes) throw Error('Choose the movie used for this report.');
+    const hash = await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    const hex = Array.from(new Uint8Array(hash),n => n.toString(16).padStart(2,'0')).join('');
+    if (hex !== r.evidence.sha256) throw Error('This file differs from the reviewed master.');
+    movie.onloadedmetadata = () => {
+      hint.textContent = 'SHA-256 verified. Browser seeks are approximate. Use PNGs for exact frames.';
+      $('toggle').hidden = movie.hidden = false;
+      $('open').hidden = still.hidden = true;
+      select(index);
+    };
+    movie.onerror = () => { hint.textContent = 'Unsupported video. Play it in a local player.'; };
+    movie.src = URL.createObjectURL(file);
+  } catch (e) { hint.textContent = 'Could not verify the master. ' + e.message; }
+};
+$('toggle').onclick = () => {
+  movie.pause();
+  still.hidden = movie.hidden;
+  movie.hidden = !movie.hidden;
+  $('toggle').textContent = movie.hidden ? 'Show movie' : 'Show still';
+  const frame = Math.floor(movie.currentTime*rate);
+  select(samples.reduce((a,s,i) => Math.abs(s.frame-frame) < Math.abs(samples[a].frame-frame) ? i : a,0));
+};
+movie.ontimeupdate = () => {
+  if (movie.hidden) return;
+  const frame = Math.min(r.frames-1,Math.floor(movie.currentTime*rate));
+  const shot = samples.reduce((last,s) => s.frame <= frame ? s : last,samples[0]);
+  $('time').textContent = '≈ ' + label(frame) + '   ' + movie.currentTime.toFixed(3) + ' s';
+  $('caption').textContent = shot.shot + '  /  ' + shot.expect;
+};
+</script>
+</body></html>
+"""
