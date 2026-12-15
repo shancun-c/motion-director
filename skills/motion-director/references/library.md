@@ -1,0 +1,73 @@
+# Motion Library · 检索、预览与复用
+
+先找与当前镜头动作相符的机制。比较形态、节奏和空间变化，确定观众应该追随什么。只有一个镜头需要“裁剪”时，可以只读 `ui.trim` 的示例。用户不必知道组件名。
+
+## Find a move
+
+Run from a project folder with `SKILL` set to the absolute installation directory.
+
+```sh
+python3 "$SKILL/scripts/library.py" list
+python3 "$SKILL/scripts/library.py" list 波形 --json
+python3 "$SKILL/scripts/library.py" list --group cut
+python3 "$SKILL/scripts/library.py" show ui.trim
+python3 "$SKILL/scripts/library.py" show ui.trim --code
+python3 "$SKILL/scripts/library.py" new ui.trim trim --portrait --lang en
+python3 "$SKILL/scripts/studio.py" preview trim --out trim-proof
+python3 "$SKILL/scripts/gallery.py" --out gallery
+```
+
+Open `gallery/index.html` in a local browser. Search in Chinese or English. Compare the same custom copy across six treatments, play individual examples with sound, drag or step the timeline, export a real PNG and copy a prompt or shell command. The 3-second component examples and 4-second title scenes use the same drawing code as [Studio](studio.md). The gallery includes 17 synthesized sound sources and previews of the soundtracks. It needs no web server or installed npm packages.
+
+Search terms are combined. The [index](../assets/library/catalog.json) provides `id`, group prefix, tags, required and optional inputs, drawing source, demo filename, style and score key. Prefer `show ID --code` to loading the entire index. Group names and examples are stable integration points.
+
+| Group | Use when the action is… | Example IDs |
+| --- | --- | --- |
+| `type` | Revealing a shaped line, staggering glyphs, tightening letter spacing or rolling a figure | `type.mask`, `type.stagger`, `type.track`, `type.reel` |
+| `cut` | Following a circular edge, a set of slats or a shared rectangle into new content | `cut.iris`, `cut.shutters`, `cut.match` |
+| `camera` | Reframing an object or moving multiple planes at different rates | `camera.dolly`, `camera.parallax` |
+| `chart` | Revealing recorded points, a baseline change, discrete units or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket` |
+| `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.picker` |
+| `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
+| `fx` | Applying grain, casting light, gathering particles or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter` |
+| `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
+
+## Compose a shot
+
+`s.use(id,options)` saves the canvas state, draws one component, returns its result and restores the state. Compose back to front. Use the exact demo before changing parameters. The common contract is `start` and `frames` on the absolute timeline, optional `curve` and `hold`. By default the last pose persists. `hold:false` ends drawing at `start+frames`. Explicit `p` takes over progress and visibility. A component can use a callback for its contents.
+
+```js
+globalThis.drawFrame = s => {
+  const {w,h,theme:t}=s;
+  if(s.frame<70)s.use("type.mask",{start:3,frames:22,curve:"glide",text:"清晨",x:w/2,y:h*.56,
+    align:"center",size:170,maxWidth:.75*w,weight:650,id:"first"});
+  s.use("cut.iris",{start:48,frames:23,curve:"smooth",rim:4,content:layer=>{
+    layer.fill(t.ink);
+    layer.text("MORNING",w/2,h*.56,{align:"center",color:t.paper,size:128,weight:650,
+      maxWidth:w*.8,id:"second",audit:s.frame>=70});
+  }});
+};
+```
+
+For a fully covered source, skip its drawing and layout boxes. For a partially masked line, verify the reveal and the reading interval separately. The visual overlap during a deliberate transition can require a specific exception. Use the [Studio text and layout rules](studio.md#author-an-edit) and log the reason. The frame guard above removes the registered source label after the wipe.
+
+Use `linear` for a measured path, `smooth` or `sine` for symmetric travel, `glide` for a softer start and stop, `release` for quick arrival, `gather` for acceleration, and `settle` for a small overshoot. Pass a function for other curves. If a fast layer judders, try `s.use("fx.shutter",{samples:5,exposure:.5,content:q=>drawRotor(q)})`. Recompute the pose from the callback's fractional `q.frame`, `q.local` or `q.at`. It clamps within the current shot. Keep layers independent. Only the center sample contributes layout boxes. Short exposures preserve text. High sample counts cost CPU and memory. This effect re-evaluates authored geometry. It cannot infer motion between decoded video frames.
+
+## Direction system
+
+The six independent title drawings live in [looks](../assets/looks/index.json). Their typography, colors, layout, motion, transitions and sound guidance live in [styles.js](../assets/studio/styles.js). An individual project copies its actual scene. Read one drawing for the relevant style. Use `s.theme` color and font roles when a scene should inherit a look. A new concept may use fully original drawing code.
+
+| ID | Visual anchor | Motion and sound |
+| --- | --- | --- |
+| `alloy` | Macro dial, tight highlights and a geometric wordmark | Settle the mechanism, retain a short latch and one answering chord. |
+| `ledger` | Engraved columns, serif title and stepped baseline | Advance discrete observations in sequence. Stop for reading. |
+| `press` | Overprinted lettering, a pasted slug and registration star | Stagger the feed and the main word. Use a pair of dry impacts. |
+| `nocturne` | Coastal depth planes, a beacon and a book face | Drift against the light, letting a long note carry the shot. |
+| `cutout` | Hinged leaves, cast paper shadows and orange slices | Offset the joints and use a small papery landing. |
+| `phase` | Oscillating contours around negative space | Modulate a wave and punctuate the open center. |
+
+## Extend deliberately
+
+First keep a new move in a local `plan.modules` file. Register it once with `MD.register("group.action",(s,options,p)=>{ … })`. Document units, valid inputs, pivot, clipping, overlap, terminal pose and sound. Test direct and reverse seeks, first and last frame, adjacent cuts, two aspect ratios and real text. For a contribution to the distributed library, add the reusable implementation to its group's script, create `assets/library/demos/group.action.js`, add a bilingual descriptor and choose or author a score. A new runtime file must be included by `studio.RUNTIME`. Build a new gallery and compare its animation with a real render. Count a mechanism once across colors, timing and directions.
+
+For a new style add a unique role set to `styles.js`, register `MD.look(id,draw)` in `looks/<id>.js` and add the copy, visible criterion, score and any justified holds to `looks/index.json`. Verify at both dimensions with new copy, including two lines and fallback fonts. Preserve source rights for every added asset.

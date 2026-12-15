@@ -1,0 +1,11 @@
+{
+  "name": "motion-director-tools",
+  "private": true,
+  "description": "Project-local dependencies for Motion Director studio exports",
+  "engines": {"node": ">=22.19.0"},
+  "dependencies": {
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.46",
+    "puppeteer-core": "25.19.0"
+  }
+}

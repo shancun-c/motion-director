@@ -82,7 +82,8 @@
   class Stage {
     constructor(canvas, plan, peaks = []) {
       this.canvas = canvas;
-      this.c = canvas.getContext("2d");
+      // Probes and players read pixels repeatedly. Request one stable 2D backing from frame zero.
+      this.c = canvas.getContext("2d",{willReadFrequently:true});
       this.plan = plan;
       this.assets = new Map();
       this.peaks = peaks;

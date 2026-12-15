@@ -1,37 +1,42 @@
 ---
 name: motion-director
-description: Direct editable motion graphics, product launch films and animated explainers from a brief, storyboard or existing project. Use for producing a rendered short, building reusable motion components from authorized references, or reviewing a cut against a shot plan with timestamped fixes. Supports Chinese requests such as 制作产品宣传片、数据动效短片、分镜设计、拆解动效、成片审查. Skip routine transcoding and general video summaries.
+description: Direct, produce, revise and review editable motion graphics, short product films, title sequences, animated charts and explainers. Use for a creative brief, style frames, storyboard, standalone shot, reusable motion from a permitted reference, an existing video project or timestamped cut review. Chinese cues include 做视频、动效设计、先出几个视觉方向、宣传片、财经动画、拆解参考片、横竖版改稿、审片. Skip basic transcoding and general video summaries.
 license: MIT
 ---
 
 # Motion Director
 
-Work in the user's language. Keep source media intact. Resolve references and scripts from this skill directory, and write the film into the user's project. A project can have its own renderer, layout and review conventions.
+Work in the user's language. Find this file's installed directory (`SKILL`) and work in a separate film workspace. Preserve source material, approved choices, edits and the last usable export. Inspect scripts before running an unfamiliar project. Keep inputs local unless the user authorizes sharing them.
 
-## Decide the assignment
+## Match the assignment
 
-- **Plan or explore** — deliver the requested treatments, storyboard or style frames. Stop at the requested decision point. No renderer installation for a text-only brief.
-- **Build or revise** — work through delivery. Preserve existing creative decisions, edit the source, version the cut and test it. When asked to choose autonomously, select a direction and explain the tradeoff briefly.
-- **Study motion** — read [Direction and reuse](references/direction.md). Describe timing and geometry from accessible references. Build reusable parts only when requested or useful for this production.
-- **Review only** — start at [Review](references/review.md). Report evidence and timecoded issues. Leave the edit untouched unless revisions were requested.
+Choose the narrowest route that meets the request. Open the linked pages only as needed.
 
-## Direct the piece
+| Request | First action and stopping point |
+| --- | --- |
+| Explore together | Read [direction](references/direction.md). Show distinct ideas using the same message. For real style frames use [boards](references/studio.md#proofs). When the user asks to choose, deliver the comparison and recommendation, then wait at that decision. |
+| Produce autonomously | Choose a treatment from the audience and action. State the important assumptions, budget and observable finish. Prove the hardest moment, produce the full cut, review it and repair failures. |
+| One shot or effect | Search [the library](references/library.md), start with the closest usable mechanism and adapt it. Deliver isolated, seekable behavior, parameters, integration timing and any requested export. |
+| Learn from a reference | Use [motion study](references/study.md) for permitted local footage. Distinguish measurements, hypotheses and unknowns. Rebuild with original artwork when requested, then measure the result. |
+| Revise a project | Inspect its renderer, plan and previous cut. Reproduce the problem, identify the source layer and edit the smallest relevant range. Preserve unrelated content. Retest boundaries, sound and all requested versions. |
+| Review only | Use [review](references/review.md). Verify the actual master against the plan and brief. Report timecoded observations, severity and proposed fixes. Leave the edit untouched. |
 
-1. Read the brief, permitted assets, source project, target platform and any previous notes. Identify audience, takeaway, duration, aspect, cadence, language, audio, required claims, rights and delivery files. Ask about missing choices only if they materially affect the result. Keep uncertain facts out of final graphics.
-2. Write a concrete opening image, the change the viewer should notice and a final hold. If the visual direction is open, compare concepts through subject, camera and rhythm. For a requested style round, a useful default is three directions with opening, peak and end stills each. Use one direction per cut. Respect approval gates the user set.
-3. For a multi-shot film, keep a frame-accurate plan alongside the editable source. Give every shot an action, visual anchor into the next shot, text reading window, sound cue and observable acceptance check. Use [Direction and reuse](references/direction.md) for the storyboard, component recipe and data graphics. Use [Review](references/review.md) for the machine-readable plan.
-4. Set the type scale, palette, spatial margins, easing and audio character together. Test the hardest shot and its join first. Change aspect ratios by recomposing the scene, including captions and platform overlays. Use the viewer's intended language and check rendered glyphs.
+Use available context first. Ask only about gaps that change the result materially, such as a missing approved asset or disputed claim. Respect a request for a script or storyboard alone. Never require the user to choose a preset to begin.
 
-## Produce
+## Direct the action
 
-Prefer the existing renderer and lockfile. For a fresh typography, diagram or interface film use [the HyperFrames path](references/hyperframes.md) when available. It includes a six-second editable study for checking the toolchain. Design new work for the brief. A successful study only establishes that rendering works.
+1. Identify audience, one takeaway, running time, language, platform, framing, sound, required text and delivery. Check claims against sources. Label simulations. Record each input's origin, rights, intended use and credit.
+2. Describe an opening image, the change the eye follows and the final reading window. Make the subject do explanatory work. For each shot record a visible action, the anchor into the next shot, the sound cue and an observable acceptance condition. Use zero-based, end-exclusive intervals on one edit clock.
+3. Set type scale, margins, materials, camera, palette, timing and silence together. Review a proof of the hardest action and its join. For a new aspect, recompose the focal point, type, overlays and cues. Inspect actual glyphs in each version.
+4. Choose the existing project's pipeline when it fits. For new type, charts, UI, masks and custom Canvas or WebGL shots, use [Studio](references/studio.md). For a solid kinetic installation with shadows and focus, try [the 3D rig](references/space.md). Choose another suitable renderer for arbitrary models, physical interactions or characters. Preserve real spatial relationships. For documented subjects, keep footage and illustration distinguishable.
+5. Import [cleared local pictures and clips](references/studio.md#media), time [captions](references/captions.md) and compose [music, effects and narration](references/sound.md) as the brief requires. Align to actual recorded speech. Check the timing again after encoding.
 
-For true camera travel, material response or contact physics, build scene geometry in a suitable 3D renderer. Match lens, parallax, occlusion, light and focus. For documentary subjects use authorized footage and distinguish illustrations from evidence. Keep shared styles and shot timing stable across render jobs. Track asset provenance, usage scope and required credits. Don't upload source media or use paid services solely because a tutorial mentions them.
+## Produce evidence
 
-Use a single timebase. Render the cheapest useful proof first, then the complete sequence with sound if requested. Retain the last good version. For unattended runs, define a budget and a measurable finish before starting. If the same problem survives two distinct fixes, isolate the failing frames, summarize evidence and change strategy. At the budget limit record unfinished items, working files and the next exact check.
+From the film workspace, resolve `SKILL` to this installed directory. Search with `python3 "$SKILL/scripts/library.py" list` or create a local browser with `python3 "$SKILL/scripts/gallery.py" --out gallery`. Both work without Node. A user asking for a finished film needs a render of their actual brief.
 
-## Review and deliver
+For each requested master run [technical and editorial checks](references/review.md). Inspect the first, middle and last frame of each shot, regular samples, consecutive frames across important transitions, and the affected area at output resolution. Check reading time, data, continuity, framing and sound against the intended action. Watch continuously and listen through when tools permit. Record which checks actually occurred. Keep machine scans, still inspection, playback, listening and device or human acceptance separate.
 
-Run [technical checks and editorial review](references/review.md) on each requested master. Compare the actual frames to the brief. Check motion in context and listen separately when tools allow. If only stills or measurements are available, state that limitation. Record timecoded fixes and retest the changed section, adjacent cuts and master.
+Record problems by time and severity. Fix the source, render a new version and compare the same frames, neighbours and final sequence. If a failure persists, isolate the failing layer and change strategy. At a real limit, record the blocker, completed evidence and next exact check.
 
-Lead with the rendered files or the requested intermediate artifact. Include editable project location, reproducible render command, specs, observed checks and unresolved issues. Keep drafts, licensed inputs, caches and diagnostic logs out of public deliverables. Publishing the work is a separate action requiring user authorization.
+Lead with the requested result. Include usable paths, editable sources, reproduction commands, specifications, review evidence and unresolved limits. Keep caches, private assets and unlicensed dependencies out of public artifacts. Publish only with authorization.

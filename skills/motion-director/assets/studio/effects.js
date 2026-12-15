@@ -2,12 +2,54 @@
 (() => {
   "use strict";
   const {register,mix,clamp,noise,TAU}=MD;
+  // Average isolated, transparent subframes. Parent transforms and clip paths apply once.
+  const shutters=new WeakMap();
+  function buffer(src){
+    const el=document.createElement("canvas");
+    el.width=src.width;el.height=src.height;
+    return el.getContext("2d",{willReadFrequently:true});
+  }
+  register("fx.shutter",(s,o)=>{
+    const {content,samples=5,exposure=.5}=o;
+    if(typeof content!=="function" || !Number.isInteger(samples) || samples%2!==1 ||
+       samples<1 || samples>31 || !Number.isFinite(exposure) || exposure<0 || exposure>2)
+      throw Error("Use a drawing callback, 1–31 odd samples and 0–2 frames of exposure");
+    if(samples===1 || !exposure)return content(s);
+    if(s.shutterPass)throw Error("Keep exposure passes separate");
+    if(!shutters.has(s))shutters.set(s,[buffer(s.canvas),buffer(s.canvas)]);
+    const [sample,accum]=shutters.get(s);
+    const {width,height}=s.canvas;
+    accum.clearRect(0,0,width,height);
+    accum.globalCompositeOperation="lighter";
+    const transform=s.c.getTransform();
+    let result;
+    for(let i=0;i<samples;i++){
+      const center=i===(samples-1)/2;
+      const delta=((i+.5)/samples-.5)*exposure;
+      const local=clamp(s.local+delta,0,s.shot.frames-1);
+      const frame=s.frame+(local-s.local);
+      const layer=Object.assign(Object.create(s),{canvas:sample.canvas,c:sample,frame,local,
+        time:frame/s.fps,boxes:center?s.boxes:[],shutterPass:true});
+      sample.clearRect(0,0,width,height);
+      layer.scope(()=>{
+        sample.setTransform(transform);
+        const value=content(layer);
+        if(center)result=value;
+      });
+      const unit=255/samples;
+      accum.globalAlpha=(Math.round((i+1)*unit)-Math.round(i*unit))/255;
+      accum.drawImage(sample.canvas,0,0);
+    }
+    s.c.resetTransform();
+    s.c.drawImage(accum.canvas,0,0);
+    return result;
+  });
   const tiles=new Map();
   function sheet(seed) {
     if(tiles.has(seed)) return tiles.get(seed);
     const tile=document.createElement("canvas");
     tile.width=tile.height=384;
-    const c=tile.getContext("2d");
+    const c=tile.getContext("2d",{willReadFrequently:true});
     const image=c.createImageData(tile.width,tile.height);
     for(let i=0;i<image.data.length;i+=4){
       const n=mix(noise(i,seed),noise(i+1,seed),.38);

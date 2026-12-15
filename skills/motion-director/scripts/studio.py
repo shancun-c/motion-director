@@ -13,10 +13,12 @@ from tempfile import TemporaryDirectory
 import captions
 import media
 import review
+import sound
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / "assets" / "studio"
 LOOKS = STUDIO.parent / "looks"
+TOOLCHAIN = STUDIO.parent / "toolchain"
 RUNTIME = ("core.js", "styles.js", "audio.js", "charts.js", "effects.js", "moves.js",
            "shapes.js", "surface.js", "type.js", "ui.js")
 BROWSER_ENV = "HYPERFRAMES_BROWSER_PATH"
@@ -140,7 +142,8 @@ button {{border:0;padding:11px 16px;min-width:76px;border-radius:2px;cursor:poin
 </body></html>'''
 
 
-def build(source, root, tools, *, portrait=False, short_side=None, silent=False, render=False):
+def build(source, root, tools, *, portrait=False, short_side=None, silent=False, render=False,
+          announce=True):
     """Keep the user's source outside the generated directory. Never reuse an old build."""
     if root.exists() or root.is_symlink():
         raise ValueError("Use a fresh output folder")
@@ -151,7 +154,8 @@ def build(source, root, tools, *, portrait=False, short_side=None, silent=False,
         if root.exists() or root.is_symlink():
             raise ValueError("The output path is in use")
         folder.rename(root)
-    print(root/"preview.html", flush=True)
+    if announce:
+        print(root/"preview.html", flush=True)
     return plan
 
 
@@ -206,9 +210,11 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
     for filename in [*modules, "scene.js"]:
         shutil.copyfile(source/filename, root/filename)
     if scored:
-        tool([sys.executable, HERE/"sound.py", "render", root/"plan.json", score,
-              "--out", root/"score.wav", "--report", root/"mix.json"])
-        peaks = read(root/"mix.json")["framePeaks"]
+        recipe = read(score)
+        mix, report = sound.compose(plan, recipe, source)
+        sound.save_wav(root/"score.wav", sound.master(mix, recipe, report))
+        sound.save_json(root/"mix.json", report)
+        peaks = report["framePeaks"]
         if len(peaks) != count:
             raise ValueError("Score envelope does not cover the whole timeline")
         write(root/"peaks.js", "globalThis.MD_PEAKS = " + json.dumps(peaks, allow_nan=False) + ";")
@@ -220,6 +226,29 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
         shutil.copyfile(gsap, root/"gsap.min.js")
         write(root/"index.html", page(plan, count, scripts, scored, True))
     return plan
+
+
+def setup(workspace, offline=False):
+    """Install only in our own disposable staging directory. npm ci cleans its target."""
+    if workspace.exists() or workspace.is_symlink():
+        raise ValueError("Choose a new tools folder. Use doctor to check existing tools.")
+    npm = shutil.which("npm")
+    if not npm:
+        raise ValueError("Install Node.js with npm, then retry setup")
+    workspace.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(prefix=".motion-setup-",dir=workspace.parent) as temp:
+        root = Path(temp)/"renderer"
+        root.mkdir()
+        for name in ("package.json","package-lock.json"):
+            shutil.copyfile(TOOLCHAIN/name,root/name)
+        args = [npm,"ci","--ignore-scripts","--no-audit","--no-fund","--engine-strict"]
+        if offline:
+            args.append("--offline")
+        tool(args,cwd=root)
+        if workspace.exists() or workspace.is_symlink():
+            raise ValueError("The requested tools folder is busy")
+        root.rename(workspace)
+    print(f"Renderer packages installed in {workspace}. Run doctor before the first render.")
 
 
 def doctor(workspace):
@@ -243,14 +272,13 @@ def doctor(workspace):
         else:
             print(f"Missing {name} on PATH")
             ready = False
-    versions = {"hyperframes":("0.10.46","bin/hyperframes.mjs"),
-                "gsap":("3.15.1","dist/gsap.min.js"),
-                "puppeteer-core":("25.19.0",None)}
-    for name,(tested,entry) in versions.items():
+    entries = {"hyperframes":"bin/hyperframes.mjs","gsap":"dist/gsap.min.js"}
+    for name,tested in read(TOOLCHAIN/"package.json")["dependencies"].items():
+        entry = entries.get(name)
         manifest = workspace/"node_modules"/name/"package.json"
         if manifest.is_file() and (not entry or (manifest.parent/entry).is_file()):
             version = read(manifest).get("version")
-            print(name, version, "" if version == tested else f"(tested with {tested})")
+            print(name, str(version) + ("" if version == tested else f" (tested with {tested})"))
         else:
             print(f"Missing {name} in {workspace}/node_modules")
             ready = False
@@ -271,8 +299,8 @@ def render_project(args):
     if not chrome or not chrome.is_file() or not os.access(chrome,os.X_OK):
         raise ValueError(f"Set {BROWSER_ENV} to your Chrome or Chromium executable")
     cli = tools/"node_modules/hyperframes/bin/hyperframes.mjs"
-    if not cli.is_file():
-        raise ValueError("Missing local HyperFrames CLI. Check --tools with doctor.")
+    if not cli.is_file() or not (tools/"node_modules/puppeteer-core/package.json").is_file():
+        raise ValueError("Missing local HyperFrames CLI or puppeteer-core. Check --tools with doctor.")
     out = args.out.absolute()
     if out.exists() or out.is_symlink():
         raise ValueError("Use a fresh output folder for each render")
@@ -292,7 +320,7 @@ def render_project(args):
     print(movie)
 
 
-def new_project(args):
+def new_project(args, *, announce=True):
     """Copy the actual animated style into the project so it can be edited in place."""
     look = read(LOOKS/"index.json")[args.style]
     title = args.title if args.title is not None else look["title"]
@@ -320,12 +348,16 @@ def new_project(args):
     write(args.source/"plan.json", dump(plan))
     write(args.source/"score.json", dump(look["score"]))
     write(args.source/"scene.js", scene)
-    print(args.source)
+    if announce:
+        print(args.source)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    install = commands.add_parser("setup", help="Install pinned npm packages in a new project-local folder")
+    install.add_argument("--tools",type=Path,required=True,help="New directory for renderer tools")
+    install.add_argument("--offline",action="store_true",help="Use only previously cached npm packages")
     new = commands.add_parser("new", help="Create one editable four-second title")
     new.add_argument("source", type=Path)
     new.add_argument("--title", help="Custom name. Without a title the built-in example is used.")
@@ -352,7 +384,9 @@ def main():
     try:
         if args.command == "doctor":
             return doctor(args.tools)
-        if args.command == "new":
+        if args.command == "setup":
+            setup(args.tools,args.offline)
+        elif args.command == "new":
             new_project(args)
         elif args.command == "render":
             if args.workers < 1:

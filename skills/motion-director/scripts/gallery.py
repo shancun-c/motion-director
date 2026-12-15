@@ -56,7 +56,7 @@ def prepare_media(path, dest):
         source = (path.parent/filename).resolve()
         if not source.is_file():
             raise ValueError(f"Missing screening asset {filename}")
-        return quote(Path(os.path.relpath(source, dest)).as_posix(), safe="/-._~")
+        return quote(Path(os.path.relpath(source, dest.resolve())).as_posix(), safe="/-._~")
 
     ids = set()
     films = data.get("films", [])

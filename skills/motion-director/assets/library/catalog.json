@@ -440,6 +440,22 @@
       "tags": "粒子 散开 标志 重组 swarm particles orbit logo"
     },
     {
+      "id": "fx.shutter",
+      "name": "Shutter angle",
+      "zh": "运动曝光",
+      "style": "phase",
+      "title": "快门实验",
+      "english": "Split exposure",
+      "score": "travel",
+      "source": "studio/effects.js",
+      "example": "library/demos/fx.shutter.js",
+      "required": ["content"],
+      "optional": ["samples", "exposure"],
+      "description": "Integrate fractional frames on an isolated layer. Compare sharp blades on the left with a longer exposure on the right.",
+      "detail": "将帧内的多个时间点积到同一图层。左半边是瞬间采样，右半边是长曝光。",
+      "tags": "快门 速度 运动模糊 motion blur supersampling shutter temporal"
+    },
+    {
       "id": "audio.pulse",
       "name": "Envelope follower",
       "zh": "声音包络跟随",

@@ -4,7 +4,7 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {createRequire} = require("node:module");
 
-async function inspect(entry, destination, tools, executablePath) {
+async function inspect(entry, destination, tools, executablePath, selections) {
   if (!entry || !destination || !tools || !executablePath)
     throw Error("Usage: node layout.cjs COMPOSITION_HTML OUTPUT_JSON WORKSPACE CHROME_EXECUTABLE");
   const project = createRequire(path.resolve(tools, "package.json"));
@@ -22,6 +22,30 @@ async function inspect(entry, destination, tools, executablePath) {
     });
     await page.goto(pathToFileURL(path.resolve(entry)).href, {waitUntil:"load"});
     if (errors.length) throw Error(errors.join("\n"));
+    if (selections) {
+      const frames = [];
+      const indices = JSON.parse(fs.readFileSync(selections,"utf8"));
+      const size = await page.evaluate(async ()=>{
+        await document.fonts.ready;
+        await motion.ready;
+        const {width,height}=motion.stage.canvas;
+        return {width,height};
+      });
+      for(const index of indices){
+        if(!Number.isSafeInteger(index) || index<0) throw Error("Invalid proof frame");
+        const result=await page.evaluate(async n=>{
+          const audit=await motion.seek(n);
+          return {audit,png:motion.stage.canvas.toDataURL("image/png").split(",")[1]};
+        },index);
+        frames.push(result.audit);
+        const output=path.join(path.dirname(destination),"frame-"+index+".png");
+        fs.writeFileSync(output, Buffer.from(result.png,"base64"), {flag:"wx"});
+      }
+      if(errors.length) throw Error(errors.join("\n"));
+      fs.writeFileSync(destination,JSON.stringify({...size,frames})+"\n",{flag:"wx"});
+      console.log(frames.length+" source frames captured at "+size.width+" × "+size.height);
+      return;
+    }
     const info = await page.evaluate(async () => {
       await document.fonts.ready;
       await motion.ready;

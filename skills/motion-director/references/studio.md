@@ -1,0 +1,128 @@
+# Canvas Studio · 可编辑制作
+
+从工作目录运行命令。把 `SKILL` 设为已安装的 `motion-director` 目录的绝对路径。如果你在本仓库根目录，可以使用 `export SKILL="$PWD/skills/motion-director"`。所有输出目录使用新名称。已有工程先检查原引擎及依赖，保留修改前的版本。
+
+## First proof
+
+Start with Python 3.10+. A local browser can open the generated HTML directly. These commands need no npm installation, server or online assets. If installation is under `$HOME/.codex/skills`, the following path applies.
+
+```sh
+export SKILL="$HOME/.codex/skills/motion-director"
+python3 "$SKILL/scripts/studio.py" new island --style nocturne \
+  --title "岛的声音" --subtitle "Island Frequencies"
+python3 "$SKILL/scripts/studio.py" preview island --out preview-v1 --short-side 540
+```
+
+Open `preview-v1/preview.html`. Drag, use the left and right arrows or press Space to play. A link ending in `#frame=62` starts on frame 62. Decoding and shaders can drop frames during playback. A proof at a short side of 540 is a fast layout check. Use the final export size for type, grain, thin lines and cropping.
+
+`studio.py new` creates one four-second title with editable `scene.js`, `plan.json` and `score.json`. Pick a [style or individual move](library.md). The title accepts up to two lines. Omit the subtitle when supplying a custom title to remove the built-in tagline. Rewrite the narrative, visual subject and score for a commission. Rebuild into a fresh directory after edits. Generated previews are replaceable.
+
+## Local renderer
+
+Install Python, Node.js 22.19+ with npm, Chrome or Chromium, FFmpeg and ffprobe. The tested path used Node 22.22, Chrome and FFmpeg 8.1. Chrome must support Canvas 2D. WebGL 2 is needed only for shader projects.
+
+```sh
+export TOOLS="$PWD/renderer-tools"
+python3 "$SKILL/scripts/studio.py" setup --tools "$TOOLS"
+python3 "$SKILL/scripts/studio.py" doctor --tools "$TOOLS"
+```
+
+`setup` installs the bundled npm lockfile in a **new** folder with package lifecycle scripts disabled. It fetches packages. Use `--offline` when the full npm cache is available. Reuse a compatible tool directory with `--tools`. If detection fails, set `HYPERFRAMES_BROWSER_PATH` to the actual browser executable. For Chrome on macOS use `export HYPERFRAMES_BROWSER_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Check versions and paths before troubleshooting the film.
+
+## Proofs
+
+When a user wants to choose, make the decision concrete. Compare one action and the same copy across genuinely different visual approaches. Use the same three sample times to compare what enters, what changes and what remains readable. Adapt the subjects and technology to the brief.
+
+```sh
+python3 "$SKILL/scripts/boards.py" --styles nocturne cutout press \
+  --title "岛的声音" --subtitle "Island Frequencies" --frames 15 62 112 \
+  --tools "$TOOLS" --out choices
+python3 "$SKILL/scripts/boards.py" --projects island --step 15 \
+  --handles 4 --tools "$TOOLS" --out stills
+```
+
+Open `choices/index.html` or `stills/index.html`. Click a sample to open the scene at its frame. Toggle the safe area, registered bounds or flagged samples. Use `--portrait` to request the tall composition and `--lang en` for the board interface. Generated directions are editable under `choices/source/<style>/`. To compare bespoke shots, pass one or more trusted project directories to `--projects`. Leave the title in each source plan. Default sampling includes every shot's first, middle and last frame. `--frames` selects exact absolute indices in every project and replaces regular sampling. Proofs use Chrome and puppeteer-core. They sample the source directly. Review encoded pictures separately.
+
+## Export
+
+```sh
+python3 "$SKILL/scripts/studio.py" render island --tools "$TOOLS" --out release-wide
+python3 "$SKILL/scripts/studio.py" render island --portrait --tools "$TOOLS" --out release-tall
+```
+
+The CLI assembles a local composition, runs HyperFrames lint, probes registered boxes on every frame, checks direct and reverse seeks, validates the plan, renders in strict mode and invokes [review](review.md) with shot samples, four-frame cut handles, half-second steps and evidence. A nonzero exit can leave a useful failed build for investigation. Keep the last good render and retry into a fresh directory. Review candidates require inspection even when the command succeeds.
+
+| Output | What to use it for |
+| --- | --- |
+| `master.mp4` | Check actual playback and sound. |
+| `composition/preview.html` | Seek the assembled scene. |
+| `composition/plan.json` | The resolved edit, including proof size and orientation. |
+| `composition/mix.json` and `score.wav` | Sample positions, envelope and master levels when scored. |
+| `layout.json` | All registered boxes and a sparse reference grid for encoded-picture comparisons. |
+| `review/index.html`, `report.json`, `notes.md` | Inspect findings, samples and source guides. Record decisions with master identity and retest. |
+
+Use `build` instead of `render` to obtain a HyperFrames composition without exporting a movie. It also includes `preview.html`. `--short-side N` uses a positive even pixel count. It scales the QC text minimum and region edges. `--silent` drops audio and its cue tests. The envelope is then absent, so audio-reactive graphics can change. `render --workers 1` lowers parallel load.
+
+## Author an edit
+
+The [frame plan](review.md) sets the dimensions, integer fps, audio policy and shots. For Studio add a `style` ID and any content fields your scene reads. Optional `modules` lists trusted JavaScript files by local filename in dependency order. These load before `scene.js`. Paths such as `../other.js` and reserved generated filenames are rejected. Optional `score.json` follows [the score contract](sound.md). An audio-required project needs this file. [Captions](captions.md) can be burned or delivered separately.
+
+This original three-second example is a complete two-file source project. Save the JSON as `plan.json`.
+
+```json
+{
+  "title": "夜航", "style": "nocturne",
+  "width": 1920, "height": 1080, "fps": 30, "audio": "none",
+  "shots": [{"id": "light", "frames": 90, "expect": "Title clears the moving light"}],
+  "qc": {"min_text_px": 36}
+}
+```
+
+Save this as `scene.js`. One absolute frame determines every visible property.
+
+```js
+globalThis.drawFrame = s => {
+  const {w,h,theme:t}=s;
+  const x=s.tall?w/2:w*.72;
+  const y=s.tall?h*.35:h/2;
+  s.use("fx.beam",{x,y,start:0,frames:90,curve:"sine",from:-.72,to:.35,
+    length:w*.65,width:360,color:"#ffe4a2"});
+  s.circle(x,y,18,t.accent);
+  s.text(s.plan.title,s.tall?w/2:w*.1,s.tall?h*.72:h*.56,
+    {id:"title",size:156,weight:600,align:s.tall?"center":"left",maxWidth:w*.52});
+};
+```
+
+- Coordinates are design units. The short side is 1080. `s.w` and `s.h` change with aspect, `s.scale` converts design units to export pixels. `s.tall` means height exceeds width. `--portrait` swaps a wider plan's dimensions. The author is responsible for drawing a different arrangement. Use a separate plan to recompose pixel-based QC regions.
+- `s.frame` is absolute, `s.local` starts at zero in the current `s.shot`, `s.time` is in seconds and `s.frames` is the total duration. `s.at(start,frames,curve)` maps the first sample to zero and the last to one. A one-frame span jumps to one. Timed components accept the same absolute frame arguments or explicit normalized `p`.
+- Use `s.c` for Canvas 2D. `s.scope(c=>{...})` restores the drawing state and begins a clean path. Keep randomness keyed by object and frame with `MD.noise(index,seed)`. Register the text you need to read with `s.text(string,x,baseline,opts)`. Use `id`, `size`, `weight`, `align`, `font`, `maxWidth`, `tracking` in em and `color`. `s.measure` returns a fitted size and font metrics. `s.titleLines` balances one or two lines. Check unusually long copy, font fallbacks and script shaping at the export size.
+- `s.reserve(id,x,y,w,h,opts)` reports a transformed protected rectangle such as a dial or logo. `safe:false` allows intentional bleed inside the canvas. `allow_overlap:true` excludes a box from pair checks. Use `audit:false` for decorative duplicate glyphs when the readable copy remains registered. Unregistered art, clipping masks and later overdraw still need visual inspection.
+- Keep the paused timeline and media contracts intact. See [HyperFrames](hyperframes.md) for the legacy study and engine checks. Never post generated dependencies, customer inputs or private timing data with public source by accident.
+
+## Media
+
+Keep short, cleared SDR sources in the project. Add this optional field to a plan with at least 90 frames.
+
+```json
+{
+  "assets": [
+    {"id":"harbor","kind":"video","file":"media/harbor.mp4","start":6,"from":12,
+     "frames":72,"format":"jpeg","credit":"Original footage, cleared for this cut"},
+    {"id":"mark","kind":"image","file":"media/mark.png","maxSide":600,
+     "credit":"Client logo, project use only"}
+  ]
+}
+```
+
+Draw `s.image("harbor",{x:0,y:0,w:s.w,h:s.h,fit:"cover",focus:[.6,.4]})` and `s.image("mark",{x:95,y:90,w:240,h:100,fit:"contain"})` in scene order. `focus` aligns the same fractional point of source and destination. Optional `radius` clips rounded corners. The returned visible rectangle uses local design units. `s.asset(id)` returns a decoded image or `null` outside its active interval. An undeclared ID throws. Plan other layers around the subject, check critical crops and reserve protected artwork.
+
+- Supported inputs include PNG, JPG, single-frame WebP, MOV, MP4, M4V, MKV and WebM when FFmpeg has the codec. One image uses the first frame. A video requires `frames`. `start` and `from` count frames at the **project fps**. Images start from source zero. FFmpeg normalizes the displayed stream before trimming. A short source fails with the number of frames actually available. Route sound separately through `score.json` to avoid unplanned doubling.
+- The build stores one local script per still or normalized clip frame, with compressed data decoded on demand. PNG preserves alpha. JPEG saves space on opaque footage. `maxSide` defaults to the larger output dimension. Retain enough detail for close crops. Per-frame PNGs and base64 can be large. Trim before import and use a smaller proof first. For a long live-action edit use the host renderer's native media pipeline.
+- `media.json` records settings, bytes, SHA-256 and credit. Missing credit produces a reminder. Clear derivative and redistribution rights independently. Both the assembled scene and extracted pictures can carry sensitive material. Obtain permission before sharing a board.
+
+## Troubleshooting
+
+- Keep a compatible project toolchain. When npm is unavailable you can still write plans, audition generated sounds, create the gallery and run the standalone local preview. Do not claim a render.
+- If a proof stalls, look for the first console error, missing generated media file, unsupported WebGL 2 or font. Resolve dependencies before changing the timeline. Check the selected frame before and after a reverse seek.
+- If a whole-element read differs after a direct jump, remove incremental updates, wall-clock state, CSS animation and unseeded randomness. Check that images fully decode before drawing. Differences in fonts, browser versions, display scale and GPUs can affect pixels across machines.
+- If the layout is clear and a label is still covered, register a protected rectangle, then recheck the same frame in the master. If the source matches and the movie does not, inspect the clock, encoder, track duration and requested fps.

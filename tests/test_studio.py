@@ -176,6 +176,10 @@ class LibraryTests(unittest.TestCase):
             studio.write(manifest,studio.dump(data))
             result = gallery.prepare_media(manifest,root/"watch")
             self.assertEqual(result["looks"]["press"]["wide"],"../a%201%23.mp4")
+            alias = root/"alias"
+            alias.symlink_to(root,target_is_directory=True)
+            aliased = gallery.prepare_media(alias/manifest.name,alias/"watch")
+            self.assertEqual(aliased,result)
             movie.unlink()
             with self.assertRaisesRegex(ValueError,"Missing screening asset"):
                 gallery.prepare_media(manifest,root)

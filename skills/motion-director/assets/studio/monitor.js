@@ -68,5 +68,12 @@
       show(MD.clamp(desired + (e.key === "ArrowRight" ? 1 : -1),0,count-1));
     }
   });
-  show(0);
+  function jump(){
+    const value=new URLSearchParams(location.hash.slice(1)).get("frame");
+    const n=Number(value);
+    stop();
+    show(Number.isInteger(n)?MD.clamp(n,0,count-1):0);
+  }
+  window.addEventListener("hashchange",jump);
+  jump();
 })();
