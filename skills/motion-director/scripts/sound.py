@@ -12,6 +12,7 @@ import subprocess
 import sys
 import wave
 
+from qc_input import movie_input
 from review import timeline
 from sound_bank import BANK, RATE, synth
 
@@ -82,6 +83,10 @@ def decode(path, rate, channels, seconds, offset=0):
                     "-map", "0:a:0", "-af", "asetpts=PTS-STARTPTS",
                     "-ss", str(float(offset)), "-t", str(float(seconds)),
                     "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "pipe:1")
+    return float_samples(raw, path)
+
+
+def float_samples(raw, path):
     samples = array("f", raw)
     if sys.byteorder != "little":
         samples.byteswap()
@@ -151,12 +156,60 @@ def fades(data, settings, rate, head=0, tail=240):
             data[j + 1] *= factor
 
 
+def picture_offset(path):
+    """Audio start minus picture start, matching the first streams used by the decoders."""
+    check(path.is_file(), f"Missing local movie: {path.name}")
+    keys = "stream=codec_type,start_pts,time_base:stream_disposition=attached_pic"
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", keys, "-of", "json",
+                            *movie_input(path)], capture_output=True)
+    check(not probe.returncode, f"Picture clock needs a readable standalone movie: {path.name}")
+    streams = json.loads(probe.stdout).get("streams", [])
+
+    def start(kind):
+        stream = next((s for s in streams if s.get("codec_type") == kind), None)
+        check(stream and not stream.get("disposition", {}).get("attached_pic"),
+              f"Picture clock requires a usable first {kind} stream: {path.name}")
+        pts = stream.get("start_pts")
+        try:
+            tick = Fraction(stream.get("time_base"))
+        except (ValueError, TypeError, ZeroDivisionError):
+            tick = 0
+        check(type(pts) is int and tick > 0, f"Cannot determine {kind} start time: {path.name}")
+        return pts * tick
+
+    return start("audio") - start("video")
+
+
+def picture_track(path, offset, rate, count):
+    """Align one continuous audio stream to first picture, then take the requested slice."""
+    delta = picture_offset(path)
+    position = round((offset / rate - delta) * RATE)
+    skip = max(0, position)
+    pad = min(count, max(0, -position))
+    info = dict(clock="picture", audioOffsetSeconds=round(float(delta), 9),
+                audioOffsetSamples=round(delta * RATE), paddedSamples=pad, trimmedSamples=skip)
+    data = array("f", [0]) * (2 * pad)
+    if pad < count:
+        # Trim in output samples after resampling. Count initial silence inside the clip.
+        filters = (f"aresample={RATE},atrim=start_sample={skip}:end_sample={skip+count-pad},"
+                   "asetpts=PTS-STARTPTS")
+        raw, _ = ffmpeg("-v", "error", *movie_input(path), "-map", "0:a:0", "-af", filters,
+                        "-ac", "2", "-ar", str(RATE), "-f", "f32le", "pipe:1")
+        decoded = float_samples(raw, path)
+        if not pad:
+            return decoded, info
+        fades(decoded, {}, rate, head=96, tail=0)
+        data.extend(decoded)
+    return data, info
+
+
 def source_groups(tracks, events):
     """Validate routing, retaining the original source order inside each role."""
     files = {"music": [], "voice": [], "effect": []}
     notes = {"music": [], "effect": []}
     for track in tracks:
-        fields(track, "file at from frames gainDb fadeIn fadeOut credit role", "track")
+        fields(track, "file at from frames gainDb fadeIn fadeOut credit role clock", "track")
+        check(track.get("clock", "audio") in ("audio", "picture"), "Use track.clock audio or picture")
         role = track.get("role", "music")
         check(role in ("music", "voice", "effect"), "Use track role music, voice or effect")
         files[role].append(track)
@@ -183,14 +236,18 @@ def add_tracks(mix, tracks, directory, rate, total, report):
         span = number(track.get("frames", total - at), 1, total - at, "track.frames", True)
         start = round(at * RATE / rate)
         count = round((at + span) * RATE / rate) - start
-        raw = decode(path, RATE, 2, count / RATE, offset / rate)[:count * 2]
+        timing = {}
+        if track.get("clock") == "picture":
+            raw, timing = picture_track(path, offset, rate, count)
+        else:
+            raw = decode(path, RATE, 2, count / RATE, offset / rate)[:count * 2]
         check("frames" not in track or len(raw) // 2 >= count - 1,
               f"Track {path.name} is shorter than the requested frames")
         fades(raw, track, rate, head=96, tail=96)
         level = gain(track)
         for i, value in enumerate(raw):
             mix[2 * start + i] += level * value
-        mark = dict(file=path.name, frame=at, sample=start, samples=len(raw) // 2)
+        mark = dict(file=path.name, frame=at, sample=start, samples=len(raw) // 2, **timing)
         if "role" in track:
             mark["role"] = track["role"]
         report.append(mark)

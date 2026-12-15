@@ -81,9 +81,26 @@ Use only authorized, trusted media. Put the recording inside the score directory
 ]
 ```
 
-The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. `from` skips source material in project frames, measured from the first audio sample even when the track begins later than video. Set `at` to its desired position on the new picture timeline. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
+The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. With the default audio clock, `from` skips source material in project frames, measured from the first audio sample even when the track begins later than video. Set `at` to its desired position on the new picture timeline. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
 
 导入影片配音时，`from` 从第一份音频采样起算。如果画面先出现，按需要用 `at` 还原延迟。参考片分析保留原始音画相对位置。
+
+### Keep a movie's sound with its picture · 保留同期声
+
+`clock` defaults to `"audio"`. The first audio sample is frame zero. To reuse the sound from a [Studio clip](studio.md#media), set `"clock":"picture"` on that track. Copy the asset's file, `from` and `frames`, and use its `start` as `at`. All frame counts use the project rate.
+
+```json
+{
+  "version": 1,
+  "tracks": [
+    {"file":"media/harbor.mp4","clock":"picture","from":12,"at":6,"frames":72,"role":"effect"}
+  ]
+}
+```
+
+FFprobe reads the first video and audio stream timestamps. A later audio start adds leading silence inside the clip. Earlier sound is trimmed. The adjustment happens at 48 kHz, including offsets shorter than one frame. An explicit duration still needs enough source audio at the tail. Use a standalone local movie with reliable stream starts and a real first video track. Playlists, cover art in place of video and missing timestamps are rejected. Only the initial offset is corrected. Normalize variable-rate footage with timeline gaps or drift before editing.
+
+默认从首个音频样本计时。剪同一部影片的声音和画面时，用 `"clock":"picture"` 从首个画格计时，画面 `start` 对应声音 `at`。在 `mix.json` 里，`audioOffsetSeconds` 和 `audioOffsetSamples` 是原始音频起点减去画面起点，正值表示声音晚到。`paddedSamples` 和 `trimmedSamples` 是应用 `from` 后实际补入的静音和跳过的音频样本数，均按每声道 48 kHz 计算。只校正起点。变帧率素材里的时间戳断口或渐进漂移需另行处理，剪完仍要回看同步点。
 
 ## Lower music under narration · 口播自动压低背景
 
