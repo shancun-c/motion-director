@@ -1,0 +1,5 @@
+{
+  "title":"第一声", "style":"alloy", "modules":["product.js"],
+  "width":1920, "height":1080, "fps":30, "audio":"none",
+  "shots":[{"id":"key","frames":45,"expect":"镜头来到录音键正上方。按键居中，刻字清楚，在第 44 帧压到底。"}]
+}
