@@ -145,7 +145,40 @@ async function mechanics(page){
       }});
       if(center!==f||s.boxes.length!==before+1)throw Error("Wrong center exposure");
     });
+    const targets=[[660,420],[880,540],[1080,610]];
+    const env=Array.from({length:90},(_,i)=>i/89);
+    const first=stage.use("fx.gather",{targets,p:0});
+    const same=stage.use("fx.gather",{targets,p:0,origin:[stage.w/2,stage.h/2]});
+    if(first.flat().some(x=>!Number.isFinite(x))||JSON.stringify(first)!==JSON.stringify(same))
+      throw Error("Supplying targets alone should choose the centre");
+    for(const options of [{},{x:64},{y:72},{origin:[212,120]}]){
+      for(const p of [1,.48,0,.48,1]){
+        stage.use("fx.gather",{targets,p,...options}).forEach((pt,i)=>{
+          if(pt.some(x=>!Number.isFinite(x))||(p===1&&distance(pt,targets[i])>1e-6))
+            throw Error("Lost a particle");
+        });
+      }
+    }
+    for(const f of [0,24,89]){
+      stage.draw(f,s=>{
+        const response=s.use("fx.shutter",{samples:9,exposure:2,content:layer=>{
+          const p=layer.use("audio.pulse",{peaks:env,floor:0});
+          if(Math.abs(p-env[Math.round(layer.frame)])>.00001)throw Error("Wrong subframe peak");
+          return p;
+        }});
+        if(response!==env[f])throw Error("Subframe changed centre peak");
+      });
+    }
+    stage.draw(45,s=>{
+      for(const [j,id] of ["hours","minutes"].entries()){
+        s.use("ui.picker",{id,items:["01","02","03"],x:420+j*560,y:540,w:420,p:.5});
+      }
+      if(new Set(s.boxes.map(b=>b.id)).size!==6)throw Error("Ambiguous picker bounds");
+    });
     const invalid=[
+      ["fx.gather",{targets:[[10,Infinity]]}],["fx.gather",{targets,origin:[NaN,10]}],
+      ["audio.pulse",{peaks:env,frame:9.5}],["audio.pulse",{}],
+      ["ui.waveform",{x:100,y:100,w:40,h:100}],["audio.reeds",{x:100,y:100,w:40,h:100}],
       ["ui.gesture",{from:[]}],["ui.gesture",{from,to:[to[0]]}],
       ["ui.gesture",{from,to:[to[0],to[0]]}],["ui.gesture",{from:[[2,NaN]]}],
       ["fx.shutter",{samples:4,content:()=>{}}],["fx.shutter",{exposure:5,content:()=>{}}],

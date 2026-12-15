@@ -291,8 +291,8 @@
       "example": "library/demos/ui.waveform.js",
       "required": ["x", "y", "w", "h"],
       "optional": ["peaks", "gap", "color", "played", "cursor", "floor", "rounded", "first", "last"],
-      "description": "Plot measured amplitudes with a playhead and optional range.",
-      "detail": "将音频包络画成等距波杆，支持已播区间着色和源范围选择。",
+      "description": "Plot waveform bars. Supply nonempty peaks if s.peaks is empty. Draw the playhead separately.",
+      "detail": "用波杆显示振幅。s.peaks 为空时须传入非空 peaks。cursor 配合 played 着色，播放线另画。",
       "tags": "声音 音频 录音 波形 audio timeline spikes"
     },
     {
@@ -354,9 +354,9 @@
       "source": "studio/ui.js",
       "example": "library/demos/ui.picker.js",
       "required": ["x", "y", "w", "items"],
-      "optional": ["row", "from", "to", "visible", "renderRow"],
-      "description": "Slide real rows through a fixed focus window, with a custom row renderer if needed.",
-      "detail": "让真实列表行经过固定焦点，可自定义行内容与高亮强度。",
+      "optional": ["row", "from", "to", "visible", "renderRow", "id", "audit"],
+      "description": "Slide rows through a fixed focus window. Give simultaneous pickers distinct id prefixes for their default row labels.",
+      "detail": "让列表行经过固定焦点。并排使用多个选择器时，给每个选择器不同的 id 作为默认行标签的前缀。",
       "tags": "列表 选择 滚动 menu scroll selector"
     },
     {
@@ -515,8 +515,8 @@
       "example": "library/demos/fx.gather.js",
       "required": ["targets"],
       "optional": ["x", "y", "origin", "radius", "size", "seed", "turns", "stagger", "color", "shutter"],
-      "description": "Land a seeded orbital spray on a supplied set of points with short motion trails.",
-      "detail": "给出落点阵列，让粒子沿带拖尾的旋转轨迹依次归位。",
+      "description": "Gather particles at [x,y] target points. The orbit starts around the canvas centre unless you supply an origin.",
+      "detail": "传入一组 [x,y] 落点。粒子默认围绕画布中心旋转汇聚，可用 origin 改起点。",
       "tags": "粒子 散开 标志 重组 swarm particles orbit logo"
     },
     {
@@ -531,8 +531,8 @@
       "example": "library/demos/fx.shutter.js",
       "required": ["content"],
       "optional": ["samples", "exposure"],
-      "description": "Integrate fractional frames on an isolated layer. Compare sharp blades on the left with a longer exposure on the right.",
-      "detail": "将帧内的多个时间点积到同一图层。左半边是瞬间采样，右半边是长曝光。",
+      "description": "Blend subframes on an isolated layer. Use an odd sample count from 1 to 31 and an exposure of 0 to 2 frames.",
+      "detail": "在独立图层叠加子帧。samples 用 1 到 31 的奇数，exposure 范围为 0 到 2 帧。",
       "tags": "快门 速度 运动模糊 motion blur supersampling shutter temporal"
     },
     {
@@ -547,8 +547,8 @@
       "example": "library/demos/audio.pulse.js",
       "required": [],
       "optional": ["peaks", "frame", "floor", "ceiling", "attack", "release", "content", "x", "y", "radius", "expand", "color"],
-      "description": "Smooth measured peaks with independent attack and release windows. Drive any property.",
-      "detail": "分别调节声音触发的起势与释放，用实测峰值控制尺度、颜色或任意参数。",
+      "description": "Return a smoothed amplitude. Supply nonempty peaks if s.peaks is empty. Use an integer for an explicit frame.",
+      "detail": "调节起势与释放，返回平滑后的强度。s.peaks 为空时须传入非空 peaks。显式 frame 用整数。",
       "tags": "音画同步 鼓点 节拍 music beat rhythm react amplitude"
     },
     {
@@ -563,8 +563,8 @@
       "example": "library/demos/audio.reeds.js",
       "required": ["x", "y", "w", "h"],
       "optional": ["peaks", "open", "phase", "energy", "gap", "floor", "color", "highlight", "twist", "depth"],
-      "description": "Turn a measured waveform into a twisting array of depth-sorted metallic rods.",
-      "detail": "把实测波形转成有空间透视和遮挡的金属簧片，随相位和音量展开。",
+      "description": "Twist waveform bars in depth. Supply nonempty peaks if s.peaks is empty. Use #RRGGBB for color and highlight.",
+      "detail": "把波形转成有透视和遮挡的金属簧片。s.peaks 为空时须传入非空 peaks。color 和 highlight 均用 #RRGGBB。",
       "tags": "声波 立体 音画 节拍 波形 waveform helix music reactive"
     }
   ]

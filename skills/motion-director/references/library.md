@@ -90,6 +90,10 @@ For a fully covered source, skip its drawing and layout boxes. For a partially m
 
 Use `linear` for a measured path, `smooth` or `sine` for symmetric travel, `glide` for a softer start and stop, `release` for quick arrival, `gather` for acceleration, and `settle` for a small overshoot. Pass a function for other curves. If a fast layer judders, try `s.use("fx.shutter",{samples:5,exposure:.5,content:q=>drawRotor(q)})`. Recompute the pose from the callback's fractional `q.frame`, `q.local` or `q.at`. It clamps within the current shot. Keep layers independent. Only the center sample contributes layout boxes. Short exposures preserve text. High sample counts cost CPU and memory. This effect re-evaluates authored geometry. It cannot infer motion between decoded video frames.
 
+`ui.waveform`, `audio.pulse` and `audio.reeds` use `s.peaks` by default. When the project has no score or uses `--silent`, pass a nonempty array of finite amplitudes as `peaks` or skip the effect. The demos provide synthetic data for silent previews. For `ui.waveform`, `first` is inclusive and `last` exclusive. Use `cursor` from 0 to 1 with a `played` color and draw a separate line if needed.
+
+For independent `ui.picker` wheels, pass distinct `id` prefixes such as `hours` and `minutes` so layout checks can identify their row labels. Inside `fx.shutter`, `audio.pulse` reads the peak nearest the current subframe unless you supply an explicit integer `frame`. Set `samples` to an odd number from 1 to 31 and `exposure` to 0–2 frames. Noncentral passes remain outside the text audit.
+
 ## Direction system
 
 The six independent title drawings live in [looks](../assets/looks/index.json). Their typography, colors, layout, motion, transitions and sound guidance live in [styles.js](../assets/studio/styles.js). An individual project copies its actual scene. Read one drawing for the relevant style. Use `s.theme` color and font roles when a scene should inherit a look. A new concept may use fully original drawing code.

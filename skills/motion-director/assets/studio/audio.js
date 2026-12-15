@@ -9,7 +9,7 @@
   const paint=values=>"rgb("+values.map(v=>Math.round(clamp(v,0,255))).join(",")+")";
   // Recompute the attack/release envelope in a bounded window, including reverse seeks.
   register("audio.pulse",(s,o)=>{
-    const {x,y,peaks=s.peaks,frame=s.frame,floor=.06,ceiling=1,attack=1,release=14,
+    const {x,y,peaks=s.peaks,frame=Math.round(s.frame),floor=.06,ceiling=1,attack=1,release=14,
            radius=80,expand=.78,color=s.theme.accent,content}=o;
     if (!peaks.length || !Number.isInteger(frame) || !(floor<ceiling) ||
         ![attack,release].every(v=>Number.isInteger(v) && v>=1 && v<=600))

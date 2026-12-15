@@ -226,13 +226,16 @@
   // Project a seeded orbital spray onto a supplied set of landing points.
   // This is an analytic trajectory, so the same frame needs no prior simulation.
   register("fx.gather",(s,o,p)=>{
-    const {x,y,targets,radius=600,size=5,seed=12,turns=.62,stagger=.35,
+    const {x=s.w/2,y=s.h/2,targets,radius=600,size=5,seed=12,turns=.62,stagger=.35,
       color=s.theme.accent,shutter=.012,origin=[x,y]}=o;
     if(!targets?.length || targets.length>50000 || !(stagger>=0 && stagger<1) || shutter<0)
       throw Error("Use 1 to 50,000 targets and a fractional stagger");
+    if(!origin || ![origin[0],origin[1],radius,seed,turns,shutter].every(Number.isFinite))
+      throw Error("Use finite particle coordinates and motion parameters");
     const c=s.c;
     c.lineCap="round";
     return targets.map(([tx,ty],i)=>{
+      if(!Number.isFinite(tx)||!Number.isFinite(ty))throw Error("Invalid target at "+i);
       const start=noise(i,seed)*stagger;
       const a=noise(i,seed+1)*TAU, distance=radius*Math.sqrt(noise(i,seed+2));
       const speed=turns*(.5+.65*noise(i,seed+3));
