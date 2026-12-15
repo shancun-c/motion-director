@@ -14,6 +14,8 @@ These are observations from one machine. The source archive contains the recipes
 | 回归 · Regression | Skill 格式校验、带可选依赖的 240 项 Python 测试及依赖一致性检查通过。See the [test commands](verification.md#automated-tests) for the two dependency profiles. |
 | 旧习作 · Legacy study | 重新导出横竖版各 180 帧，复看各 27 张采样及声音。Both original six-second edits played through in Chrome. They are excluded from the new collection. |
 | 放映 · Collection | 9 个工程和 2 个习作共 16 份导出，另有 6 组横竖片头。28 MP4s at 30 fps, 9,798 frames, 326.6 seconds, 25 soundtracks. The two green sculpture studies and the motion trace are silent by design. |
+| 实播 · Playback | 独立解压放映包，Chrome 159 逐片静音 1 倍播放。All 28 files reached the end, with 9,798 reported frames, zero drops and zero buffering events. The 25 audio reports ranged from −21.3 to −17.2 LUFS integrated. The highest measured true peak was −2.2 dBTP. |
+| 工程 · Handoffs | 28 个 ZIP 共 3,009 项，其中 5 份包含成片、审片和收据。The other 23 handoffs carry editable projects. A source-only package requires its matching tools and a separate rebuild for a reproduction test. |
 | 组件 · Library | 33 个动效、6 个视觉方向、20 种合成音色。The gallery exercised 180 scene configurations, 17,640 draws and 720 pixel comparisons after seeking. |
 | 预览 · Studio | 25 份预览分别检查 6 次定位和 2 次播到结尾。The preview tree matched all 2,317 corresponding archive entries, including title previews. The three native sculpture exports have no web renderer. |
 | 审片 · Review | 每镜首、中、末及中间采样，另看难点附近的连续帧。Full-frame RGB hashes matched the source frame for each of the 1,593 review PNGs. Editorial approval remains open. |
