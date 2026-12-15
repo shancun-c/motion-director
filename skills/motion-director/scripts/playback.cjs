@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const os = require("node:os");
+const closeBrowser = require("./close-browser.cjs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {createRequire} = require("node:module");
@@ -129,7 +130,7 @@ async function play(args) {
     if(result.views.some(v=>v.playback.flags.length)) process.exitCode=1;
   } finally {
     fs.rmSync(tmp,{recursive:true,force:true});
-    if(browser) await browser.close();
+    if(browser) await closeBrowser(browser);
   }
 }
 

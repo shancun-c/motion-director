@@ -1,6 +1,7 @@
 /* Probe trusted local builds in a new Chrome profile. No playback timer is used. */
 const fs = require("node:fs");
 const installInkProbe = require("./ink.cjs");
+const closeBrowser = require("./close-browser.cjs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {createRequire} = require("node:module");
@@ -140,14 +141,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
     fs.writeFileSync(destination, JSON.stringify({...info,frames})+"\n", {flag:"wx"});
     console.log(frames.length+" layout frames, "+info.seek_checks.length+" pixel comparisons");
   } finally {
-    const child = browser.process();
-    await browser.close();
-    // A helper can retain the other end of a launcher pipe after Chrome exits.
-    // Only discard our read ends after the owned browser has terminated.
-    if (child && (child.exitCode !== null || child.signalCode !== null)) {
-      child.stdout?.destroy();
-      child.stderr?.destroy();
-    }
+    await closeBrowser(browser);
   }
 }
 
