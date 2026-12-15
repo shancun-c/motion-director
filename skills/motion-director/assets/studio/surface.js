@@ -5,10 +5,10 @@
   const vertex = "#version 300 es\n" +
     "void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }";
 
-  function create(stage, body) {
+  function create(target, body) {
     const canvas = document.createElement("canvas");
-    canvas.width = stage.canvas.width;
-    canvas.height = stage.canvas.height;
+    canvas.width = target.width;
+    canvas.height = target.height;
     const gl = canvas.getContext("webgl2", {
       depth:false, antialias:false, premultipliedAlpha:false, preserveDrawingBuffer:true,
     });
@@ -28,16 +28,25 @@
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    gl.viewport(0,0,canvas.width,canvas.height);
     const locations = new Map(), textures = [];
     function loc(key) {
       if (!locations.has(key)) locations.set(key,gl.getUniformLocation(program,key));
       if (locations.get(key) === null) throw Error("Unused or unknown shader input: " + key);
       return locations.get(key);
     }
-    gl.uniform2f(loc("resolution"),canvas.width,canvas.height);
-    return (values, maps) => {
+    function resize() {
+      gl.viewport(0,0,canvas.width,canvas.height);
+      // A flat material may not use the built-in resolution uniform.
+      gl.uniform2f(gl.getUniformLocation(program,"resolution"),canvas.width,canvas.height);
+    }
+    resize();
+    return (stage, values, maps) => {
       if (gl.isContextLost()) throw Error("WebGL context lost. Reduce concurrent workers.");
+      if (target.width!==canvas.width || target.height!==canvas.height) {
+        canvas.width=target.width;
+        canvas.height=target.height;
+        resize();
+      }
       for (const [key,value] of Object.entries(values)) {
         if (Number.isFinite(value)) gl.uniform1f(loc(key),value);
         else if (Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every(Number.isFinite))
@@ -65,9 +74,11 @@
 
   MD.register("surface", (stage, options) => {
     const {fragment, uniforms={}, maps={}} = options;
-    if (!passes.has(stage)) passes.set(stage,new Map());
-    const slots = passes.get(stage);
-    if (!slots.has(fragment)) slots.set(fragment,create(stage,fragment));
-    slots.get(fragment)(uniforms,maps);
+    // Time remapping and exposure create short-lived stages around the same target.
+    const target=stage.canvas;
+    if (!passes.has(target)) passes.set(target,new Map());
+    const slots = passes.get(target);
+    if (!slots.has(fragment)) slots.set(fragment,create(target,fragment));
+    slots.get(fragment)(stage,uniforms,maps);
   });
 })();

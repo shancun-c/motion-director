@@ -16,9 +16,15 @@
       throw Error("Use a drawing callback, 1–31 odd samples and 0–2 frames of exposure");
     if(samples===1 || !exposure)return content(s);
     if(s.shutterPass)throw Error("Keep exposure passes separate");
-    if(!shutters.has(s))shutters.set(s,[buffer(s.canvas),buffer(s.canvas)]);
-    const [sample,accum]=shutters.get(s);
+    if(!shutters.has(s.canvas))shutters.set(s.canvas,[buffer(s.canvas),buffer(s.canvas)]);
+    const [sample,accum]=shutters.get(s.canvas);
     const {width,height}=s.canvas;
+    if(sample.canvas.width!==width||sample.canvas.height!==height){
+      for(const ctx of [sample,accum]){
+        ctx.canvas.width=width;
+        ctx.canvas.height=height;
+      }
+    }
     accum.clearRect(0,0,width,height);
     accum.globalCompositeOperation="lighter";
     const transform=s.c.getTransform();
