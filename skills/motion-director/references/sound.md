@@ -87,7 +87,7 @@ The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-s
 
 ## Lower music under narration · 口播自动压低背景
 
-Use a separate, authorized dry voice recording. A score with no `ducking` object keeps a fixed mix, even with role labels. Add `"ducking": {}` to enable the defaults shown below. This example uses two edits from the same file on a 120-frame plan.
+Use a separate, authorized dry voice recording. A phrase script with the same source offset can [seed caption timings](takes.md). A score with no `ducking` object keeps a fixed mix, even with role labels. Add `"ducking": {}` to enable the defaults shown below. This example uses two edits from the same file on a 120-frame plan.
 
 ```json
 {

@@ -29,7 +29,7 @@ Use available context first. Ask only about gaps that change the result material
 2. Describe an opening image, the change the eye follows and the final reading window. Make the subject do explanatory work. For each shot record a visible action, the anchor into the next shot, the sound cue and an observable acceptance condition. Use zero-based, end-exclusive intervals on one edit clock.
 3. Set type scale, margins, materials, camera, palette, timing and silence together. Review a proof of the hardest action and its join. For a new aspect, recompose the focal point, type, overlays and cues. Inspect actual glyphs in each version.
 4. Choose the existing project's pipeline when it fits. For new type, charts, UI, masks and custom Canvas or WebGL shots, use [Studio](references/studio.md). For a solid kinetic installation with shadows and focus, try [the 3D rig](references/space.md). Choose another suitable renderer for arbitrary models, physical interactions or characters. Preserve real spatial relationships. For documented subjects, keep footage and illustration distinguishable.
-5. Import [cleared local pictures and clips](references/studio.md#media), time [captions](references/captions.md) and compose [music, effects and narration](references/sound.md) as the brief requires. Align to actual recorded speech. Check the timing again after encoding.
+5. Import [cleared local pictures and clips](references/studio.md#media), time [captions](references/captions.md) and compose [music, effects and narration](references/sound.md) as the brief requires. For dry speech and one line per phrase, [draft timings from pauses](references/takes.md) and listen back to each boundary. Check the timing again after encoding.
 
 ## Produce evidence
 

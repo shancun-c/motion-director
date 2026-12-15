@@ -2,6 +2,8 @@
 
 把有权使用的 UTF-8 字幕放在工程内，在 `plan.json` 加上 `captions` 即可。可选外挂、烧录或烧录并另存外挂。时间、文案与逐条位置都能回到帧级稿修改。这里导入已有时间轴，不做语音识别。片头副标题 `plan.subtitle` 仍然独立。
 
+只有一份干声和逐句文稿时，先用[录音停顿起稿](takes.md)，再逐条复听、修改帧号。With separate dry speech and one line per phrase, try [timing from pauses](takes.md). Verify every pairing and leave reading time.
+
 ## Prepare the track
 
 Use Python 3.10+ and the standard library. Set `SKILL` to the installed skill directory. Save an approved frame plan and the timed text in the same project. This three-second example runs without a renderer.
