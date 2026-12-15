@@ -2,6 +2,7 @@
   "title": "Timbre 01",
   "width": 1920, "height": 1080, "fps": 30, "audio": "required",
   "style": "alloy",
+  "modules": ["product.js", "editor.js"],
   "shots": [
     {"id": "press", "frames": 120, "expect": "Macro on the metal grille and orange record switch. Physical press at 45."},
     {"id": "listen", "frames": 135, "expect": "Reveal the recorder. Four distinct attacks start at 150, 171, 195 and 222."},
@@ -12,11 +13,51 @@
   ],
   "qc": {
     "safe": [0.05, 0.05, 0.05, 0.05], "min_text_px": 24,
+    "loudness_lufs": [-20,-17], "max_true_peak_dbtp": -1.5,
+    "regions": [
+      {"id":"left-drag","x":126,"y":453,"w":306,"h":198,"start":292,"end":316,"max_hold_frames":1},
+      {"id":"right-drag","x":1624,"y":453,"w":216,"h":198,"start":344,"end":361,"max_hold_frames":1}
+    ],
+    "reads": [
+      {"id":"device","text":"Timbre 01","start":145,"end":212},
+      {"id":"take","text":"Take 01","start":285,"end":420},
+      {"id":"duration","text":"00:04.03","start":285,"end":420},
+      {"id":"in","text":"00:00.47","start":315,"end":420},
+      {"id":"out","text":"00:03.80","start":360,"end":420},
+      {"id":"command","text":"Trim","start":285,"end":420},
+      {"id":"duration","text":"00:03.33","start":450,"end":508},
+      {"id":"clip","text":"Cut 01","start":460,"end":508},
+      {"id":"command","text":"Play","start":465,"end":510},
+      {"id":"saved","text":"Saved","start":480,"end":510},
+      {"id":"brand","text":"Timbre 01","start":717,"end":780},
+      {"id":"category","text":"Pocket recorder","start":723,"end":780}
+    ],
     "cues": [
-      {"id": "record", "frame": 45, "tolerance": 3},
-      {"id": "attack", "frame": 150, "tolerance": 3},
-      {"id": "cut", "frame": 420, "tolerance": 3},
-      {"id": "reprise", "frame": 540, "tolerance": 3}
+      {"id":"record","frame":45,"tolerance":3},
+      {"id":"attack","frame":150,"tolerance":3},
+      {"id":"second","frame":171,"tolerance":3},
+      {"id":"third","frame":195,"tolerance":3},
+      {"id":"fourth","frame":222,"tolerance":3},
+      {"id":"transfer","frame":255,"tolerance":3},
+      {"id":"align","frame":285,"tolerance":3},
+      {"id":"in","frame":315,"tolerance":3},
+      {"id":"out","frame":360,"tolerance":3},
+      {"id":"cut","frame":420,"tolerance":3},
+      {"id":"join","frame":450,"tolerance":3},
+      {"id":"lock","frame":480,"tolerance":3},
+      {"id":"play","frame":510,"tolerance":3},
+      {"id":"reprise","frame":540,"tolerance":3},
+      {"id":"echo-two","frame":561,"tolerance":3},
+      {"id":"echo-three","frame":585,"tolerance":3},
+      {"id":"echo-four","frame":612,"tolerance":3},
+      {"id":"signature","frame":690,"tolerance":3}
+    ]
+  },
+  "portrait_qc": {
+    "safe": [0.05,0.05,0.05,0.09], "min_text_px": 34,
+    "regions": [
+      {"id":"left-touch","x":10,"y":796,"w":264,"h":168,"start":292,"end":316,"max_hold_frames":1},
+      {"id":"right-touch","x":858,"y":796,"w":220,"h":168,"start":344,"end":361,"max_hold_frames":1}
     ]
   }
 }
