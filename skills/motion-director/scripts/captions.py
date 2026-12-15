@@ -227,8 +227,9 @@ def compile_cues(records, plan, rate, total, settings):
         cues.append(cue)
 
         def warn(code, message, severity="minor"):
+            label = f"Cue {index}" if where == f"cue {index}" else f"Cue {index} at {where}"
             warnings.append(dict(code=code, severity=severity, frame=start, end_frame=end,
-                                 cue=index, message=f"Cue {index} at {where}. {message}"))
+                                 cue=index, message=f"{label}. {message}"))
 
         if narrow:
             warn("caption_quantized", "Expanded to one frame after rounding")

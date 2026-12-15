@@ -14,6 +14,9 @@ def prepare(movie, points, audit, picture, sound):
     if picture:
         for issue in audit.warnings:
             focus_on(issue["frame"], issue["end_frame"])
+        if audit.captions:
+            for cue in audit.captions["cues"]:
+                context.update((cue["start"], cue["end"] - 1))
         for rule in audit.qc.get("reads", []):
             context.update((rule["start"], rule["end"] - 1))
             if picture.get("strokes"):
@@ -69,6 +72,10 @@ def write(output, report, layout=None):
         "| Technical gate | " + ("pass" if report["technical_pass"] else "fail")
         + " | [report.json](report.json) |",
     ]
+    captions = (report.get("layout") or {}).get("captions")
+    if captions:
+        label = "External subtitles" if captions["mode"] == "sidecar" else "Burned captions"
+        notes.append(f"| {label} | {len(captions['cues'])} cues, check copy and timing | [report.json](report.json) |")
     reads = report.get("reads", [])
     if reads:
         matched = sum(row["status"] == "matched" for row in reads)
@@ -144,7 +151,9 @@ aside{overflow:auto;max-height:calc(61vh + 104px);padding-right:6px;scrollbar-co
 #viewer[hidden]+aside{grid-column:1/-1;max-height:none;max-width:90ch}
 summary{padding:13px 0;font-weight:600}
 details{border-top:1px solid var(--line)}
-#reads code,#reads small{display:block}
+#reads code,#reads small,#captions code,#captions small{display:block}
+#captions code{white-space:pre-wrap}
+#captions button{color:var(--accent)}
 #reads code,#flags .row span{white-space:pre-wrap}
 #reads button{color:var(--accent)}
 .row{display:grid;width:100%;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:baseline;
@@ -201,6 +210,7 @@ h2{margin:28px 0 14px;font-size:16px;border-top:1px solid var(--line);padding-to
 <div id="status"></div><div id="errors"></div>
 <details id="flags"><summary></summary></details>
 <details id="reads"><summary>Registered text</summary></details>
+<details id="captions" hidden><summary>Captions</summary></details>
 <details id="shots"><summary>Shot plan</summary></details>
 <details id="sound"><summary>First audio track</summary></details>
 <details id="layout"><summary>Layout coverage</summary></details>
@@ -341,6 +351,27 @@ for (const w of r.warnings) {
 }
 if (!r.warnings.length) $('flags').hidden = true;
 if (r.evidence.omitted_samples) text($('errors'),'p',r.evidence.omitted_samples + ' diagnostic frames omitted by sample cap.');
+if (geometry?.captions) {
+  const panel=$('captions'),track=geometry.captions;
+  const external=track.mode==='sidecar';
+  panel.hidden=false;
+  panel.querySelector('summary').textContent = 'Captions  /  ' + track.cues.length + '  ·  ' + track.mode;
+  text(panel,'small',external
+    ? 'External cues. Open the sidecar in the intended player to check text and timing.'
+    : 'Rows in the source layout. Browser line breaks may differ. Check the master for visibility.');
+  for (const cue of track.cues) {
+    const item=text(panel,'p','');
+    text(item,'span',cue.id + ' · ');
+    for (const frame of new Set([cue.start,cue.end-1])) {
+      if (frame!==cue.start) text(item,'span',' – ');
+      if (samples.some(s=>s.frame===frame)) text(item,'button',label(frame)).onclick=()=>jump(frame);
+      else text(item,'strong',label(frame));
+    }
+    const state=external?'sidecar':cue.matched+'/'+(cue.end-cue.start)+' matched';
+    text(item,'span',' · '+state).className=external||cue.status==='matched'?'':'alert';
+    text(item,'code',cue.text);
+  }
+}
 const reads = r.reads || [];
 $('reads').hidden = !reads.length;
 if (reads.length) {

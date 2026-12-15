@@ -108,6 +108,7 @@ class Audit:
         self.total = self.ends[-1]
         self.warnings = []
         self.grid = None
+        self.captions = None
         self.references = {}
         self.strokes = {}
         self._last = {}
@@ -358,6 +359,10 @@ def check_layout(layout, audit):
                     safe=safe, min_text_px=minimum, reference_frames=len(audit.references))
     if measured or unknown:
         coverage.update(ink_boxes=measured, ink_unknown_boxes=unknown)
+    if "caption_track" in layout:
+        from qc_captions import check_track
+        coverage["captions"] = check_track(layout["caption_track"], records, audit)
+        audit.warnings.sort(key=itemgetter("frame"))
     if audit.plan.get("fonts"):
         coverage["fonts"]=font_coverage(audit,records)
     if audit.qc.get("reads"):

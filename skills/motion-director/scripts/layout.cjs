@@ -25,6 +25,11 @@ async function inspect(entry, destination, tools, executablePath, selections) {
     await page.goto(pathToFileURL(path.resolve(entry)).href, {waitUntil:"load"});
     if (errors.length) throw Error(errors.join("\n"));
     await page.evaluate(installInkProbe);
+    // Read the prepared track from disk, independently of the rows painted
+    // by the browser. Sidecar-only edits have no cues.js in the page.
+    const track=await page.evaluate(()=>!!window.MD_PLAN?.captions)
+      ? {caption_track:JSON.parse(fs.readFileSync(path.join(path.dirname(entry),"captions.json"),"utf8"))}
+      : {};
     if (selections) {
       const frames = [];
       const indices = JSON.parse(fs.readFileSync(selections,"utf8"));
@@ -45,7 +50,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
         fs.writeFileSync(output, Buffer.from(result.png,"base64"), {flag:"wx"});
       }
       if(errors.length) throw Error(errors.join("\n"));
-      fs.writeFileSync(destination,JSON.stringify({...size,frames})+"\n",{flag:"wx"});
+      fs.writeFileSync(destination,JSON.stringify({...size,...track,frames})+"\n",{flag:"wx"});
       console.log(frames.length+" source frames captured at "+size.width+" × "+size.height);
       return;
     }
@@ -138,7 +143,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
       frames.push(...group);
     }
     if (errors.length) throw Error(errors.join("\n"));
-    fs.writeFileSync(destination, JSON.stringify({...info,frames})+"\n", {flag:"wx"});
+    fs.writeFileSync(destination, JSON.stringify({...info,...track,frames})+"\n", {flag:"wx"});
     console.log(frames.length+" layout frames, "+info.seek_checks.length+" pixel comparisons");
   } finally {
     await closeBrowser(browser);

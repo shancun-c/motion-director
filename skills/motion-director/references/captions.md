@@ -96,3 +96,13 @@ Only `file` is required. The other example values are defaults. Review targets a
 - In the [layout review](review.md), `md-caption-area` covers the plate. An opposite-side plate adds a position suffix. Each text row has its own bounds for size and clipping checks. Registered titles, protected artwork and opposite plates can produce overlap candidates. Unregistered details, small engraved labels and real reading comfort still need visual review.
 
 先逐帧核对入点、末帧和出点，再连续试看语速。底板遮住按钮时，可把对应字幕单独移到顶部，重做布局检查。外挂版还要在实际播放器检查换行和控件遮挡。
+
+### Verify the edit in Studio
+
+The Studio layout probe carries the prepared track into `layout.json`. Open **Captions** on the [review desk](review.md). Jump to the first and last visible frame of each cue. In a long edit the 2,000-still cap can leave a frame without a link. Keep an eye on reading speed and the next cut. Short cues, overlaps and other preparation warnings appear in the final report and notes with their original frame ranges.
+
+For burned captions, the report compares `md-caption-<cue>-<row>` layout strings against the prepared text, accepting line breaks at word or glyph boundaries. It flags missing rows, altered copy, extra cues and browser reflow past the line target. A partial layout cannot establish full coverage. Sidecar mode checks for unintended registered subtitle rows and carries timing warnings. Test actual sidecar rendering in the intended player.
+
+For exact stroke checks on a finished burn, first confirm the row breaks in the final layout. Specify a [text window](review.md) for each target row, including any punctuation. One unchanged line of the third cue could use `{"id":"md-caption-3-1","text":"嗯。","start":128,"end":146}` in `qc.reads` together with `"strokes":"all"` in `qc`. Recheck those rows after changing aspect or font. Stroke samples measure contrast and cannot recognize text or validate the transcription.
+
+在审片页展开 Captions，点首末帧看实际画面。文案匹配只覆盖登记的字行。若只有旧版布局，没有原字幕轨，重新构建可恢复逐帧核对。警告出现在 `report.json`、审片页和 `notes.md`。外挂模式还需在交付播放器核对换行、文字与声音。

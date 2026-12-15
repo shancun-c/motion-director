@@ -83,19 +83,28 @@ function build({id,w,h,mode="both",position="bottom",size=48}) {
 
 function checkGeometry(destination,layout) {
   const boxes = path.join(destination,"layout.json");
-  fs.writeFileSync(boxes,JSON.stringify(layout));
+  const track=JSON.parse(fs.readFileSync(path.join(destination,"captions.json"),"utf8"));
+  fs.writeFileSync(boxes,JSON.stringify({...layout,caption_track:track}));
   const code = [
     "import json,sys",
     "sys.path.insert(0,sys.argv[1])",
     "import review",
     "p=json.load(open(sys.argv[2],encoding='utf-8'))",
     "a=review.Audit(p,review.timeline(p)[0])",
-    "review.check_layout(json.load(open(sys.argv[3],encoding='utf-8')),a)",
-    "print(json.dumps(a.warnings))"
+    "data=review.check_layout(json.load(open(sys.argv[3],encoding='utf-8')),a)",
+    "print(json.dumps(dict(warnings=a.warnings,track=data['captions'])))"
   ].join("\n");
-  const warnings = python(["-c",code,scripts,path.join(destination,"plan.json"),boxes]);
-  fs.writeFileSync(path.join(destination,"warnings.json"),warnings);
-  return JSON.parse(warnings);
+  const report = JSON.parse(python(["-c",code,scripts,path.join(destination,"plan.json"),boxes]));
+  fs.writeFileSync(path.join(destination,"warnings.json"),JSON.stringify(report.warnings));
+  assert.equal(report.track.preparation_warnings,track.warnings.length);
+  assert.equal(report.track.unexpected,0);
+  assert.equal(report.track.cues.length,track.cues.length);
+  for(const cue of report.track.cues){
+    assert.equal(cue.status,track.mode==="sidecar"?"sidecar":"matched",JSON.stringify(cue));
+  }
+  for(const issue of track.warnings)assert.ok(report.warnings.some(w=>
+      w.code===issue.code && w.frame===issue.frame && w.end_frame===issue.end_frame));
+  return report.warnings.filter(w=>!w.code.startsWith("caption_"));
 }
 
 async function controls(page) {

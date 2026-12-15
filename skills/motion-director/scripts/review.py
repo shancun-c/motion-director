@@ -125,6 +125,15 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
                       f"for {read['id']} in [{read['start']}, {read['end']}). "
                       "The first gap is shown. Supply a complete layout to verify the text.",
                       subjects=(read["id"],))
+    if audit.captions:
+        for cue in audit.captions["cues"]:
+            if audit.captions["mode"] != "sidecar" and cue["checked"] < cue["end"]-cue["start"]:
+                audit.add("caption_coverage", cue["start"], cue["end"],
+                          f"Caption {cue['id']} checked on {cue['checked']}/{cue['end']-cue['start']} "
+                          "frames. Supply a complete layout to verify the full cue.")
+    elif isinstance(plan.get("captions"), dict) and plan["captions"].get("file"):
+        audit.add("caption_coverage", 0, count,
+                  "Prepared caption data unavailable. Rebuild with the current Studio layout probe.", "minor")
     path = str(movie.resolve())
     data = json.loads(run("ffprobe", "-v", "error", "-show_streams", "-show_format",
                           "-of", "json", *movie_input(path)).stdout)
@@ -217,6 +226,15 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
 
 
 def show_reads(reads, layout, strokes=None):
+    captions = (layout or {}).get("captions")
+    if captions:
+        cues = captions["cues"]
+        if captions["mode"] == "sidecar":
+            print(f"{len(cues)} external captions. Check timing in the intended player.")
+        else:
+            matched = sum(c["status"] == "matched" for c in cues)
+            print(f"{matched}/{len(cues)} caption windows fully matched in the source. "
+                  f"Unexpected caption frames: {captions['unexpected']}. Inspect the master separately.")
     if layout and "ink_boxes" in layout:
         print(f"Source contrast sampled in {layout['ink_boxes']} boxes, "
               f"{layout['ink_unknown_boxes']} unmeasurable. Verify the encoded picture separately.")
@@ -249,7 +267,7 @@ def show_warnings(warnings):
         print(f"{len(warnings)} review candidate(s). Check each against the intended edit.")
         for item in warnings[:12]:
             span = str(item["frame"])
-            if item["code"].startswith(("read_", "ink_", "stroke_")) and item["end_frame"] > item["frame"] + 1:
+            if item["code"].startswith(("read_", "ink_", "stroke_", "caption_")) and item["end_frame"] > item["frame"] + 1:
                 span += f"–{item['end_frame'] - 1}"
             print(f"{item['seconds']:.3f}s / {span} [{item['severity']}] "
                   f"{item['code']} — {item['message']}")
