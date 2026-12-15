@@ -1,0 +1,77 @@
+# Sound and rhythm · 声音与节奏
+
+Choose one sound the viewer should remember. Mark the frame of contact, the direction it moves, the pause before the next gesture and the space needed for its tail. Leave room for speech. Audition the mix with the picture and recheck the encoded master.
+
+先确定最重要的声音落点，再用同一份 [plan.json](review.md) 安排配乐。按钮按下时触发短音，掠过镜头的声音要提前开始，把峰值放在经过镜头的瞬间。把转场声和音乐分开听一次，删掉争抢同一动作的提示音。最后听导出的成片。
+
+## Start locally
+
+Set `SKILL` to the installed skill directory. Use fresh output paths. The synth and preview bank need Python 3.10+ only. Importing audio, measuring LUFS and analyzing music also need FFmpeg. The in-memory mixer and analyzer each handle up to five minutes per run.
+
+```sh
+python3 "$SKILL/scripts/sound.py" library --out sounds
+python3 "$SKILL/scripts/sound.py" render plan.json score.json --out score.wav --report mix.json
+python3 "$SKILL/scripts/sound.py" analyze score.wav --fps 30 --peaks --out beats.json
+```
+
+`library` writes one audition WAV per voice and `index.json` with bilingual names, relative filenames, tuning, measured sample peaks and durations. `bodySeconds` is the default dry length. `seconds` includes the audition tail. The preview's `gainDb` trims some sustained voices. All built-in sources are synthesized from the project's original code under MIT. No external samples are bundled.
+
+## Cue a picture
+
+Save this as `score.json` beside a 120-frame, 30 fps plan. The swipe crosses the frame near the latch at frame 12. A reply lands on frame 42. Use a plan with audio `required` or `optional`. The Canvas studio reads this file when building a scored project.
+
+```json
+{
+  "version": 1, "room": 0.22, "fadeOut": 12,
+  "events": [
+    {"at": 0, "sound": "swipe", "frames": 25, "pan": -0.6, "toPan": 0.4, "gainDb": -12},
+    {"at": 12, "id": "lock", "sound": "latch", "gainDb": -3},
+    {"at": 42, "sound": "felt", "pitch": ["A3", "B3", "E4"], "frames": 75},
+    {"at": [57, 72], "sound": "mallet", "pitch": "E4", "frames": 16, "gainDb": -10}
+  ]
+}
+```
+
+All frame numbers are zero-based and absolute within the movie. Durations and fades are counts of frames. The mixer rounds each edit boundary independently to the nearest sample, including for rates such as `"30000/1001"`. An explicit span must fit. If a default voice runs past the cut, the report marks the event `truncated`. Leave space for the shared room tail.
+
+| Setting | Use |
+| --- | --- |
+| `version`, `events`, `tracks` | Use version 1 and at least one event or track. Optional `title` and `notes` can explain a motif. |
+| Event `sound`, `at`, `id` | Choose a voice ID below and a frame or an array of repeated starts. Use optional IDs to link planned accents to the edit. |
+| Event `pitch`, `frames` | Use Hz, a note such as `Bb3` or `F#4`, or up to eight simultaneous pitches. Range 20–3200 Hz. For noise, pitch colors the filter. Omit `frames` for a natural duration. |
+| Event `pan`, `toPan`, `reverse` | Position from −1 left to 1 right. Set an end pan for equal-power travel. `reverse: true` reverses the dry voice before panning. |
+| Score or event `room`, `seed` | Shared stereo reverb send 0–1, default 0.18. Integer noise seed 0–4294967295, default 0. An event can override either. |
+| Event or track `gainDb` | −96 to +24 dB, default 0. A single centered dry synth voice at 0 peaks near −12 dBFS. |
+| Score or track `fadeIn`, `fadeOut` | Raised-cosine fades. Imported tracks have a 2 ms minimum edge taper. The master always tapers its last 5 ms or less for a very short cut. |
+| Score `ceilingDb`, `targetLufs` | Sample ceiling −30 to −0.1 dBFS, default −2. Optional loudness target −48 to −7 LUFS enables true-peak metering as well. |
+
+| Role | Voice IDs |
+| --- | --- |
+| Interface · 操作 | `click` selection, `latch` physical lock |
+| Travel · 转场 | `swipe` peaks near halfway, `rise` peaks near the end |
+| Material · 拟音 | `pivot` decelerating axle, `room` studio air, `paper` page turn, `ink` stamp |
+| Rhythm · 节奏 | `kick` pressure drop, `brush` brushed backbeat |
+| Pitch · 乐器 | `mallet` wood, `ceramic` ringing porcelain, `felt` keys, `bass` rounded low notes, `pluck` damped string, `pad` sustained harmonics, `bow` bowed texture |
+
+## Mix local recordings
+
+Use only authorized, trusted media. Put the recording inside the score directory or a subdirectory. Retain provenance and usage terms in the project. Add a `tracks` array like this to the score.
+
+```json
+[
+  {"file": "audio/room.wav", "at": 0, "from": 15, "frames": 120,
+   "gainDb": -14, "fadeIn": 6, "fadeOut": 18, "credit": "Original field recording"}
+]
+```
+
+The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. `from` skips source material in project frames. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
+
+## Check levels and timing
+
+The WAV is 16-bit stereo at 48 kHz. Without a loudness target the master only attenuates above the sample ceiling. With a target, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) measures the mix, the script applies a single gain with peak protection, then measures the quantized PCM. Read `integratedLufs` and `truePeakDbtp` in `mix.json`. A `peakLimited` result may fall below the target. Rebalance the strongest transient if needed. For very short or quiet cues that cannot be metered, omit `targetLufs`.
+
+`mix.json` reports scheduled sample positions, imported spans and `framePeaks`. Each value is the maximum absolute left/right mean in one video frame on a 0–1 scale. Opposite phases can cancel. Use it for a waveform, with independent per-channel measurements for level checks. `analyze --peaks` emits the same field after decoding to 48 kHz stereo. Both analyses start at audio sample zero. Account for stream offsets and codec padding when matching an imported movie.
+
+`analyze` estimates attacks from 10 ms changes in energy and high-frequency content. Inspect `onsets` against the actual sound. The inferred `beats` grid can include unplayed beats. A single 50–200 BPM model returns `bpm`, a heuristic `fit` and possible `alternatives`. For `insufficient_attacks` or `no_stable_grid`, BPM is null. Check half-time, double-time, rubato and speech by ear. Use `--fps` to match the edit, default 30.
+
+在 `plan.qc.cues` 中记录可辨认的瞬态，例如 `[{"id":"lock","frame":12,"tolerance":2}]`。用 [review.py 的深度检查](review.md) 复查合成后的 MP4。排程、波形与节拍估计能帮助定位问题，仍需实际听清声源、节奏、尾音和画面之间的关系。把听审方式与局限另记在审片记录中。
