@@ -161,7 +161,30 @@
         c.clip();
         c.drawImage(bitmap,dx,dy,dw,dh);
       });
-      return fit==="cover" ? {x,y,w,h} : {x:dx,y:dy,w:dw,h:dh};
+      const rect=fit==="cover" ? {x,y,w,h} : {x:dx,y:dy,w:dw,h:dh};
+      // Measure in the same local coordinates as drawImage, before the parent transform.
+      // Include the crop, the bitmap edge for contain, and the rounded mask.
+      const corner=Math.min(radius,w/2,h/2);
+      const inside=(px,py,margin=0)=>{
+        if(![px,py,margin].every(Number.isFinite) || margin<0)
+          throw Error("Use finite picture coordinates and a nonnegative margin");
+        if(px<rect.x+margin || px>rect.x+rect.w-margin ||
+           py<rect.y+margin || py>rect.y+rect.h-margin) return false;
+        const cx=Math.max(x+corner-px,0,px-(x+w-corner));
+        const cy=Math.max(y+corner-py,0,py-(y+h-corner));
+        return Math.hypot(cx,cy)<=Math.max(0,corner-margin);
+      };
+      // Keep the enumerable rectangle compatible with spread and structuredClone.
+      return Object.defineProperties(rect,{
+        project:{value(u,v,margin=0) {
+          if(![u,v].every(Number.isFinite)) throw Error("Use finite normalized picture coordinates");
+          const x=dx+dw*u,y=dy+dh*v;
+          return {x,y,visible:inside(x,y,margin)};
+        }},
+        unproject:{value(x,y,margin=0) {
+          return {u:(x-dx)/dw,v:(y-dy)/dh,visible:inside(x,y,margin)};
+        }}
+      });
     }
     fill(color) {
       this.c.fillStyle = color;

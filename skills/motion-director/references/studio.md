@@ -129,6 +129,24 @@ Keep short, cleared SDR sources in the project. Add this optional field to a pla
 
 Draw `s.image("harbor",{x:0,y:0,w:s.w,h:s.h,fit:"cover",focus:[.6,.4]})` and `s.image("mark",{x:95,y:90,w:240,h:100,fit:"contain"})` in scene order. `focus` aligns the same fractional point of source and destination. Optional `radius` clips rounded corners. The returned visible rectangle uses local design units. `s.asset(id)` returns a decoded image or `null` outside its active interval. An undeclared ID throws. Plan other layers around the subject, check critical crops and reserve protected artwork.
 
+### Keep annotations on cropped subjects
+
+A center crop moves the subject relative to the frame. Normalize the measured point against the **displayed source picture**, after rotation and pixel-aspect correction. If a study records pixel indices, use the center of each sample, for example `u=(x+.5)/width`. Coordinates measured from the edges of the image already include that half pixel. Draw the marker under the same parent transform as the picture.
+
+```js
+const view = s.image("harbor", {
+  x:100, y:180, w:720, h:620, radius:40, fit:"cover", focus:[.6,.4]
+});
+if (view) {
+  const mark = view.project(.64, .32, 22);
+  if (mark.visible) s.circle(mark.x, mark.y, 22, s.theme.accent);
+}
+```
+
+`project(u,v,margin=0)` maps source fractions to local design coordinates. `unproject(x,y,margin=0)` maps back to `{u,v,visible}`. The visible flag includes the fitted bitmap, the crop and its rounded mask. The optional margin protects a circle of that radius in design units. An off-picture point still returns its position so a leader can be clipped deliberately. Other layers, ancestor masks, later transforms and frame edges outside the local picture need separate checks. Keep the original object to call the methods. Spreading it or saving as JSON preserves only the original visible rectangle.
+
+裁切后标注跟着画面走。用原图的位置比例调用 `project`，不要直接把屏幕宽高乘上比例。若已经量出标记半径，把它作为第三个参数，避免圆环在边缘残缺。需要回到原图坐标时用 `unproject`。
+
 - Supported inputs include PNG, JPG, single-frame WebP, MOV, MP4, M4V, MKV and WebM when FFmpeg has the codec. One image uses the first frame. A video requires `frames`. `start` and `from` count frames at the **project fps**. Images start from source zero. FFmpeg normalizes the displayed stream before trimming. A short source fails with the number of frames actually available. Route sound separately through `score.json` to avoid unplanned doubling.
 - The build stores one local script per still or normalized clip frame, with compressed data decoded on demand. PNG preserves alpha. JPEG saves space on opaque footage. `maxSide` defaults to the larger output dimension. Retain enough detail for close crops. Per-frame PNGs and base64 can be large. Trim before import and use a smaller proof first. For a long live-action edit use the host renderer's native media pipeline.
 - `media.json` records settings, bytes, SHA-256 and credit. Missing credit produces a reminder. Clear derivative and redistribution rights independently. Both the assembled scene and extracted pictures can carry sensitive material. Obtain permission before sharing a board.
