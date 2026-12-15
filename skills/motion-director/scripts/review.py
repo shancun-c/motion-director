@@ -220,7 +220,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
             json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8")
         if evidence:
             include_notice(folder)
-            qc_report.write(folder, report, layout)
+            qc_report.write(folder, report, layout, plan.get("title"))
         require(initial == movie_state(movie), "The movie changed during review. Check a finished export.")
         fresh(output)
         folder.rename(output)

@@ -74,12 +74,49 @@ def matches(meta, spec):
             and Fraction(meta["fps"])==Fraction(spec["fps"]))
 
 
-def picks(left, *, span=None, frames=None, step=None, plan=None, report=None, handles=0):
+def frame_notes(left, data, report=None):
+    """Accept only review-desk notes bound to A. Never treat a comment as markup."""
+    require(data.get("format")=="motion-director/frame-notes-1" and
+            data.get("sha256")==left["sha256"] and isinstance(data.get("fps"),str) and
+            all(type(data.get(k)) is int for k in ("width","height","frames")) and matches(left,data),
+            "Use frame notes exported from the matching review of A")
+    samples=data.get("samples")
+    require(isinstance(samples,list) and 0<len(samples)<=LIMIT and
+            all(type(i) is int and 0<=i<left["frames"] for i in samples) and samples==sorted(set(samples)),
+            "Invalid frame note sample list")
+    if report is not None:
+        shots={entry["frame"]:entry["shot"] for entry in report["samples"]}
+        require(samples==list(shots),"Notes and report use different samples")
+    rows=data.get("notes")
+    require(isinstance(rows,list) and 0<len(rows)<=len(samples),"Expected one or more frame notes")
+    sample_ids=set(samples)
+    selected={}
+    for row in rows:
+        require(isinstance(row,dict),"Invalid frame note")
+        frame,shot,kind,point,line=(row.get(k) for k in ("frame","shot","kind","point","text"))
+        require(type(frame) is int and frame in sample_ids and frame not in selected,
+                "Invalid, unsampled or duplicate note frame")
+        require(isinstance(shot,str) and shot.strip() and (report is None or shots[frame]==shot),
+                "Review shot differs from note")
+        require(kind in ("picture","copy","timing","sound") and "point" in row and
+                isinstance(line,str) and len(line.encode("utf-16-le"))<=3200 and (line.strip() or point),
+                "Expected a category and a note or pin")
+        require(point is None or (isinstance(point,list) and len(point)==2 and
+                all(type(n) is int and 0<=n<left[k] for n,k in zip(point,("width","height")))),
+                "Note pin outside A")
+        selected[frame]=dict(shot=shot,kind=kind,point=point,text=line)
+    return selected
+
+
+def picks(left, *, span=None, frames=None, step=None, plan=None, report=None, handles=0,
+          notes=None, around=0):
     """Return sampled frame IDs on A, with the previous edit's review context."""
     start,stop=span or (0,left["frames"])
     require(type(start) is type(stop) is int and 0<=start<stop<=left["frames"],
             "Use a nonempty --span FIRST STOP inside A. STOP is exclusive.")
     require(handles==0 or plan is not None,"Use --handles together with --plan")
+    require(type(around) is int and around>=0 and (around==0 or notes is not None),
+            "Use a nonnegative --around with --notes")
     points={}
     if plan is not None:
         rate,total,selected=review.timeline(plan,handles=handles)
@@ -100,11 +137,20 @@ def picks(left, *, span=None, frames=None, step=None, plan=None, report=None, ha
             n=max(lo,start)
             if n<min(stop,hi):
                 points.setdefault(n,{}).setdefault("flags",[]).append(str(warning["code"]))
+    if notes is not None:
+        for i,note in frame_notes(left,notes,report).items():
+            if start<=i<stop:
+                lo,hi=max(start,i-around),min(stop,i+around+1)
+                require(hi-lo<=LIMIT,"Reduce --around or shorten --span")
+                for j in range(lo,hi):
+                    points.setdefault(j,{})
+                points[i].update(shot=note["shot"],note=note)
+                require(len(points)<=LIMIT,"Reduce --around or shorten --span")
     if frames is not None:
         for i in frames:
             require(type(i) is int and start<=i<stop,"Requested frame outside span on A")
             points.setdefault(i,{})
-    if step is not None or (plan is None and report is None and frames is None):
+    if step is not None or (plan is None and report is None and frames is None and notes is None):
         stride=review.positive(step,"--step") if step is not None else max(1,(stop-start+14)//15)
         require((stop-start-1)//stride+1<=LIMIT,"Increase --step or shorten --span")
         for i in range(start,stop,stride):
@@ -118,6 +164,8 @@ def picks(left, *, span=None, frames=None, step=None, plan=None, report=None, ha
             end=first+shot["frames"]
             for i,value in points.items():
                 if first<=i<end:
+                    require("note" not in value or value["note"]["shot"]==shot["id"],
+                            f"Plan and frame note disagree about the shot at {i}")
                     value.update(shot=shot["id"],expect=shot["expect"])
             first=end
     return dict(sorted(points.items()))
@@ -248,13 +296,19 @@ def main():
     parser.add_argument("--plan",type=Path,help="Include A's shot starts, middles and ends")
     parser.add_argument("--handles",type=int,default=0,help="Use extra frames around A's cuts with --plan")
     parser.add_argument("--report",type=Path,help="Include A's matching review.py evidence report.json samples")
+    parser.add_argument("--notes",type=Path,help="Include A's marked frames, pins and comments in the comparison")
+    parser.add_argument("--around",type=int,default=0,help="Also sample this many frames on each side of a note")
     parser.add_argument("--edge",type=int,default=1024,help="Longest edge for PNGs. Use 0 for native pixels")
     parser.add_argument("--difference",action="store_true",help="Write a 4x RGB difference for equal formats")
     args=parser.parse_args()
     try:
+        if args.notes:
+            require(args.notes.is_file() and args.notes.stat().st_size<=32*1024*1024,
+                    "Use a frame notes JSON file up to 32 MiB")
         data=build(args.left,args.right,args.out,edge=args.edge,labels=args.labels,align=args.align,
                    delta=args.difference,span=args.span,frames=args.frames,step=args.step,
                    plan=read(args.plan) if args.plan else None,handles=args.handles,
+                   notes=read(args.notes) if args.notes else None,around=args.around,
                    report=read(args.report) if args.report else None)
         count=len(data["pairs"])
         peak=max(abs(row["delta_ms"]) for row in data["pairs"])

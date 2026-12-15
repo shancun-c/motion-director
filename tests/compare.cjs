@@ -102,6 +102,47 @@ async function edit(page){
   }
 }
 
+async function originalNotes(page){
+  const targets=await page.evaluate(()=>MD_PAIRS.pairs.filter(row=>row.note));
+  if(!targets.length)return;
+  const navigate=async frame=>{
+    await page.evaluate(n=>location.hash="frame="+n,frame);
+    await page.waitForFunction(n=>document.querySelector("#headA output").textContent.startsWith(
+      "F"+String(n).padStart(3,"0")+" ") && document.querySelector("#proof").ariaBusy==="false",{},frame);
+  };
+  for(const [i,row] of targets.entries()){
+    await navigate(row.a);
+    const state=await page.evaluate(async()=>{
+      const $=id=>document.querySelector(id);
+      const imgs=[...document.querySelectorAll("#patches img")];
+      for(const img of imgs)await img.decode();
+      const g=$("#a .plane").getBoundingClientRect();
+      const p=$("#a .pin")?.getBoundingClientRect();
+      return {txt:$("#observation").textContent,files:imgs.map(img=>img.getAttribute("src")),
+        match:MD_PAIRS.a.width===MD_PAIRS.b.width && MD_PAIRS.a.height===MD_PAIRS.b.height,
+        pin:p?[((p.x+p.width/2-g.x)/g.width)*MD_PAIRS.a.width-.5,
+          ((p.y+p.height/2-g.y)/g.height)*MD_PAIRS.a.height-.5]:null,
+        spill:document.documentElement.scrollWidth>innerWidth};
+    });
+    assert.equal(state.txt,row.note.text);
+    assert.equal(state.spill,false);
+    assert.deepEqual(state.files,row.note.point && state.match?[row.a_image,row.b_image]:[]);
+    if(row.note.point){
+      assert.ok(state.pin.every((n,i)=>Math.abs(n-row.note.point[i])<1));
+      await page.click("#show-pin");
+      assert.equal(await page.$(".pin"),null);
+      await page.click("#show-pin");
+    }else assert.equal(state.pin,null);
+    if(targets.length>1){
+      await page.click("#visit");
+      await settled(page);
+      assert.equal(await page.evaluate(()=>location.hash),"#frame="+targets[(i+1)%targets.length].a);
+    }
+  }
+  const first=await page.evaluate(()=>MD_PAIRS.pairs[0].a);
+  await navigate(first);
+}
+
 async function sample(page){
   const state=await page.evaluate(async()=>{
     const q=sel=>document.querySelector(sel);
@@ -147,6 +188,7 @@ async function sample(page){
       await settled(p);
       const layoutsChecked=await layouts(p);
       const frames=await sample(p);
+      await originalNotes(p);
       await edit(p);
       assert.deepEqual(errors,[]);
       console.log(path.basename(folder),frames,"pairs,",layoutsChecked,"layout and mode checks, notes round trip");

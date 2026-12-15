@@ -1,10 +1,10 @@
 # Frame plan and review · 分镜与审片
 
-横版、竖版分别用对应的分镜和布局文件验收。先检查尺寸、帧数与音轨。加上 `--evidence` 后，可打开 `index.html`，点击异常候选回到对应画面。用 `Guides` 看安全边距和文字框，按左右键切换抽样帧。每条记录都要对照创作意图，最后再连续看一遍、单独听一遍。`editorial_review` 始终为 `pending`，结论另记在 `notes.md`。
+横版、竖版分别用对应的分镜和布局文件验收。先检查尺寸、帧数与音轨。加上 `--evidence` 后，可打开 `index.html`，点击异常候选回到对应画面。用「辅助线」看安全边距和文字框，按左右键切换抽样帧。点画面可以定位问题并写下[画面批注](#frame-notes)。每条记录都要对照创作意图，最后再连续看一遍、单独听一遍。`editorial_review` 始终为 `pending`，结论另记在 `notes.md`。
 
 ## Run a review
 
-Use Python 3.10+ and the standard library. Keep the `qc_*.py` helpers beside `review.py`. Checking a local constant-frame-rate short also needs FFmpeg and ffprobe on PATH. Set `SKILL` to the installed skill directory. Start a fresh report directory for each pass.
+Use Python 3.10+ and the standard library. Keep the `qc_*.py` helpers beside `review.py` and the `assets/review` templates in the installed skill. Checking a local constant-frame-rate short also needs FFmpeg and ffprobe on PATH. Set `SKILL` to the installed skill directory. Start a fresh report directory for each pass.
 
 ```sh
 python3 "$SKILL/scripts/review.py" plan.json
@@ -216,6 +216,25 @@ ffmpeg -v error -i renders/v1.mp4 -vf 'select=eq(n\,89)' -frames:v 1 review/v1/d
 | Frame | Expected | Observed | Severity | Change and recheck |
 | --- | --- | --- | --- | --- |
 | 75 / 2.50 s | Axis stays fixed | Axis jumps left 8 px | Major | Pin chart domain and compare frames 74–76 |
+
+## Frame notes
+
+打开审片目录的 `index.html`。右上角切换中文或英文。点击时间码可取得该抽样帧的链接。比如在链接末尾加 `#frame=88&lang=zh`，前提是报告里有第 88 帧。点缩略图或用方向键逐张查看。需要核对母片时选择「载入成片」，浏览器在本地核对 SHA-256。视频播放器只能近似定位，切回静帧后才能写批注。
+
+1. 在静帧上点选位置，或者展开「画面批注」直接输入。每张抽样帧保留一条意见，可多行记录。可选画面、文案、节奏或声音。坐标以原图左上角为零点。关闭面板能隐藏标记，去掉标记并清空文字即可删除该条。
+2. 离开前导出 JSON。只在当前标签页保留编辑，导出后请确认下载成功。载入时核对影片摘要、规格、抽样列表和批注的镜头编号。批注冲突时保留当前内容。需要长期留档时，把批注与原报告以及最终审片结论一起保存。
+3. 下一版用下方命令在相同时间轴上重看问题。A 为批注对应的旧片，B 为新版。加 `--around 2` 同看前后各两帧。不同画幅不会自动猜测新版同一物体的位置。画面批注可包含内部意见，检查分享范围。
+
+Open the evidence directory's `index.html`. Switch languages without reloading, and follow a time link such as `#frame=88&lang=en` to revisit a sampled frame. Load the matching movie for a local hash check. Use the still for exact work. One optional pin and up to 1,600 UTF-16 code units of notes fit each sampled frame. Coordinates use the top-left pixel of the original picture as (0, 0). Pick a category, click the still to place or move a pin and close the section to hide it. Clear both the pin and text to remove a note. The next-note control wraps around.
+
+Export the JSON before closing the tab. Loading checks the master digest, format, sample list and each marked shot. A conflict leaves local edits intact. Annotations are independent of the editable Markdown log and cannot grant approval. Keep all private remarks with their original evidence.
+
+```sh
+python3 "$SKILL/scripts/compare.py" before.mp4 after.mp4 --out fixes \
+  --notes frames-0123456789ab.json --around 2 --edge 0 --difference
+```
+
+Replace the example name with your export. This adds marked frames within the selected span, with neighbours limited to the same span. The comparison includes the actual comments and coordinates. When both native sizes match it shows two crops at the original coordinates, even if the subject has moved. Use `--edge 0` for native detail. A pin is drawn only on A in side-by-side mode and can be hidden. Make new response notes in the comparison itself. Use `--report` as well to include every sample and verify the original list and shot IDs. Omit `--difference` for a different size or rate.
 
 ## Compare two cuts
 

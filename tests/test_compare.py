@@ -19,6 +19,49 @@ def spec(rate="30", frames=60):
 
 
 class Clocks(unittest.TestCase):
+    def note_set(self):
+        row=dict(frame=4,shot="turn",kind="copy",point=[2,3],text="查看字形")
+        return dict(**spec(),format="motion-director/frame-notes-1",samples=[0,4,59],
+                    notes=[row,{**row,"frame":59,"point":None}])
+
+    def test_notes_and_half_open_handles(self):
+        data=self.note_set()
+        points=compare.picks(spec(),notes=data,around=2)
+        self.assertEqual(list(points),[2,3,4,5,6,57,58,59])
+        self.assertEqual(points[4]["note"]["point"],[2,3])
+        self.assertNotIn("note",points[5])
+        self.assertEqual(list(compare.picks(spec(),notes=data,span=[3,59],around=2)),[3,4,5,6])
+        self.assertEqual(list(compare.picks(spec(),notes=data,frames=[2,4])),[2,4,59])
+        with self.assertRaisesRegex(ValueError,"No samples"):
+            compare.picks(spec(),notes=data,span=[5,59],around=2)
+        with self.assertRaisesRegex(ValueError,"around"):
+            compare.picks(spec(),around=1)
+        with self.assertRaisesRegex(ValueError,"around"):
+            compare.picks(spec(),notes=data,around=-1)
+
+    def test_invalid_frame_notes_are_rejected(self):
+        note_set=self.note_set()
+        row=note_set["notes"][0]
+        cases=[dict(format="other"),dict(width=12),dict(sha256="other"),dict(fps="24"),
+               dict(samples=[0,59]),dict(samples=[0,4,4,59]),dict(samples=[4,0,59]),
+               dict(notes=[]),dict(notes=[row,row])]
+        for change in [dict(frame=True),dict(shot=""),dict(kind="audio"),dict(point=[1.0,3]),
+                       dict(point=[1,-2]),dict(point=[96,2]),dict(point=[0,64]),dict(point=[]),
+                       dict(point=None,text=" "),dict(text="字"*1601),dict(text="🌒"*801)]:
+            cases.append(dict(notes=[{**row,**change}]))
+        for patch in cases:
+            with self.subTest(patch=patch),self.assertRaises(ValueError):
+                compare.picks(spec(),notes={**note_set,**patch})
+        report=dict(**spec(),samples=[dict(frame=i,shot="turn",expect="Read the label")
+                    for i in note_set["samples"]],warnings=[],evidence={"sha256":spec()["sha256"]})
+        self.assertEqual(list(compare.picks(spec(),notes=note_set,report=report)),[0,4,59])
+        report["samples"][1]["shot"]="different"
+        with self.assertRaisesRegex(ValueError,"shot"):
+            compare.picks(spec(),notes=note_set,report=report)
+        report["samples"].pop()
+        with self.assertRaisesRegex(ValueError,"different samples"):
+            compare.picks(spec(),notes=note_set,report=report)
+
     def setUp(self):
         self.stream=dict(width=96,height=64,time_base="1/90000",avg_frame_rate="30000/1001")
         self.data={"streams":[self.stream],"frames":[
@@ -138,6 +181,21 @@ class DecodedProofs(unittest.TestCase):
             self.assertEqual(any(diff),i==7)
         with self.assertRaisesRegex(ValueError,"fresh"):
             compare.build(self.a,self.b,target)
+
+    def test_review_notes_bind_to_original_movie_and_survive_export(self):
+        text="</script><img> 局部文字"
+        data=dict(**spec(frames=15),format="motion-director/frame-notes-1",samples=[0,7,14],
+                  notes=[dict(frame=7,shot="act",kind="copy",point=[14,31],text=text)])
+        data["sha256"]=media.digest(self.a)
+        dest=self.root/"capture"
+        with self.assertRaisesRegex(ValueError,"matching"):
+            compare.build(self.b,self.a,dest,notes=data)
+        self.assertFalse(dest.exists())
+        book=compare.build(self.a,self.b,dest,notes=data,around=1)
+        self.assertEqual([r["a"] for r in book["pairs"]],[6,7,8])
+        self.assertEqual(book["pairs"][1]["note"]["text"],text)
+        self.assertNotIn("<img>",(dest/"pairs.js").read_text())
+        self.assertEqual(book["editorial_review"],"pending")
 
     def test_resample_and_deduplicate(self):
         slow=self.encode("C.mp4",24)

@@ -35,12 +35,19 @@
     align:["对齐点","Anchors"],
     rounding:["取帧误差","Rounding"],
     flags:["A 版审片提示","Review cues on A"],
+    visit:["下一条原片批注 →","Next A note →"],
+    original:["A 版批注","Note on A"],
+    originalPatch:["标记附近 · 原尺寸取样","Near the pin · native PNGs"],
+    scaledPatch:["标记附近 · 缩小后取样","Near the pin · resized PNGs"],
+    pin:["在 A 版显示标记","Show pin on A"],
+    picture:["画面","Picture"],copy:["文案","Text"],timing:["节奏","Timing"],sound:["声音","Sound"],
     fallback:["对照所选时刻的视觉重点、留白和文字。","Compare the focal point, spacing and type at this moment."],
     shots:["对照位置","Frame pairs"]
   };
   let lang=0,index=0,desired=0,mode="pair",serial=0,dirty=false;
   const text=k=>messages[k][lang];
   const marks=new Map();
+  const originals=pairs.flatMap((row,i)=>row.note?[i]:[]);
   const proof=$("#proof"),position=$("#position"),seam=$("#seam"),jump=$("#jump"),comment=$("#comment");
   const number=n=>String(n).padStart(3,"0");
   const ratio=info=>info.preview[0]/info.preview[1];
@@ -63,7 +70,7 @@
   for(const row of pairs){
     const option=document.createElement("option");
     option.value=String(jump.options.length);
-    option.textContent=(row.flags?.length?"• ":"")+"F"+number(row.a)+"  /  F"+number(row.b)+(row.shot?"    "+row.shot:"");
+    option.textContent=(row.note?"✎ ":row.flags?.length?"• ":"")+"F"+number(row.a)+"  /  F"+number(row.b)+(row.shot?"    "+row.shot:"");
     jump.add(option);
   }
 
@@ -118,6 +125,50 @@
     showInfo();
     layout();
   }
+  function comparePatch(row,point){
+    const patches=$("#patches");
+    patches.replaceChildren();
+    const show=point && a.width===b.width && a.height===b.height;
+    $("#from-pin").hidden=!show;
+    if(!show)return;
+    const native=a.preview[0]===a.width && a.preview[1]===a.height;
+    $("#patch-source").textContent=text(native?"originalPatch":"scaledPatch");
+    const w=Math.min(244,a.width),h=Math.min(132,a.height);
+    const x=Math.min(a.width-w,Math.max(0,point[0]-w/2));
+    const y=Math.min(a.height-h,Math.max(0,point[1]-h/2));
+    for(const key of ["a","b"]){
+      const tile=document.createElement("div"),label=document.createElement("b");
+      const crop=document.createElement("span"),image=new Image();
+      label.textContent=sid(key)+"   /   F"+number(row[key]);
+      crop.style.aspectRatio=w+"/"+h;
+      Object.assign(image.style,{left:-x/w*100+"%",top:-y/h*100+"%",width:a.width/w*100+"%",height:a.height/h*100+"%"});
+      image.alt=label.textContent;
+      image.src=row[key+"_image"];
+      crop.append(image);
+      tile.append(label,crop);
+      patches.append(tile);
+    }
+  }
+  function originalNote(row){
+    const note=row.note,point=note?.point;
+    $("#from-review").hidden=!originals.length;
+    $("#visit").hidden=originals.length===1 && !!note;
+    const position=note?(originals.indexOf(index)+1)+" / "+originals.length:originals.length;
+    $("#origin").textContent=text("original")+" · "+position+
+      (note?" · "+text(note.kind)+(point?"   "+point.join(", ")+" px":""):"");
+    $("#observation").textContent=note?.text||"";
+    comparePatch(row,point);
+    $("#pin-switch").hidden=!point || mode!=="pair";
+    $("#a .pin")?.remove();
+    const plane=$("#a .plane");
+    if(point && plane && mode==="pair" && $("#show-pin").checked){
+      const pin=document.createElement("span");
+      pin.className="pin";
+      pin.style.left=(point[0]+.5)*100/a.width+"%";
+      pin.style.top=(point[1]+.5)*100/a.height+"%";
+      plane.append(pin);
+    }
+  }
   function showInfo(){
     const row=pairs[index];
     for(const k of ["a","b"]){
@@ -130,6 +181,7 @@
     $("#shot").textContent=(row.shot||text("shots"))+"   /   "+text("rounding")+" "+row.delta_ms+" ms";
     $("#expected").textContent=row.expect||text("fallback");
     $("#flags").textContent=row.flags?.length?text("flags")+" · "+row.flags.join(", "):"";
+    originalNote(row);
     $("#prev").disabled=desired===0;
     $("#next").disabled=desired===pairs.length-1;
     counters();
@@ -188,6 +240,8 @@
   for(const node of all("#modes button"))node.onclick=()=>draw(desired,node.dataset.mode);
   $("#prev").onclick=()=>walk(-1);
   $("#next").onclick=()=>walk(1);
+  $("#visit").onclick=()=>draw(originals.find(i=>i>desired)??originals[0]);
+  $("#show-pin").onchange=()=>originalNote(pairs[index]);
   $("#guides").onchange=()=>proof.classList.toggle("guides",$("#guides").checked);
   $("#lang").onclick=()=>{lang=1-lang;labels();};
   jump.onchange=()=>draw(Number(jump.value));
@@ -203,7 +257,7 @@
   function hash(){
     const target=closeFrame();
     const i=pairs.findIndex(row=>row.a===target);
-    draw(i<0?0:i);
+    draw(i<0?(originals[0]??0):i);
   }
   window.addEventListener("hashchange",hash);
 

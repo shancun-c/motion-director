@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Motion Director · Frame review</title>
+<style>REVIEW_STYLE</style></head>
+<body>
+<header><strong class="mast">MOTION DIRECTOR / REVIEW</strong><small id="pending">Editorial review pending</small>
+<a href="report.json">JSON</a><a id="log" href="notes.md" download>Review log ↓</a>
+<button id="language" lang="zh-CN">中文</button></header>
+<div class="heading"><h1 id="title"></h1><small id="specs"></small></div>
+<noscript>Open report.json for measurements and the matching PNG filenames.</noscript>
+<div class="desk"><main>
+<section id="viewer">
+<div id="screen"><img id="still" alt=""><video id="movie" hidden playsinline controls></video>
+<div id="guides" hidden aria-hidden="true"></div>
+<span id="pin" aria-hidden="true" hidden></span></div>
+<div class="tools">
+<button id="prev" aria-label="Previous sample">←</button>
+<button id="next" aria-label="Next sample">→</button><a id="time"></a>
+<a id="full" target="_blank" rel="noopener">PNG ↗</a>
+<button id="grid" hidden aria-pressed="false" title="Safe margins, supplied boxes, motion regions and suspect strokes">Guides</button>
+<input id="file" type="file" accept="video/*" hidden><button id="open">Load movie</button>
+<button hidden id="toggle">Show still</button>
+</div>
+<p id="caption"></p>
+<small id="hint" role="status">← / → step through samples. Click the still to pin a note, or open the matching movie.</small>
+<details id="annotations">
+<summary><span id="note-title">Frame notes</span><small id="total-notes"></small></summary>
+<div id="still-notes">
+<div class="note-row">
+<strong id="note-frame"></strong>
+<select id="kind" aria-label="Category">
+<option value="picture">Picture</option><option value="copy">Text</option>
+<option value="timing">Timing</option><option value="sound">Sound</option>
+</select>
+<span id="location"></span><button id="remove-pin" hidden>Clear pin</button>
+</div>
+<textarea rows="2" maxlength="1600" id="note" aria-label="Note on this frame" placeholder="What should change? Check again after the next export."></textarea>
+</div>
+<p id="movie-note" hidden>Switch to the nearest still to mark a precise frame.</p>
+<div class="note-row">
+<button id="next-note">Next note →</button>
+<button id="load-notes">Import</button>
+<button id="save-notes">Export JSON ↓</button>
+<input id="note-file" type="file" accept=".json,application/json" hidden>
+</div>
+<small id="keep-notes">Notes stay in this tab. Export them before leaving.</small>
+<small id="notice" role="status"></small>
+</details>
+</section>
+<aside>
+<div id="status"></div><div id="errors"></div>
+<details id="flags"><summary></summary></details>
+<details id="reads"><summary>Registered text</summary></details>
+<details id="captions" hidden><summary>Captions</summary></details>
+<details id="shots"><summary>Shot plan</summary></details>
+<details id="sound"><summary>First audio track</summary></details>
+<details id="layout"><summary>Layout coverage</summary></details>
+<details id="regions"><summary>Motion regions</summary></details>
+</aside>
+</main>
+<section id="sheet"><h2 id="count"></h2><div id="stills"></div></section></div>
+<script id="project" type="application/json">PROJECT_JSON</script>
+<script id="report" type="application/json">REPORT_JSON</script>
+<script>
+REVIEW_SCRIPT
+</script>
+</body></html>

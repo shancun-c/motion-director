@@ -100,7 +100,7 @@ Each example contains an edit plan, editable picture and sound design, rebuild i
 | Compose footage, cuts, typography and 3D | [Studio](skills/motion-director/references/studio.md) · [Shot list](skills/motion-director/references/sequence.md) · [Sculpture rig](skills/motion-director/references/space.md) |
 | Score, audition and align a recording to captions | [Sound](skills/motion-director/references/sound.md) · [Pause alignment](skills/motion-director/references/takes.md) · [Captions](skills/motion-director/references/captions.md) |
 | Study movement in a permitted reference | [Measure and reconstruct](skills/motion-director/references/study.md) |
-| Find a defect and compare revisions | [Review](skills/motion-director/references/review.md) · [Visibility](skills/motion-director/references/visibility.md) · [Recheck](skills/motion-director/references/review.md#recheck-a-revision) |
+| Find a defect and compare revisions | [Review](skills/motion-director/references/review.md) · [Frame notes](skills/motion-director/references/review.md#frame-notes) · [Visibility](skills/motion-director/references/visibility.md) · [Recheck](skills/motion-director/references/review.md#recheck-a-revision) |
 
 ## Development and licensing
 

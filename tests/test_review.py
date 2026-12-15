@@ -15,7 +15,7 @@ sys.path.insert(0, str(SCRIPTS))
 import review
 from qc_layout import Audit, check_layout
 from qc_media import cue_matches, measurements, undeclared
-from qc_report import prepare
+from qc_report import prepare, page
 
 
 def plan(*lengths, **fields):
@@ -44,6 +44,19 @@ def region(name, start, end, maximum=1):
 
 
 class ReviewPlanTests(unittest.TestCase):
+    def test_desk_escapes_custom_title_and_untrusted_strings_once(self):
+        title='</script><script>PROJECT_JSON REPORT_JSON REVIEW_SCRIPT</script>'
+        report={"video":title,"samples":[],"technical_pass":False}
+        result=page(report,{},title)
+        for name,expected in [("project",title),("report",dict(report,guides={}))]:
+            token=f'<script id="{name}" type="application/json">'
+            self.assertEqual(result.count(token),1)
+            self.assertEqual(json.loads(result.split(token)[1].split("</script>")[0]),expected)
+        self.assertNotIn(title,result)
+        self.assertIn("motion-director/frame-notes-1",result)
+        self.assertIn("default-src 'none'",result)
+        self.assertNotIn("<script src=",result)
+
     def test_text_rules_require_exact_nonempty_words_and_disjoint_windows_per_id(self):
         first = dict(id="price", text="100", start=1, end=3)
         second = dict(first, start=3, end=5, text="80")

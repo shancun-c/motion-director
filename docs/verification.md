@@ -52,6 +52,8 @@ node tests/boards.cjs work/qa-boards "$TOOLS"
 python3 "$SKILL/scripts/studio.py" new work/qa-title --style nocturne
 python3 "$SKILL/scripts/studio.py" preview work/qa-title --out work/qa-monitor
 node tests/monitor.cjs "$TOOLS" work/qa-monitor
+python3 "$SKILL/scripts/studio.py" render work/qa-title --tools "$TOOLS" --out work/qa-master
+node tests/review.cjs "$TOOLS" work/qa-master/review
 python3 tests/visibility.py --tools "$TOOLS" --out work/qa-visibility
 python3 tests/strokes.py --tools "$TOOLS" --out work/qa-strokes
 work/qa-env/bin/python tests/fonts.py --tools "$TOOLS" --out work/qa-fonts
@@ -60,6 +62,8 @@ work/qa-env/bin/python tests/fonts.py --tools "$TOOLS" --out work/qa-fonts
 这些测试检查重复定位、画面像素、组件动作、布局、已登记文字和笔画。另用 [Studio 的实际导出](../skills/motion-director/references/studio.md#export)测试渲染器。查阅各示例的验证说明，比较具体动作与数据，保留时间码、修正前后的画面和剩余风险。
 
 These checks exercise the gallery, direct and reverse seeks, board previews, source layout, font loading and visible strokes. For an actual cut compare the edit plan with the decoded master. Keep the technical report, samples and a separate editorial decision.
+
+新版审片页可以直接在画面上标注意见。用 [Frame notes](../skills/motion-director/references/review.md#frame-notes) 中的步骤导出批注，再用 `compare.py --notes` 生成两版对照目录。Run `node tests/compare.cjs "$TOOLS" fixes` on the result. Check navigation, marked coordinates, nearby frames, detail crops and a separate reply. The browser tests capture the export blob in memory. Test a real download and reload separately before handing it over.
 
 ### Release checklist
 
