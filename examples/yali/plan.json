@@ -1,0 +1,37 @@
+{
+  "title": "芽历",
+  "subtitle": "每天拍一张，看见芽的成长",
+  "style": "cutout",
+  "width": 1080, "height": 1920, "fps": 30, "audio": "required",
+  "modules": ["garden.js"],
+  "shots": [
+    {"id":"camera", "frames":120, "expect":"每天拍一张。四次按下快门，固定构图中土面、蓝陶盆和发芽点不动，日签从第 1 天走到第 4 天。"},
+    {"id":"album", "frames":75, "expect":"最后一张留在右下，前三张从下层展开，四张相片从左上至右下按日可读。"},
+    {"id":"garden", "frames":93, "expect":"右下第 4 天相片铺满画面，保留植株和陶盆。芽历与完整主张稳定同屏至少 2 秒。"}
+  ],
+  "qc": {
+    "safe": [0.055,0.05,0.055,0.09], "min_text_px":34,
+    "reads": [
+      {"id":"action","text":"每天拍一张","start":0,"end":113},
+      {"id":"day","text":"第 1 天","start":0,"end":34},
+      {"id":"day","text":"第 2 天","start":34,"end":64},
+      {"id":"day","text":"第 3 天","start":64,"end":94},
+      {"id":"day","text":"第 4 天","start":94,"end":113},
+      {"id":"discovery","text":"看见芽的成长","start":136,"end":191},
+      {"id":"record-0","text":"第 1 天","start":156,"end":190},
+      {"id":"record-1","text":"第 2 天","start":156,"end":190},
+      {"id":"record-2","text":"第 3 天","start":156,"end":190},
+      {"id":"record-3","text":"第 4 天","start":156,"end":190},
+      {"id":"brand","text":"芽历","start":228,"end":288},
+      {"id":"tagline","text":"每天拍一张，看见芽的成长","start":228,"end":288}
+    ],
+    "cues": [
+      {"id":"snap-1","frame":18,"tolerance":2},
+      {"id":"snap-2","frame":48,"tolerance":2},
+      {"id":"snap-3","frame":78,"tolerance":2},
+      {"id":"snap-4","frame":108,"tolerance":2},
+      {"id":"brand","frame":222,"tolerance":2}
+    ],
+    "loudness_lufs": [-19,-16],"max_true_peak_dbtp":-1.0
+  }
+}
