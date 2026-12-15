@@ -176,6 +176,24 @@ class SpaceCliTests(unittest.TestCase):
         self.cli(scene, "--out", dest, code=2)
         self.assertEqual(dest.read_bytes(), b"retain")
 
+    @unittest.skipUnless(shutil.which("clang++"), "Native frame pipe requires clang++")
+    def test_cpu_pipe_preserves_lf_bytes(self):
+        plan, data = read_project()
+        data["light"]["exposure"] = .25  # Put 0x0a in the pixel values.
+        scene = space.Scene(plan, data)
+        packet = self.root/"frames.bin"
+        frames = (0, 1, 57, 58)
+        with packet.open("wb") as output:
+            for frame in frames:
+                for offset in (-.25, .25):
+                    scene.packet(frame, offset).tofile(output)
+        binary = space.build(self.root, "cpu")
+        raw = subprocess.check_output([binary, space.ASSETS/"loom.metal", packet, "320", "180",
+                                       "2", str(space.HEADER+scene.count), str(len(frames))])
+        self.assertEqual(len(raw), 320*180*4*len(frames))
+        self.assertGreater(raw.count(b"\n"), 0)
+        self.assertEqual(set(raw[3::4]), {255})
+
     @unittest.skipUnless(all(shutil.which(x) for x in ("clang++", "ffmpeg", "ffprobe")),
                          "Native smoke test requires clang++, ffmpeg and ffprobe")
     def test_cpu_still_and_absolute_shot_audio(self):

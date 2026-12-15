@@ -7,6 +7,10 @@
 #include <cstdlib>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 #ifdef MD_METAL
 #import <Foundation/Foundation.h>
@@ -124,6 +128,13 @@ static int run(char *argv[]) {
 
 int main(int argc, char *argv[]) {
     if (argc != 8) return 2;
+#ifdef _WIN32
+    // FFmpeg expects fixed-size RGBA frames. Never expand 0x0a to CRLF in this pipe.
+    if (_setmode(_fileno(stdout), _O_BINARY) == -1) {
+        std::perror("Binary frame output");
+        return 2;
+    }
+#endif
 #ifdef MD_METAL
     @autoreleasepool { return run(argv); }
 #else
