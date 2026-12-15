@@ -440,6 +440,38 @@
       "tags": "光影 灯塔 散射 粒子 glow light ray volumetric"
     },
     {
+      "id": "fx.water",
+      "name": "Ripple reflection",
+      "zh": "湖面倒影",
+      "style": "nocturne",
+      "title": "借光",
+      "english": "Borrowed light",
+      "score": "travel",
+      "source": "studio/effects.js",
+      "example": "library/demos/fx.water.js",
+      "required": ["line"],
+      "optional": ["x", "w", "depth", "span", "amplitude", "period", "cycles", "tint", "opacity"],
+      "description": "Reflect the frame above a waterline. Two scales of travelling waves bend the reflection more strongly near the camera.",
+      "detail": "把水线上方的实景映入湖面。远处是细纹，近处让两组行波交叠，船与天空一起被折弯。",
+      "tags": "波纹 水面 反射 镜像 液体 ripples waves water mirror lake"
+    },
+    {
+      "id": "fx.snow",
+      "name": "Windblown snow",
+      "zh": "风中落雪",
+      "style": "nocturne",
+      "title": "夜灯",
+      "english": "Streetlight",
+      "score": "travel",
+      "source": "studio/effects.js",
+      "example": "library/demos/fx.snow.js",
+      "required": [],
+      "optional": ["count", "seed", "wind", "fall", "gust", "radius", "exposure", "seconds", "color", "opacity", "x", "y", "w", "h"],
+      "description": "Drift through a gust at different depths. Derive flake trails from velocity and exposure. Place passes in front of or behind objects.",
+      "detail": "分层布置飘雪，近处移动得更快。由局部速度和曝光时间绘制拖影，可以分别放在物体前后。",
+      "tags": "风 雪花 天气 粒子 暴雪 冬天 weather winter drift snow particles"
+    },
+    {
       "id": "fx.gather",
       "name": "Particle assembly",
       "zh": "粒子汇聚",

@@ -120,6 +120,103 @@
     return {angle,x:x+length*Math.cos(angle),y:y+length*Math.sin(angle)};
   });
 
+  // Read the current image once, before reflecting it. Work in whole backing rows
+  // to avoid hairline gaps between strips at a fractional proof scale.
+  const waters=new WeakMap();
+  register("fx.water",(s,o,p)=>{
+    const {line,x=0,w=s.w-x,depth=s.h-line,span=Math.min(line,depth),
+      amplitude=13,period=34,cycles=1,tint="#082956",opacity=.78}=o;
+    const c=s.c,m=c.getTransform();
+    if(![line,x,w,depth,span,amplitude,period,cycles,opacity].every(Number.isFinite) ||
+       Math.min(w,span,depth,period)<=0 || opacity<0 || opacity>1 || amplitude<0 ||
+       m.b || m.c || m.a<=0 || m.d<=0)
+      throw Error("Use positive dimensions and a horizontal waterline");
+    const left=Math.round(x*m.a+m.e),top=Math.round((line-span)*m.d+m.f);
+    const y=Math.round(line*m.d+m.f);
+    const width=Math.round((x+w)*m.a+m.e)-left;
+    const height=Math.round((line+depth)*m.d+m.f)-y;
+    if(left<0 || top<0 || left+width>s.canvas.width || y+height>s.canvas.height ||
+       width<1 || height<1 || y<=top)
+      throw Error("Keep the reflection and its source inside the current canvas");
+    let layer=waters.get(s);
+    if(!layer){
+      layer=buffer(s.canvas);
+      waters.set(s,layer);
+    }
+    // Stretch the mirror once. Pad departing rows with their own edge color.
+    layer.setTransform(1,0,0,-1,0,height);
+    layer.clearRect(0,0,width,height);
+    layer.drawImage(s.canvas,left,top,width,y-top,0,0,width,height);
+    c.resetTransform();
+    c.imageSmoothingEnabled=false;
+    c.fillStyle=tint;
+    c.fillRect(left,y,width,height);
+    c.globalAlpha*=opacity;
+    const phase=p*cycles*TAU;
+    let bands=0;
+    for(let j=0;j<height;){
+      const q=j/height;
+      const step=amplitude===0?height:Math.min(height-j,Math.max(1,Math.round((1+q*2.5)*m.d)));
+      // Short ripples on the far shore, longer swells near the camera.
+      const a=TAU*depth/period*Math.log1p(q*3)*.65;
+      const wind=Math.sin(a*1.17-phase)+.48*Math.cos(a*2.29+phase*1.6);
+      const ripple=.32*Math.sin(a*4.6-phase*2.3)+.2*Math.cos(a*8.72+phase);
+      const gain=amplitude*q**.78;
+      const dx=clamp(Math.round((wind+ripple)*gain*m.a),1-width,width-1);
+      const src=clamp(j+Math.round((.5*wind+1.3*ripple)*gain*m.d),0,height-step);
+      const n=width-Math.abs(dx);
+      layerRow(Math.max(-dx,0),n,Math.max(0,dx),n);
+      if(dx>0)layerRow(0,1,0,dx);
+      if(dx<0)layerRow(width-1,1,n,-dx);
+      function layerRow(start,sw,dest,dw){
+        c.drawImage(layer.canvas,start,src,sw,step,left+dest,y+j,dw,step);
+      }
+      j+=step;
+      bands++;
+    }
+    return {left,y,width,height,bands};
+  });
+
+  // Absolute positions and derivatives from a shared wind field. Near flakes
+  // move faster and expose longer tracks. Wrap outside the visible region.
+  register("fx.snow",(s,o,p)=>{
+    const {count=170,seed=8,wind=-112,fall=115,gust=38,radius=3,exposure=.52,
+      seconds=((o.frames??s.frames)-1)/s.fps,
+      color="#fff9e5",opacity=.83,x=0,y=0,w=s.w,h=s.h}=o;
+    if(!Number.isSafeInteger(count) || count<0 || count>12000 || !Number.isSafeInteger(seed) ||
+       ![wind,fall,gust,radius,seconds,exposure,opacity,x,y,w,h].every(Number.isFinite) ||
+       Math.min(radius,w,h)<=0 || Math.min(fall,seconds,exposure,opacity,gust)<0 ||
+       opacity>1 || exposure>2)
+      throw Error("Check snow dimensions, speed, seed, density and exposure");
+    const c=s.c,t=p*seconds,shutter=exposure/s.fps;
+    const pad=2*radius+shutter*(Math.abs(wind)+fall+gust*3);
+    const wrap=(a,b)=>a-b*Math.floor(a/b);
+    const alpha=c.globalAlpha*opacity;
+    c.beginPath();c.rect(x,y,w,h);c.clip();
+    c.lineCap="round";
+    const points=[];
+    for(let i=0;i<count;i++){
+      const z=.27+noise(i,seed+2)**2*1.24;
+      const a=noise(i,seed+3)*TAU+t*.97;
+      const b=noise(i,seed+4)*TAU+t*1.53;
+      const drift=wind*(.94+.12*noise(i,seed+5));
+      const vertical=fall*(.76+.48*noise(i,seed+6));
+      const sx=z*(drift*t+gust*(Math.sin(a)+.31*Math.cos(b)));
+      const sy=z*(vertical*t+gust*.15*Math.sin(b));
+      const px=x+wrap(noise(i,seed)*(w+pad*2)+sx,w+pad*2)-pad;
+      const py=y+wrap(noise(i,seed+1)*(h+pad*2)+sy,h+pad*2)-pad;
+      const vx=z*(drift+gust*(.97*Math.cos(a)-.31*1.53*Math.sin(b)));
+      const vy=z*(vertical+gust*.15*1.53*Math.cos(b));
+      const r=z*radius;
+      c.globalAlpha=alpha*(.56+.28*z)*(.84+.16*Math.cos(a+b));
+      if(shutter*Math.hypot(vx,vy)>.5)
+        s.line(px-vx*shutter/2,py-vy*shutter/2,px+vx*shutter/2,py+vy*shutter/2,color,2*r);
+      else s.circle(px,py,r,color);
+      points.push({x:px,y:py,vx,vy,r});
+    }
+    return points;
+  });
+
   // Project a seeded orbital spray onto a supplied set of landing points.
   // This is an analytic trajectory, so the same frame needs no prior simulation.
   register("fx.gather",(s,o,p)=>{

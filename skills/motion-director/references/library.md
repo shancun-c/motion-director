@@ -29,8 +29,21 @@ Search terms are combined. The [index](../assets/library/catalog.json) provides 
 | `chart` | Revealing recorded points, a baseline change, discrete units or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket` |
 | `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.gesture`, `ui.picker` |
 | `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
-| `fx` | Applying grain, casting light, gathering particles or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter` |
+| `fx` | Lighting a scene, moving particles, reflecting the sky or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter`, `fx.water`, `fx.snow` |
 | `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
+
+## Water and snow
+
+```js
+// Draw the sky and any object that should be reflected first.
+s.use("fx.snow",{wind:-78,fall:115,radius:1.6,seed:7,count:420});
+s.use("fx.water",{line:.61*s.h,span:.59*s.h,amplitude:15,period:43,cycles:2.4});
+s.use("fx.snow",{wind:-225,fall:270,radius:3.4,exposure:.45,seed:19,count:93});
+```
+
+- Put the waterline at `line`. Read `span` design units above it, mirror them into `depth` below and limit both to `x,w` if needed. Keep both areas in the same visible canvas. Translate or scale before drawing. Rotate the finished surface only afterwards. `amplitude:0,opacity:1` gives an undisturbed mirror. Tune `period` for the ripple spacing, `cycles` for its travel across the cue and `tint` for the water under it. No earlier frames are sampled. Returned bounds are in backing pixels. The design simulates waves with displaced scan lines. An actual oblique camera reflecting 3D geometry needs a scene renderer.
+- `wind` and `fall` are nominal design units per second. `gust` changes the sway, `exposure` is in frames. For an explicit `p`, set `seconds` to the desired travel duration. The same seed, field dimensions and clock preserve flakes across cuts. Use different seeds before and after a foreground object. Each returned point has a center, velocity and radius in design units. It can be outside the clip while wrapping.
+- 先画远雪与需要映入水面的对象，再画倒影、遮挡物和近雪。高倍推近时，把倒影烘进完整的离屏画面，再对整幅图运镜。检查水线、画幅边缘、倒序跳帧和低分辨率预览。纸纹最好最后单独印一遍。
 
 ## Touch gestures
 
