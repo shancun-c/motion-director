@@ -1,6 +1,6 @@
 # Motion Director · 更新记录
 
-[中文使用说明](README.md) · [English guide](README.en.md) · [验证与维护 · Verification](docs/verification.md)
+[中文使用说明](README.md) · [English guide](README.en.md) · [验证与维护 · Verification](docs/verification.md) · [实测记录 · Results](docs/validation.md)
 
 ## 0.2.0 · Unreleased / 开发中
 

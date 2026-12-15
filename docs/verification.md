@@ -1,6 +1,6 @@
 # 维护与验证 · Verification
 
-[中文入口](../README.md) · [English](../README.en.md) · [研发与制作记录](development.md) · [Changelog](../CHANGELOG.md)
+[中文入口](../README.md) · [English](../README.en.md) · [研发与制作记录](development.md) · [候选版实测 · Results](validation.md) · [Changelog](../CHANGELOG.md)
 
 先从仓库根目录执行命令。把输出放到新的 `work/` 或 `renders/` 子目录。所有素材和浏览器预览都可能包含私人信息或项目脚本，使用可信的本地文件。下面的步骤没有发布操作。
 
@@ -113,5 +113,13 @@ With a trusted, cleared [screening list](../skills/motion-director/references/li
 打包后可直接打开输出目录的 `index.html` 或 `index.en.html`。两页可以离线使用，附有安装说明、按包展开的文件数与摘要。两种语言共用同一份 `build.json`。没有指定放映清单时，页面只列 Skill 和源码。
 
 Open either index in the output folder to pick a ZIP. Keep the two HTML files next to `build.json`, `SHA256SUMS` and the archives. The pages use relative links and work without a server or JavaScript. The screening option appears only if a viewing ZIP was built.
+
+要实际验证下载，在可信打包目录生成后运行下方测试，使用新的目标目录。测试关闭网页脚本，切换语言、展开摘要并实际保存各包，最后对保存的文件逐个计算 SHA-256。为副本留足空间。
+
+Use a **new** destination for this browser test. It keeps the downloaded archives there so the result can be inspected. Only test your own output. The destination parent must already exist.
+
+```sh
+node tests/downloads.cjs "$TOOLS" work/distributions work/download-check
+```
 
 `build.json` records the source commit, byte sizes, member counts and archive hashes. Verify `SHA256SUMS` against a trusted copy. On macOS run `shasum -a 256 -c SHA256SUMS` inside the output directory. Rebuild from a reviewed commit and verify again after any changes. A digest can detect different bytes. It cannot establish authorship or permission.

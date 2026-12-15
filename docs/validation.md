@@ -1,0 +1,41 @@
+# 0.2.0 候选版实测 · Candidate results
+
+[中文首页](../README.md) · [English](../README.en.md) · [复现与测试 · How to verify](verification.md) · [制作日志 · Production notebook](development.md)
+
+2026-12-16 · 本轮在一台 Apple Silicon Mac 上完成。版本、依赖和测试命令见[验证说明](verification.md#requirements)。这里只汇总已测范围。每个项目的 `review.md` 另列画面问题和取舍。
+
+These are observations from one machine. The source archive contains the recipes and tests. Finished movies and review evidence live separately. Use the project-specific review logs to inspect the design decisions.
+
+## 交付内容 · What was tested
+
+| 对象 · Scope | 结果 · Evidence |
+| --- | --- |
+| 独立安装 · Clean setup | 在隔离的个人目录安装 Skill，以空 npm 缓存和带中文、空格的路径运行中英文快速开始。Two language runs produced four 120-frame MP4s and two verified handoffs. The first renderer setup needed internet access. |
+| 回归 · Regression | Skill 格式校验、带可选依赖的 240 项 Python 测试及依赖一致性检查通过。See the [test commands](verification.md#automated-tests) for the two dependency profiles. |
+| 旧习作 · Legacy study | 重新导出横竖版各 180 帧，复看各 27 张采样及声音。Both original six-second edits played through in Chrome. They are excluded from the new collection. |
+| 放映 · Collection | 9 个工程和 2 个习作共 16 份导出，另有 6 组横竖片头。28 MP4s at 30 fps, 9,798 frames, 326.6 seconds, 25 soundtracks. The two green sculpture studies and the motion trace are silent by design. |
+| 组件 · Library | 33 个动效、6 个视觉方向、20 种合成音色。The gallery exercised 180 scene configurations, 17,640 draws and 720 pixel comparisons after seeking. |
+| 预览 · Studio | 25 份预览分别检查 6 次定位和 2 次播到结尾。The preview tree matched all 2,317 corresponding archive entries, including title previews. The three native sculpture exports have no web renderer. |
+| 审片 · Review | 每镜首、中、末及中间采样，另看难点附近的连续帧。Full-frame RGB hashes matched the source frame for each of the 1,593 review PNGs. Editorial approval remains open. |
+
+## 重建证据 · Reproduction
+
+- **Studio**　从独立安装的工具重做 25 份导出，逐一核对工程、预览、成片和报告。四秒《折返》初版采用较早的画布设置。现版连续两次导出一致，120 帧的风标位置及尺寸与旧版相同。All 25 delivered Studio movies matched their rebuilds byte for byte. [The motion study](../skills/motion-director/references/study.md#rebuild-one-visible-span) reused 26 keys from Solar Loom frames 240–359. All 120 centres were found. Mean and peak errors were 0.259 and 0.779 pixels on a 384 × 216 grid. This measures the projected path only.
+- **三维 · Space**　[日织](../examples/sculpture/README.md)采用 Metal，每像素 128 次采样。两版[青籽](../skills/motion-director/references/space.md#render-a-four-second-study)用 CPU，每像素 32 次。重建的三份文件与早期封装仅有码率字段差异。The 840 decoded frames, audio samples and presentation times matched. All 840 video and 939 audio packets also matched by timestamp, duration, size and content hash. Remuxing with stream copy reproduced the three delivery files exactly on this machine.
+- **图表 · Charts**　[涨跌之间](../examples/basis/review.md)逐版核对 615 帧中的方格数，停稳时依次为 100、80、96、80、100。[青屿潮高](../examples/plotter/review.md)直接使用随附的教学 CSV，缺测段提笔。Both CSV exports matched the examples, including the gap in the line. Five different one-frame defects were located in each control copy. These are deliberately simulated data.
+- **文字 · Text**　七组测试缺陷覆盖 88 帧，全阅读窗检查均检出。稀疏抽查漏过了一处单帧遮挡。Four frame notes on a damaged copy survived download, reimport and comparison against 20 aligned picture pairs. The [stroke test](../skills/motion-director/references/visibility.md) needs source information. It can miss changes outside the sampled strokes or reading windows.
+
+## 保留的审片提示 · Four flags to inspect
+
+帧号从 0 开始，表中列到最后一帧。Frame numbers are zero-based and inclusive.
+
+| 版本 · Edit | 帧 · Frames | 复看后的判断 · Editorial observation |
+| --- | --- | --- |
+| [TIMBRE 01 竖版](../examples/timbre/review.md) | 393–416 | 让观众读完裁切后的 3.33 秒。The trim length remains readable before the next touch. |
+| [夜邮](../examples/night-post/review.md) | 673–709 | 片名停留，邮票里的鸟仍在动。The title holds while a small flock continues moving. |
+| [把远方带回来 横版](../examples/souvenir/review.md) | 51–53 | 邮戳抬起，纸面印迹保留。The stamp lifts rapidly and the impression remains. |
+| [把远方带回来 竖版](../examples/souvenir/review.md) | 50–57 | 更窄的取景放大了同一动作。The tighter framing makes the lift more prominent. |
+
+审片报告保留这些提示。截帧、正常速度的静音播放、分段听审和程序测量分别记录。未完成其他操作系统、实体手机、监听音箱、发布平台转码与外部观众验收。自动检查无法代替对叙事、品牌、可读性和权利的判断。
+
+Playback counters describe the browser on this Mac. Audio was reviewed separately in segments. A real-time human viewing with sound, other devices, platform transcodes and independent audience review remain open. Check licenses and the actual delivery cut before publishing.

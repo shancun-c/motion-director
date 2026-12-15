@@ -105,6 +105,6 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 
 ## 开发与许可
 
-阅读[维护与验证说明](docs/verification.md)了解依赖、常见问题、测试与打包。[研发记录](docs/development.md)保留了失败样本、修正和测量限制。问题报告请提供最小复现、环境和时间码，移除客户素材与个人信息。
+阅读[维护与验证说明](docs/verification.md)了解依赖、常见问题、测试与打包。[候选版实测](docs/validation.md)列出可复现的结果和四处保留的审片提示。[研发记录](docs/development.md)保留了失败样本、修正和测量限制。问题报告请提供最小复现、环境和时间码，移除客户素材与个人信息。
 
 原创代码和示例采用 [MIT](LICENSE)。外部工具、字体与素材各自适用原许可。渲染依赖在项目内安装。公开前检查原文件、字体嵌入、客户文案、画面和声音的授权。只运行可信工程的脚本。

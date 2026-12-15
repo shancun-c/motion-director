@@ -105,6 +105,6 @@ Each example contains an edit plan, editable picture and sound design, rebuild i
 
 ## Development and licensing
 
-See [verification and maintenance](docs/verification.md) for dependencies, troubleshooting, tests and packaging. The [production notebook](docs/development.md) records failures, fixes and measurement limits in Chinese. Remove client material and personal information from issue reports. Include a small reproducer, environment and timecodes.
+See [verification and maintenance](docs/verification.md) for dependencies, troubleshooting, tests and packaging. The [candidate results](docs/validation.md) cover reproduction and the four review flags kept for inspection. The [production notebook](docs/development.md) records failures, fixes and measurement limits in Chinese. Remove client material and personal information from issue reports. Include a small reproducer, environment and timecodes.
 
 [MIT](LICENSE) covers the original code and examples. External tools, fonts and media keep their own terms. Install renderer dependencies in the workspace. Confirm rights to distribute original files, embedded fonts, client copy, images and sound before sharing. Only execute trusted projects.
