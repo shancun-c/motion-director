@@ -242,3 +242,23 @@ Open `index.html` offline. Append `#frame=421` to jump to a sampled A frame. The
 - `--align A_FRAME B_FRAME` maps by elapsed time at the two exact rates. Ties choose the later frame. If B runs slower, successive A frames may share a B image. The tool refuses to extend a short B by holding its last frame. Check `pairs.json` for anchors, timestamps, time bases, sources and SHA-256 values. A manual anchor is an editorial choice.
 - `--difference` uses equal native dimensions and frame rates. The difference PNG shows four times the absolute per-channel change between exported 8-bit RGB images, clipped to 255. Resizing and codec noise both affect it. Neither visual differences nor the 5% guide prove a defect. Check critical details at native size. PNG sequences can be large.
 - Notes remain in the open tab. Export JSON to retain them. Import checks both source hashes, anchors and all sampled frame numbers. Conflicts leave the current page intact. Keep review notes and stills local unless cleared for sharing. No export changes editorial status automatically.
+
+## Recheck a revision
+
+锁定时间轴后的修订可在相同条件下检查两次。指定统一的目标分镜和参考布局。只改声音时锁定画面。只补画面时可锁定声音，必要时限制允许修改的帧。若已重新剪辑或更换画幅，请分别审片，再按[对照工具](#compare-two-cuts)的时间原点配对。
+
+```sh
+python3 "$SKILL/scripts/recheck.py" release/composition/plan.json old.mp4 release/master.mp4 \
+  --layout release/layout.json --keep-picture --out audio-revision
+python3 "$SKILL/scripts/recheck.py" plan.json faulty.mp4 corrected.mp4 \
+  --layout layout.json --keep-audio --edge 0 --labels "Test" "Final" --out repair
+```
+
+Open `index.html`. Both reports are new `--evidence` runs. Each side gets the same shot clock, warning thresholds, intended holds, copy and optional source guides. This is useful when a masking error, missing frame or changed mix is suspected. Check a fresh version of the **intended** reference first. Supplying one source layout means source boxes, words and guides are shared. The scan cannot recover either export's actual source layout from the movie. Keep each original review as well.
+
+- **Every picture** gets a SHA-256 of the decoded 8-bit RGB samples at native size. One changed pixel counts. Lossy recompression can affect the entire movie. Different high-bit-depth values, metadata or underlying encodings can also produce the same RGB24. Do not use this as an HDR or color-management test.
+- **`--keep-picture`** requires zero changed RGB24 frames. Instead, pass `--allow 9 10 --allow 13 20` to permit changes only in those half-open ranges. Omit both options to count all changes without enforcing a picture lock. Neither option requires that an intended fix actually happened.
+- **`--keep-audio`** requires exactly one audio stream in each movie, equal native sample rate and channel format, equal decoded float PCM, and equal sample timing relative to the first picture. Coarse time bases and re-encoding can affect the result. With no audio lock the first stream is still compared if present. Check other tracks separately.
+- Warning ranges are grouped by code, severity, starting shot and subjects, then split by coverage on the two clocks. A-only means no matching flag on B in that interval. A warning moving to another range can appear as two entries. No absence of warnings proves a repair. Read the original messages, inspect the highlighted crop and surrounding frames, and play through with sound.
+- The picture picker includes at most 96 pairs, prioritizing new and persistent signals, then earlier signals, changed intervals, cues and shot boundaries. `changes.json` keeps the machine ranges and the count of omitted picks. Use `--edge 0` for native comparison pictures. The original sample PNGs in each review stay full size. Wipe views, the amplified difference and notes open at the selected frame.
+- Exit 0 means the technical requirements and any requested locks were met. Exit 1 means a technical failure or a broken lock, with the two reports retained. A technical failure skips the comparison. Exit 2 means an input or tool error. Always use a new directory. As with the pairing tool, use short square-pixel, native orientation CFR MOV, MP4, M4V, MKV or WebM sources. Two full scans and native PNGs can require substantial time and disk space.

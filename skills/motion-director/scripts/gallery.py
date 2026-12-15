@@ -103,7 +103,7 @@ def prepare_media(path, dest):
                     raise ValueError(f"Invalid film {field}")
             if "zh" in view or "name" in view:
                 bilingual(view)
-            for field in ("movie","poster","review","sheet","source","log","preview","compare"):
+            for field in ("movie","poster","review","sheet","source","log","preview","compare","recheck","audition"):
                 if field in view or field in ("movie","poster"):
                     view[field] = local(view.get(field))
             sequence(view, "chapters")

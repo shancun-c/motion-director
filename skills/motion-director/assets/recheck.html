@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Motion Director · Recheck</title>
+<style>
+:root{--paper:#f5f4ef;--ink:#191b18;--muted:#61645e;--line:#d1d2cb;--cue:#ba330c;--mono:"SFMono-Regular",Consolas,monospace;
+  font:15px/1.5 "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+body{max-width:1230px;padding:0 clamp(16px,4.6vw,62px) 55px;margin:auto}
+*{box-sizing:border-box}
+a,button,select{color:inherit;cursor:pointer;font:inherit}
+a{text-decoration-thickness:1px;text-underline-offset:4px}
+button,select{background:transparent;min-height:37px;padding:5px 11px;border:1px solid var(--line);border-radius:2px}
+a:hover,button:hover,summary:hover{color:var(--cue)}
+:focus-visible{outline:2px solid var(--cue);outline-offset:3px}
+header,nav,.heading,.steps,.range,.tabs{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;min-height:65px;border-bottom:1px solid var(--line)}
+header strong{font-size:19px;letter-spacing:-.045em}
+header strong::before{content:"///";color:var(--cue);font:bold italic 19px var(--mono);letter-spacing:-.18em;margin-right:14px}
+nav{font-size:14px;gap:19px}
+h1{font-size:clamp(28px,3.2vw,46px);line-height:1.18;letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
+h2{margin:26px 0 12px;font-size:21px;letter-spacing:-.025em}
+.heading{justify-content:space-between;margin:26px 0}
+.mark,code,time,.steps output{font:13px/1.55 var(--mono);font-variant-numeric:tabular-nums}
+.mark{color:var(--muted)}
+.bad,#error{color:var(--cue)}
+#stats,.proof,.sound{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#stats>div{border-top:1px solid var(--ink);padding-top:11px;overflow-wrap:anywhere}
+#stats strong{display:block;font-size:clamp(22px,2vw,31px);letter-spacing:-.035em;font-weight:550;margin-top:3px}
+.proof,.sound,.insets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.insets{display:grid;gap:16px;margin-top:12px}
+.cut{margin:auto;position:relative;overflow:hidden;width:100%;max-width:430px}
+.cut img{max-height:none;object-fit:fill;position:absolute}
+#details p{margin:10px 0 3px;text-align:center}
+.aim{position:absolute;pointer-events:none;border:1px solid #ec4825;outline:1px solid #fff9}
+#error:not(:empty){margin:0 0 18px;border-left:3px solid var(--cue);padding:5px 12px;background:#fae7dc}
+#error p{margin:0}
+figure{margin:0;min-width:0}
+img{display:block;width:100%;object-fit:contain;max-height:42vh;background:#171712}
+figcaption{overflow-wrap:anywhere;font-size:13px;font-weight:550;margin-bottom:7px}
+.steps{padding:10px 0;gap:7px}
+.steps a{margin-left:auto;font-size:14px}
+.steps select{max-width:42vw;font:13px var(--mono)}
+.steps output{margin:0 8px}
+.steps button:disabled{opacity:.35;cursor:default}
+.rail{background:#dedfd8;height:9px;position:relative;overflow:hidden;margin-bottom:9px}
+.rail span{position:absolute;top:0;bottom:0;min-width:2px;background:var(--cue)}
+.rail em{position:absolute;top:0;bottom:0;width:3px;background:#141512}
+#rows,.sound,.tabs{margin-top:15px}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:3px 27px}
+button.issue{display:grid;grid-template-columns:1fr auto;gap:4px 11px;text-align:left;align-items:center;padding:14px 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow-wrap:anywhere}
+button.issue strong{font-weight:550}
+button.issue:hover,button.issue[aria-current=true]{border-top-color:var(--cue);color:var(--cue)}
+button.issue[aria-current=true] strong::before{content:"● ";font-size:12px}
+button.issue code{text-align:right}
+button.issue .mark{font-size:12px;grid-column:1/-1}
+.tabs{gap:5px}
+.tabs button{font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+p,details{font-size:14px;color:var(--muted);line-height:1.65}
+details{border-top:1px solid var(--line);margin-top:18px;padding:12px 0 0}
+details code{display:block;overflow-wrap:anywhere}
+summary{color:var(--ink);cursor:pointer}
+.sound{border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.sound>div>strong{display:block;margin-bottom:5px}
+.sound .mark{display:block}
+[hidden]{display:none!important}
+@media(max-width:680px){
+  header{padding:11px 0;gap:7px}header nav{width:100%;justify-content:space-between;font-size:13px;gap:6px}
+  .heading{margin:20px 0;gap:9px}
+  #stats,.proof,.sound,.insets{gap:9px}
+  #stats .mark{font-size:11px}
+  #stats strong{font-size:18px}
+  .steps a{width:100%;font-size:13px}
+  .steps output{font-size:12px;margin-left:auto}
+  .steps select{max-width:35vw}
+  .tabs button{font-size:13px;padding-inline:7px}
+  #rows{gap:0}
+}
+</style>
+</head>
+<body>
+<header><strong>Motion Director</strong><nav>
+<a id="a" href="a/index.html"></a><a id="b" href="b/index.html"></a>
+<a href="changes.json">JSON</a><button id="lang">EN</button>
+</nav></header>
+<div class="heading"><h1></h1><span id="format" class="mark"></span></div>
+<div id="error" role="status"></div>
+<main>
+<section id="stats"></section>
+<p id="scope"></p>
+<div class="proof">
+<figure><figcaption></figcaption><img alt="A"></figure>
+<figure><figcaption></figcaption><img alt="B"></figure>
+</div>
+<div id="details"></div>
+<div class="steps">
+<button id="previous">←</button><select id="frames" aria-label="Frame"></select><button id="next">→</button>
+<output id="time"></output><a id="open" href="pictures/index.html"></a>
+</div>
+<div class="rail"></div>
+<p id="explain"></p>
+<h2 id="alerts"></h2>
+<div class="tabs"></div><div id="rows"></div>
+<p id="caution"></p>
+<h2 id="levels"></h2>
+<div class="sound"></div>
+<details><summary id="summary"></summary><div id="facts"></div></details>
+</main>
+<script type="application/json" id="data">CHANGES_JSON</script>
+<script>
+"use strict";
+const d=JSON.parse(document.querySelector("#data").textContent);
+const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
+const [topRate,bottomRate=1]=d.fps.split("/").map(Number);
+const fps=topRate/bottomRate;
+let en=false,view="all";
+let pos=d.pairs?.indexOf(d.alerts?.[0]?.start)??0;
+if(pos<0)pos=0;
+function txt(a,b){return en?b:a;}
+function label(q,v){$(q).textContent=v;}
+function add(parent,tag,value,style){
+  const n=document.createElement(tag);
+  if(style)n.className=style;
+  if(value!=null)n.textContent=value;
+  parent.append(n);return n;
+}
+function state(k){
+  return {all:txt("全部","All"),before_only:txt("仅 A","A only"),both:txt("两版都有","Both"),
+          after_only:txt("仅 B","B only")}[k];
+}
+function list(){
+  const root=$("#rows");root.replaceChildren();
+  const filtered=d.alerts.filter(w=>view==="all"||w.state===view);
+  if(!filtered.length)add(root,"p",txt("该组没有提示。","No alerts in this group."));
+  for(const w of filtered){
+    const btn=add(root,"button",null,"issue");
+    const p=d.pairs.indexOf(w.start);
+    btn.setAttribute("aria-current",String(p===pos));btn.dataset.point=p;
+    const title=state(w.state)+" · "+w.code;
+    add(btn,"strong",title,w.state==="after_only"?"bad":"");
+    add(btn,"code",w.start+1===w.end?"F"+w.start:"F"+w.start+"–"+(w.end-1));
+    add(btn,"span",[w.severity,w.shot,...w.subjects].join("  /  ")+(p<0?" · JSON":""),"mark");
+    if(p<0)btn.disabled=true;
+    else btn.onclick=()=>{show(p);$(".proof").scrollIntoView({block:"nearest"});};
+  }
+  for(const button of all(".tabs button"))button.setAttribute("aria-pressed",String(button.dataset.group===view));
+}
+function show(i){
+  pos=Math.max(0,Math.min(d.pairs.length-1,i));
+  const frame=d.pairs[pos];
+  $("#frames").selectedIndex=pos;
+  $("#previous").disabled=pos===0;
+  $("#next").disabled=pos===d.pairs.length-1;
+  label("#time",(frame/fps).toFixed(3)+" s");
+  $("#open").href="pictures/index.html#frame="+frame;
+  for(const [i,img] of Array.from(all(".proof img")).entries())img.src="pictures/"+d.images[pos][i];
+  $(".rail em").style.left="min(calc(100% - 3px),"+100*frame/d.frames+"%)";
+  const region=$("#details");region.replaceChildren();
+  for(const item of d.details[frame]||[]){
+    const [width,height]=d.native,[x,y,w,h]=item.rect;
+    const cw=Math.min(width,Math.max(196,w+90));
+    const ch=Math.min(height,Math.max(75,h+46));
+    const left=Math.max(0,Math.min(width-cw,x+w/2-cw/2));
+    const top=Math.max(0,Math.min(height-ch,y+h/2-ch/2));
+    const section=add(region,"div",null,"insets");
+    for(const [i,name] of d.images[pos].entries()){
+      const window=add(section,"div",null,"cut");
+      window.style.aspectRatio=cw+"/"+ch;
+      const img=add(window,"img");
+      img.src="pictures/"+name;
+      img.alt="AB"[i]+" · "+item.id+" · F"+frame;
+      Object.assign(img.style,{width:100*width/cw+"%",height:100*height/ch+"%",
+        left:-100*left/cw+"%",top:-100*top/ch+"%"});
+      const mark=add(window,"div",null,"aim");
+      Object.assign(mark.style,{left:100*(x-left-3)/cw+"%",top:100*(y-top-3)/ch+"%",
+        width:100*(w+6)/cw+"%",height:100*(h+6)/ch+"%"});
+    }
+    add(region,"p",item.id+" · F"+frame+" · "+(d.native[0]===d.preview[0]&&d.native[1]===d.preview[1]?
+      txt("原始分辨率局部","Native frame detail"):txt("预览放大，原图见审片页","Enlarged preview. See review pages for native frames.")));
+  }
+  for(const button of all(".issue"))button.setAttribute("aria-current",String(Number(button.dataset.point)===pos));
+}
+function draw(){
+  document.documentElement.lang=txt("zh-Hans","en");
+  label("#lang",txt("EN","中文"));label("#a",txt("A 版审片","Review A"));label("#b",txt("B 版审片","Review B"));
+  document.title=txt("修订复查","Revision check");
+  label("h1",d.title||document.title);
+  label("#format",document.title+"　/　"+d.frames+" "+txt("帧","frames")+"　/　"+d.fps+" fps");
+  const names={technical:txt("规格不符，未进行差异判断","Technical mismatch. No change assessment."),
+    picture:txt("指定区间外的画面发生变化","Picture changed outside the allowed ranges."),
+    audio:txt("未保留所要求的单条原音轨","Single audio track requirement failed.")};
+  label("#error",d.violations.map(k=>names[k]).join("　"));
+  if(!d.pairs){
+    $("main").hidden=true;
+    d.sources.forEach((s,i)=>s.errors.forEach(e=>add($("#error"),"p","AB"[i]+" · "+e)));
+    return;
+  }
+  const stats=$("#stats");stats.replaceChildren();
+  const audio=d.sources.every(x=>x.audio_tracks===0)?txt("无声","Silent"):
+    d.audio_equal?txt("相同","Same"):txt("不同","Different");
+  for(const [title,value] of [
+    [txt("画面变化","RGB changes"),d.changed_frames+" / "+d.frames],
+    [txt("超出允许范围","Outside scope"),d.allowed_picture_edits===null?txt("未限定","Open"):d.outside_frames],
+    [txt("第一音轨","First track"),audio]]){
+    const group=add(stats,"div");
+    add(group,"span",title,"mark");add(group,"strong",value);
+  }
+  const spans=d.allowed_picture_edits;
+  label("#scope",(spans===null?txt("允许调整整片画面","Picture edits unrestricted"):
+    spans.length?txt("允许变动的画面","Allowed picture edits")+" "+spans.map(([a,b])=>"["+a+", "+b+")").join(" "):
+    txt("锁定全片画面","All pictures locked"))+" · "+
+    (d.keep_audio?txt("锁定单条音轨","Audio locked"):txt("允许调整声音","Audio edits allowed")));
+  all("figcaption")[0].textContent="A　"+(d.labels?.[0]||txt("修订前","Before"));
+  all("figcaption")[1].textContent="B　"+(d.labels?.[1]||txt("修订后","After"));
+  label("#open",txt("划像、差异图与批注 ↗","Wipe, difference and notes ↗"));
+  label("#explain",txt("橙色表示解码为 RGB24 后有像素变化。重新压缩也可能影响整段画面。上方可查看 ",
+    "Orange marks any change in decoded RGB24. Recompression can affect an entire shot. Showing ")+
+    d.pairs.length+txt(" 对画面。"," picture pairs.")+(d.omitted_pairs?"　"+d.omitted_pairs+txt(" 个候选点未抽图。"," additional picks omitted."):""));
+  label("#alerts",txt("审片提示的变化","Review alerts"));
+  const tabs=$(".tabs");tabs.replaceChildren();
+  for(const group of ["all","before_only","both","after_only"]){
+    const count=d.alerts.filter(x=>group==="all"||x.state===group).length;
+    const button=add(tabs,"button",state(group)+"　"+count);
+    button.dataset.group=group;button.onclick=()=>{view=group;list();};
+  }
+  label("#caution",txt("两版使用同一份分镜和检查条件。提示按类型、等级、镜头和对象逐段对照。仅 A 表示 B 版该时段没有同类提示，仍须查看原图、连续播放和听审。",
+    "One plan and set of rules for both edits. Compare by code, severity, shot and subject. An A-only alert still needs inspection. Check the original frames, play through and listen."));
+  label("#levels",txt("声音读数","Audio readings"));
+  const mixer=$(".sound");mixer.replaceChildren();
+  for(const [i,s] of d.sources.entries()){
+    const col=add(mixer,"div"),a=s.audio_analysis;
+    add(col,"strong","AB"[i]+"　"+(a?(a.integrated_lufs??"—")+" LUFS　"+(a.true_peak_dbtp??"—")+" dBTP":txt("无声","Silent")));
+    for(const cue of a?.cues||[])add(col,"span",cue.id+" · F"+cue.frame+" · Δ "+(cue.delta_frames??"—"),"mark");
+  }
+  label("#summary",txt("成片与检查条件指纹","Master and check fingerprints"));
+  const facts=$("#facts");facts.replaceChildren();
+  for(const [i,s] of d.sources.entries())add(facts,"code","AB"[i]+" · "+s.file+" · "+s.sha256);
+  add(facts,"code","Plan · "+d.plan_sha256);
+  if(d.layout_sha256)add(facts,"code","Layout · "+d.layout_sha256);
+  show(pos);list();
+}
+if(d.pairs){
+  for(const f of d.pairs)$("#frames").add(new Option("F"+f));
+  $("#previous").onclick=()=>show(pos-1);
+  $("#next").onclick=()=>show(pos+1);
+  $("#frames").onchange=e=>show(e.target.selectedIndex);
+  document.addEventListener("keydown",e=>{
+    if(e.target.matches("select,input")||e.metaKey||e.altKey||e.ctrlKey)return;
+    if(e.key==="ArrowRight"||e.key==="ArrowLeft"){show(pos+(e.key==="ArrowRight"?1:-1));e.preventDefault();}
+  });
+  for(const [start,end] of d.changed){
+    const n=add($(".rail"),"span");n.style.left=100*start/d.frames+"%";n.style.width=100*(end-start)/d.frames+"%";
+  }
+  add($(".rail"),"em");
+}
+$("#lang").onclick=()=>{en=!en;draw();};
+draw();
+</script>
+</body>
+</html>

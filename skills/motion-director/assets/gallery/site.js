@@ -357,6 +357,7 @@
       '<div class="switch" role="group" aria-label="'+text("版本","Version")+'">'+film.versions.map((v,i)=>
         '<button data-version="'+i+'" aria-pressed="'+(i===version)+'">'+h(ratio(v))+'</button>').join("")+'</div>';
     const titles={review:text("审片台","Review"),sheet:text("关键帧","Stills"),compare:text("对照","Compare"),
+      recheck:text("复查","Recheck"),audition:text("分轨试听","Audio desk"),
       preview:text("预览工程","Preview"),source:text("源码包","Source ZIP"),log:text("修正记录","Log")};
     const nav='<div class="film-switches">'+button("earlier",text("上一部","Previous film"),"left")+
       button("later",text("下一部","Next film"),"right")+'</div>';

@@ -300,7 +300,7 @@ def cue_matches(audit, windows):
             status = "nearby" if abs(delta) <= tolerance else "outside"
         if status != "nearby":
             reason = "no clear attack" if delta is None else f"nearest attack {delta:+d} frames away"
-            audit.add("cue_" + status, frame, frame + 1, f"{cue['id']} has {reason}", "minor")
+            audit.add("cue_" + status, frame, frame + 1, f"{cue['id']} has {reason}", "minor", (cue["id"],))
         matches.append(dict(id=cue["id"], frame=frame, tolerance=tolerance, status=status,
                             detected_seconds=None if delta is None else round(near, 6),
                             delta_frames=delta, features=[] if delta is None else attacks[near]))

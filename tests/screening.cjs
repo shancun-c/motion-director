@@ -140,7 +140,7 @@ async function transport(page,films){
     const media=await page.evaluate(()=>MD_LIBRARY.media);
     assert.ok(media.films.length);
     for(const film of media.films)for(const v of film.versions){
-      for(const key of ["movie","poster","sheet","source","review","log","preview","compare"])if(v[key])verify(v[key]);
+      for(const key of ["movie","poster","sheet","source","review","log","preview","compare","recheck","audition"])if(v[key])verify(v[key]);
       for(const note of v.notes||[])verify(note.image);
     }
     for(const pair of Object.values(media.looks))for(const variant of Object.values(pair)){

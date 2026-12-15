@@ -232,13 +232,15 @@ class LibraryTests(unittest.TestCase):
             two = dict(**title,frame=20)
             note = dict(**line,image="a #.jpg",frame=30)
             view = dict(movie="片段.mp4",poster="a #.jpg",width=400,height=400,frames=60,
-                        fps=30,chapters=[one,two],notes=[note])
+                        fps=30,chapters=[one,two],notes=[note],audition="reader.html",recheck="reader.html")
             film = dict(**line,id="anchor",genre="Essay",category="随笔",
                         components=["shape.pen"],versions=[view])
             resource = dict(**line,file="reader.html")
             result = prepare(resources=[resource])
             self.assertEqual(result["films"][0]["versions"][0]["notes"][0]["image"],"../a%20%23.jpg")
             self.assertEqual(result["resources"][0]["file"],"../reader.html")
+            for key in ("recheck","audition"):
+                self.assertEqual(result["films"][0]["versions"][0][key],"../reader.html")
             look = prepare(looks={"press":{"wide":{"movie":"片段.mp4","review":"reader.html"}}})
             self.assertEqual(look["looks"]["press"]["wide"]["review"],"../reader.html")
             for bad in [dict(films=[film,film]),dict(films=[None]),dict(films=[{**film,"id":None}]),
@@ -251,7 +253,8 @@ class LibraryTests(unittest.TestCase):
                         dict(chapters=[{**one,"frame":True}]),dict(notes=[{**note,"frame":60}]),
                         dict(notes=[{**note,"image":"missing.jpg"}]),dict(notes=[one]),
                         dict(notes=[{**note,"zh":""}]),dict(notes=None),dict(name="custom"),
-                        dict(movie=None),dict(poster="https://example.org/film.jpg")]:
+                        dict(movie=None),dict(recheck="missing"),dict(audition=None),
+                        dict(poster="https://example.org/film.jpg")]:
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     prepare(films=[{**film,"versions":[{**view,**bad}]}])
 

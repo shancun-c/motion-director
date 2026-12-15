@@ -134,7 +134,7 @@ Use a collection to show finished films next to the working library. Run `python
 }
 ```
 
-- Only `movie`, `poster` and four positive integer media fields are required in each version. Use the actual MP4 dimensions, constant frame rate and decoded frame count. Supply `name` and `zh` on versions to override the computed aspect label. Keep labels short. Optional local files include `review`, `sheet`, `compare`, `preview`, `source` (ZIP) and `log`.
+- Only `movie`, `poster` and four positive integer media fields are required in each version. Use the actual MP4 dimensions, constant frame rate and decoded frame count. Supply `name` and `zh` on versions to override the computed aspect label. Keep labels short. Optional local files include `review`, `sheet`, `compare`, [`recheck`](review.md#recheck-a-revision), [`audition`](sound.md), `preview`, `source` (ZIP) and `log`.
 - Add portrait or alternative edits to the same `versions` list. Switching preserves the current time in seconds when possible. Use matching edit clocks for A/B viewing. `#films/signal/2` opens the second cut. Chapter buttons play from a cue. Notes seek and pause near an instant. Use the original PNGs in the review for exact frames.
 - Give each optional chapter or note a unique increasing frame within its own list. Use component IDs that actually appear in the shot. The page links those IDs back to working examples.
 - Optional top-level `looks` can link existing title movies, e.g. `{"press":{"wide":"titles/press.mp4","tall":{"movie":"titles/tall.mp4","source":"titles/source.zip"}}}`. Include `review` alongside `movie` for a separate review page. Those links disappear while trying custom copy.
