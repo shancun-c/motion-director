@@ -12,6 +12,7 @@ from urllib.parse import quote
 import wave
 
 import library
+import screening
 import sound
 import studio
 
@@ -166,14 +167,20 @@ def write_site(root, media):
     shutil.copyfile(studio.HERE.parent/"LICENSE",root/"LICENSE.txt")
 
 
-def build(dest, collection=None):
+def build(dest, collection=None, *, portable=False, with_notes=False):
     if dest.exists() or dest.is_symlink():
         raise ValueError("Use a new output directory")
-    media = prepare_media(collection, dest)
+    if portable and collection is None:
+        raise ValueError("Use --collection with --portable")
+    if with_notes and not portable:
+        raise ValueError("Use --with-notes only with --portable")
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".motion-gallery-", dir=dest.parent) as temp:
         root = Path(temp)/"gallery"
         root.mkdir()
+        if portable:
+            collection = screening.collect(collection, root, with_notes)
+        media = prepare_media(collection, root if portable else dest)
         write_site(root, media)
         if dest.exists() or dest.is_symlink():
             raise ValueError("The output path is in use")
@@ -185,9 +192,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="New folder for HTML, scripts and audio")
     parser.add_argument("--collection", type=Path, help="Optional local screening-list JSON")
+    parser.add_argument("--portable", action="store_true",
+                        help="Copy full MP4s and posters, omitting linked projects and review materials")
+    parser.add_argument("--with-notes", action="store_true",
+                        help="Also include director's notes and their images in a portable gallery")
     args = parser.parse_args()
     try:
-        print(build(args.out, args.collection))
+        print(build(args.out, args.collection, portable=args.portable, with_notes=args.with_notes))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, wave.Error) as exc:
         print(f"Gallery failed: {exc}", file=sys.stderr)
         return 2

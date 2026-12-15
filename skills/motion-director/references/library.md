@@ -145,3 +145,16 @@ Use a collection to show finished films next to the working library. Run `python
 - Optional top-level `resources` is an array of objects with `name`, `zh`, `description`, `detail` and `file`. Use it for local direction boards, action studies or other supporting pages. It appears below the director's notes in the film section.
 
 中文使用方式。准备影片清单和片头图，按上例把影片、审片页和可选的关键帧路径写在同一份 JSON 中。画幅切换会尽量保留同一播放秒数，点章节播放，点手记暂停。浏览器跳转只用于快速定位，逐帧确认请看原始抽帧。生成后若要移动站点，连同清单链接的文件一起移动并保持相对路径。
+
+## Portable screening
+
+制作可整体复制的离线放映目录。默认只带成片、风格片头、封面、公开简介、章节和片中动效的链接，以及 Skill 自带的互动组件、风格和合成声音。需要公开导演手记时才加 `--with-notes`。整个目录可压缩或拷贝，接收方解压后打开 `index.html`。先看新生成的 `collection.json`，复核所有文案和素材的授权范围。
+
+```sh
+python3 "$SKILL/scripts/gallery.py" --collection films.json --portable --out viewing
+python3 "$SKILL/scripts/gallery.py" --collection films.json --portable --with-notes --out annotated
+```
+
+Keep the selected MP4s and JPEG, PNG or WebP images under the folder containing the input JSON. Use relative paths without symlinks or parent traversal. The portable build copies whole files under neutral names. It checks file signatures and retains existing bytes, including embedded metadata, sound, captions and credits. Check the content, permissions and metadata yourself before sharing. Curate the input list first. Every listed version and style movie goes in.
+
+Source packages, review pages, extra resource links, previews, score stems, logs, contact sheets and unknown fields are omitted. Director's note text and images are included only with `--with-notes`. Inspect the result by opening the new `index.html` from a different directory and trying every version. For an editable project use [handoff](handoff.md).
