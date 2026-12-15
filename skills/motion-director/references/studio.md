@@ -63,6 +63,18 @@ The CLI assembles a local composition, runs HyperFrames lint, probes registered 
 
 Use `build` instead of `render` to obtain a HyperFrames composition without exporting a movie. It also includes `preview.html`. `--short-side N` uses a positive even pixel count. It scales the QC text minimum and region edges. `--silent` drops audio and its cue tests. The envelope is then absent, so audio-reactive graphics can change. `render --workers 1` lowers parallel load.
 
+## Playback
+
+For a real-time playback check, set `HYPERFRAMES_BROWSER_PATH` and run the following from the film workspace. This uses a fresh headless Chrome profile, a local video element and the tools installed above. No media is uploaded. It runs at 1×, muted, with one file at a time. Use short local MP4, M4V or WebM files supported by your browser.
+
+```sh
+node "$SKILL/scripts/playback.cjs" --tools "$TOOLS" --out observed.json work/wide/master.mp4
+```
+
+The JSON pairs each basename with a SHA-256, viewport, elapsed time, end state, frame counts and stalls after startup. Exit 0 means the browser reported no flags. Exit 1 keeps the measurements and flags. Exit 2 means the test could not complete. Use a fresh output name. If the run drops frames, inspect system load and test the target player separately. A callback may miss the first presentation or arrive late, so only the browser's playback-quality counters are used to count drops. Test dimensions are 1280 × 720 landscape and 390 × 844 portrait. A physical device needs a separate check.
+
+实播检查只记录浏览器实际播放结果。核对文件指纹，再看是否播到结尾、浏览器报告了几帧和多少次丢帧。它不评价剪辑、可读性和声音。另行观看关键画面、核查连续帧并听成片，单独记录设备或平台验收。
+
 ## Author an edit
 
 The [frame plan](review.md) sets the dimensions, integer fps, audio policy and shots. For Studio add a `style` ID and any content fields your scene reads. Optional `modules` lists trusted JavaScript files by local filename in dependency order. These load before `scene.js`. Paths such as `../other.js` and reserved generated filenames are rejected. Optional `score.json` follows [the score contract](sound.md). An audio-required project needs this file. [Captions](captions.md) can be burned or delivered separately.
