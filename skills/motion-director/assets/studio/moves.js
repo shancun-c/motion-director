@@ -48,6 +48,52 @@
     content(s);
   });
 
+  // A solid moving object hides the cut. The incoming scene keeps its own
+  // coordinates. The optional detail pass draws in the object's local frame.
+  register("cut.crossing",(s,o,p)=>{
+    const {angle=0,width=252,soft=18,color=s.theme.ink,content,detail}=o;
+    if(![angle,width,soft].every(Number.isFinite) || width<=0 || soft<0 ||
+       typeof content!=="function" || (detail!==undefined && typeof detail!=="function"))
+      throw Error("Supply a scene, positive width and a finite travel angle");
+    const a=Math.cos(angle),b=Math.sin(angle);
+    const half=(Math.abs(a)*s.w+Math.abs(b)*s.h)/2;
+    const reach=(Math.abs(b)*s.w+Math.abs(a)*s.h)/2+2;
+    const radius=width/2,outer=radius+soft;
+    const d=(half+outer)*(clamp(p)*2-1);
+    const x=s.w/2+a*d,y=s.h/2+b*d;
+    const point={x,y,width,length:2*reach,angle,normal:[a,b],travel:d};
+    if(p<=0)return point;
+    if(p>=1){content(s);return point;}
+    const c=s.c,original=c.getTransform();
+    c.translate(x,y);c.rotate(angle);
+    const span=d+half;
+    if(span>radius){
+      s.scope(()=>{
+        c.beginPath();c.rect(-span-2,-reach,span+2,reach*2);c.clip();
+        c.setTransform(original);
+        content(s);
+      });
+    }
+    if(soft){
+      const strips=Math.min(96,Math.ceil(soft*s.scale));
+      const alpha=c.globalAlpha;
+      for(let i=0;i<strips;i++){
+        c.globalAlpha=alpha*(1-(i+.5)/strips);
+        const u=radius+soft*i/strips;
+        const step=soft/strips+.4/s.scale;
+        s.rect(u,-reach,step,reach*2,color);
+        s.rect(-u-step,-reach,step,reach*2,color);
+      }
+      c.globalAlpha=alpha;
+    }
+    s.rect(-radius,-reach,width,2*reach,color);
+    if(detail){
+      c.beginPath();c.rect(-radius,-reach,width,2*reach);c.clip();
+      detail(s,point);
+    }
+    return point;
+  });
+
   // Fit a screen, window or playing card to a new layout. Carry its coordinates as well as its radius.
   register("cut.match", (s,o,p) => {
     const {from,to={x:0,y:0,w:s.w,h:s.h,r:0},content} = o;

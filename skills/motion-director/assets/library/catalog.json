@@ -136,6 +136,22 @@
       "tags": "条带 转场 strips blinds wipe"
     },
     {
+      "id": "cut.crossing",
+      "name": "Foreground wipe",
+      "zh": "借景遮切",
+      "style": "press",
+      "title": "负片",
+      "english": "Negative",
+      "score": "wipe",
+      "source": "studio/moves.js",
+      "example": "library/demos/cut.crossing.js",
+      "required": ["content"],
+      "optional": ["angle", "width", "soft", "color", "detail"],
+      "description": "Carry a physical foreground object across the cut. Draw the next scene behind it and attach detail in moving local coordinates.",
+      "detail": "让桥柱、胶片或近处物体横过镜头，经过的区域露出下一镜。物体细节用独立的随动坐标绘制。",
+      "tags": "前景 遮挡 横移 桥梁 剪辑 match pan mask occlusion in-camera transition"
+    },
+    {
       "id": "cut.match",
       "name": "Screen match",
       "zh": "共形转场",

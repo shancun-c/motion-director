@@ -24,13 +24,27 @@ Search terms are combined. The [index](../assets/library/catalog.json) provides 
 | Group | Use when the action is… | Example IDs |
 | --- | --- | --- |
 | `type` | Revealing a shaped line, staggering glyphs, tightening letter spacing or rolling a figure | `type.mask`, `type.stagger`, `type.track`, `type.reel` |
-| `cut` | Following a circular edge, a set of slats or a shared rectangle into new content | `cut.iris`, `cut.shutters`, `cut.match` |
+| `cut` | Following an edge, foreground object or shared rectangle into new content | `cut.iris`, `cut.shutters`, `cut.crossing`, `cut.match` |
 | `camera` | Reframing an object or moving multiple planes at different rates | `camera.dolly`, `camera.parallax` |
 | `chart` | Revealing recorded points, a baseline change, discrete units, OHLC bars or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket`, `chart.candles` |
 | `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.gesture`, `ui.picker` |
 | `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
 | `fx` | Lighting a scene, moving particles, reflecting the sky or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter`, `fx.water`, `fx.snow` |
 | `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
+
+## Foreground wipe
+
+Paint the outgoing scene first. For a post, a train door or an object moving close to the lens use `cut.crossing` with an opaque color. `angle` is the direction of travel in radians, measured clockwise from screen right. `width` is the solid part in design units, `soft` the extra shoulder on either edge. Keep `content` in the original composition coordinates. The optional `detail` callback runs clipped to the moving object, centered at its midpoint, with local +x facing the direction of travel. It receives `width` and `length`. The returned center `x,y` is in the original coordinates.
+
+```js
+if(s.frame<136)paintExterior(s);
+s.use("cut.crossing",{start:116,frames:21,angle:Math.PI+.1,width:280,
+  soft:24,color:"#10152c",content:paintInterior,
+  detail:(z,{width,length})=>z.rect(-width*.4,-length/2,9,length,"#c78544")
+});
+```
+
+第 126 帧前景中心经过画幅中央。把掠过的声音对在这一刻。遮切结束前不要安排需要完整读出的句子。遮挡覆盖率和画面衔接仍应查看连续帧。该组件只负责两幅实景之间的揭露，若露出的边缘需要真实散焦，使用景深渲染或额外的图层采样。
 
 ## Candlesticks · K 线
 
