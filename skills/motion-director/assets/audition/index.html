@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Motion Director · 试听台</title>
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="session.js"></script>
+  <script defer src="desk.js"></script>
+  <script defer src="audio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><i></i>Motion Director</div>
+    <span class="eyebrow" id="edition"></span>
+    <button id="language" type="button">EN</button>
+  </header>
+  <main aria-busy="true">
+    <section class="lead">
+      <div class="picture" hidden>
+        <video muted playsinline preload="auto" disablepictureinpicture></video>
+      </div>
+      <div class="intro">
+        <div class="eyebrow" id="format"></div>
+        <h1></h1>
+        <div class="readout"><output id="position"></output><span id="frame"></span></div>
+        <div class="transport">
+          <button id="play" class="solid" disabled></button>
+          <button id="back" disabled>−1</button><button id="next" disabled>+1</button>
+          <button id="loop" aria-pressed="false" disabled></button>
+        </div>
+        <div class="selects">
+          <label><span id="section"></span><select id="shots" disabled></select></label>
+          <label><span id="point"></span><select id="cues" disabled></select></label>
+        </div>
+      </div>
+    </section>
+    <section class="mixer">
+      <div class="bar">
+        <div class="switch">
+          <button id="original" aria-pressed="true" disabled></button>
+          <button id="edit" aria-pressed="false" disabled></button>
+        </div>
+        <span id="level"></span>
+        <button id="reset" disabled></button>
+        <button id="save" disabled></button>
+      </div>
+      <div id="desk">
+        <div id="channels"></div>
+        <div id="rail">
+          <div id="ruler"></div>
+          <div id="waves"></div>
+          <div id="selection" hidden></div>
+          <div id="cursor"></div>
+          <input id="seek" type="range" min="0" step="1" value="0" disabled>
+        </div>
+      </div>
+    </section>
+    <p id="status" role="status">正在读取本地音轨… · Reading local audio…</p>
+    <footer><span id="usage"></span><details><summary id="credits"></summary><div id="info"></div></details></footer>
+  </main>
+</body>
+</html>

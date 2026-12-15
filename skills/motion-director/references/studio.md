@@ -66,6 +66,8 @@ Use `build` instead of `render` to obtain a HyperFrames composition without expo
 
 ## Playback
 
+For a scored Studio export, [audition the stems against the picture](sound.md#audition--对画面听分轨) before the final playback check.
+
 For a real-time playback check, set `HYPERFRAMES_BROWSER_PATH` and run the following from the film workspace. This uses a fresh headless Chrome profile, a local video element and the tools installed above. No media is uploaded. It runs at 1×, muted, with one file at a time. Use short local MP4, M4V or WebM files supported by your browser.
 
 ```sh

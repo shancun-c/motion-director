@@ -137,6 +137,21 @@ Align the stems at sample zero, mute the master and sum at unity with normalizat
 
 母带和非静音分轨从零点对齐。重混时先静音母带，各分轨设为 0 dB，关闭自动归一化。分轨沿用母带的增益和淡入淡出，保留了混响，音乐已随旁白压低。替换讲解时，更新原工程里的旁白再导出。单轨峰值可能高于 0 dBFS，请先在浮点环境中相加，避免提前削波。报告里的 `maxErrorLsb` 给出本次重混与 16 位母带的最大采样差。
 
+## Audition · 对画面听分轨
+
+```sh
+python3 "$SKILL/scripts/audition.py" island --out listen
+python3 "$SKILL/scripts/audition.py" island --render release-wide --out listen-with-picture
+```
+
+从工程的 `plan.json` 和 `score.json` 生成离线试听台，直接打开 `index.html`。带画面时需要 Studio 导出目录及其原始收据。脚本检查母带、成片、时间轴和标记，复制一份无声画面，分轨共用一个音频时钟。打开后点击播放。先听原混音 A，用独听确定声音归属，再到 B 调节配乐、音效和人声。选择镜头或落点，打开循环来回听接缝。落点前留约半秒，结束于落点后约一秒半。
+
+Use a trusted project and a new folder. Open the page locally in a modern browser with Web Audio. A plays the source PCM master, prior to MP4 encoding. B sums the audible float stems at the selected levels. Adjusting a channel selects B. A and B share fixed monitor headroom. Use the arrow keys to step, Space to play when the page has focus, and A or B to switch while listening. A cue gives a short lead-in. Loop repeats the selected range with brief fades. It is for comparison rather than seamless looping.
+
+**Save B** exports a 48 kHz stereo 16-bit WAV of the entire timeline, including mutes and solos, without the listening trim. Export stops on clipping or silence. The controls are temporary. Keep the exported WAV and transfer chosen changes to the original project. Existing reverb and ducking are already in the stems. Check loudness, true peak and sync again on the final encode. A separate muted picture follows Web Audio, so the desk cannot establish device latency or final encoded sync.
+
+The output folder embeds full audio, including isolated voice, and any supplied picture. Check rights and privacy before sharing. Memory and disk usage grow with duration and channel count. For a long or sensitive job, audition short local excerpts or use float stems in your editor.
+
 ## Check levels and timing
 
 The master WAV is 16-bit stereo at 48 kHz. Without a loudness target the master only attenuates above the sample ceiling. With a target, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) measures the mix, the script applies a single gain with peak protection, then measures the quantized PCM. Read `integratedLufs` and `truePeakDbtp` in `mix.json`. A `peakLimited` result may fall below the target. Rebalance the strongest transient if needed. For very short or quiet cues that cannot be metered, omit `targetLufs`.
