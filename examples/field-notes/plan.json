@@ -1,0 +1,55 @@
+{
+  "title":"日织",
+  "subtitle":"从侧面到圆心",
+  "style":"nocturne",
+  "width":1920,"height":1080,"fps":30,"audio":"required",
+  "modules":["signals.js"],
+  "shots":[
+    {"id":"cover","frames":72,"expect":"片名落在黑色版面。右侧红球沿蓝环滑过，左下线条从团状舒展成一列。"},
+    {"id":"views","frames":120,"expect":"同步对照两段绿环。两条引导线分别从对应橙球外缘指向绿色图形中心。"},
+    {"id":"light","frames":102,"expect":"蓝环侧影。右侧出现同帧的地面局部，取景位置在左侧用细框示意。"},
+    {"id":"axis","frames":108,"expect":"圆形开口引向蓝环中心。红球靠近镜头，掠过后能看见一片光。"},
+    {"id":"eye","frames":78,"expect":"从环端望回蓝色结构，红球在中间。末尾两行文字同屏超过两秒。"}
+  ],
+  "assets":[
+    {"id":"cover","kind":"video","file":"media/solar-loom.mp4","from":0,"start":0,"frames":72,"format":"jpeg","maxSide":1920,"credit":"Motion Director，examples/sculpture《日织》片头。"},
+    {"id":"landscape","kind":"video","file":"media/landscape.mp4","from":0,"start":72,"frames":120,"format":"jpeg","maxSide":1280,"credit":"Motion Director，space.py --init 生成的横向绿环习作。"},
+    {"id":"portrait","kind":"video","file":"media/portrait.mp4","from":0,"start":72,"frames":120,"format":"jpeg","maxSide":1280,"credit":"Motion Director，space.py --init 与 --portrait 生成的纵向绿环习作。"},
+    {"id":"light","kind":"video","file":"media/solar-loom.mp4","from":126,"start":192,"frames":114,"format":"jpeg","maxSide":1920,"credit":"Motion Director，examples/sculpture《日织》侧影与原帧局部。"},
+    {"id":"axis","kind":"video","file":"media/solar-loom.mp4","from":360,"start":294,"frames":108,"format":"jpeg","maxSide":1920,"credit":"Motion Director，examples/sculpture《日织》环内镜头。"},
+    {"id":"eye","kind":"video","file":"media/solar-loom.mp4","from":515,"start":402,"frames":78,"format":"jpeg","maxSide":1920,"credit":"Motion Director，examples/sculpture《日织》环端正视。"}
+  ],
+  "captions":{"file":"guide.json","mode":"both","position":"bottom","size":52,"maxLines":1,"maxCps":11},
+  "qc":{
+    "safe":[0.045,0.055,0.045,0.055],"min_text_px":34,
+    "strokes":"all",
+    "reads":[
+      {"id":"cover-title","text":"日织","start":0,"end":72},
+      {"id":"cover-deck","text":"从侧面到圆心","start":23,"end":72},
+      {"id":"side-heading","text":"侧看","start":83,"end":192},
+      {"id":"top-heading","text":"俯看","start":83,"end":192},
+      {"id":"md-caption-1-1","text":"从橙球出发，顺着绿环看。","start":74,"end":112},
+      {"id":"md-caption-2-1","text":"左边近乎水平，右边斜向上。","start":112,"end":162},
+      {"id":"md-caption-3-1","text":"再看蓝环脚下。","start":196,"end":238},
+      {"id":"md-caption-4-1","text":"光穿过缝隙，在地上织出亮斑。","start":238,"end":292},
+      {"id":"md-caption-5-1","text":"沿着圆心，往里看。","start":306,"end":380},
+      {"id":"end-a","text":"一排环，","start":415,"end":480},
+      {"id":"end-b","text":"一只眼。","start":419,"end":480}
+    ],
+    "regions":[
+      {"id":"side","x":270,"y":215,"w":870,"h":494,"start":80,"end":183,"max_hold_frames":2},
+      {"id":"high","x":1370,"y":164,"w":474,"h":600,"start":80,"end":183,"max_hold_frames":2},
+      {"id":"detail","x":1398,"y":283,"w":412,"h":434,"start":238,"end":291,"max_hold_frames":2},
+      {"id":"passage","x":344,"y":147,"w":1200,"h":594,"start":308,"end":399,"max_hold_frames":2}
+    ],
+    "cues":[
+      {"id":"pair","frame":72,"tolerance":2},
+      {"id":"arrows","frame":112,"tolerance":2},
+      {"id":"sun","frame":192,"tolerance":2},
+      {"id":"project","frame":238,"tolerance":2},
+      {"id":"inside","frame":294,"tolerance":2},
+      {"id":"eye","frame":402,"tolerance":2}
+    ],
+    "loudness_lufs":[-19.5,-16],"max_true_peak_dbtp":-1.2
+  }
+}
