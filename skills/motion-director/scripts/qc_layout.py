@@ -5,6 +5,8 @@ from itertools import accumulate, combinations
 from math import isfinite
 from operator import itemgetter
 
+from qc_strokes import parse_pairs
+
 
 def require(condition, message):
     if not condition:
@@ -45,6 +47,11 @@ def validate_qc(plan, total):
                     f"Expected [start, exclusive end] within the edit in qc.{key}")
     reads = qc.get("reads", [])
     require(isinstance(reads, list), "qc.reads must be a list")
+    strokes = qc.get("strokes", False)
+    require(type(strokes) is bool or strokes == "all", 'qc.strokes must be true, false or "all"')
+    if strokes:
+        require(reads, "Enable qc.strokes with one or more qc.reads windows")
+        require(max(plan["width"], plan["height"]) <= 65536, "Stroke coordinates require 16-bit pixels")
     windows = {}
     for rule in reads:
         require(isinstance(rule, dict) and valid_id(rule.get("id"))
@@ -102,6 +109,7 @@ class Audit:
         self.warnings = []
         self.grid = None
         self.references = {}
+        self.strokes = {}
         self._last = {}
 
     def shot(self, frame):
@@ -222,7 +230,10 @@ def check_reads(audit, records=()):
             if cursor < frame:
                 gaps.append([cursor, frame])
             cursor = frame + 1
-            value = next((b.get("text") for b in row["boxes"] if b["id"] == name), None)
+            target = next((b for b in row["boxes"] if b["id"] == name), {})
+            if audit.qc.get("strokes") and "pairs" in target.get("ink", {}):
+                audit.strokes.setdefault(frame, {})[name] = parse_pairs(target, frame, audit.plan)
+            value = target.get("text")
             if value == expected:
                 continue
             if not isinstance(value, str) or not value.strip():
@@ -314,4 +325,7 @@ def check_layout(layout, audit):
     if audit.qc.get("reads"):
         coverage["reads"] = check_reads(audit, records)
         audit.warnings.sort(key=itemgetter("frame"))
+    if audit.qc.get("strokes"):
+        coverage["stroke_reference_boxes"] = sum(len(items) for items in audit.strokes.values())
+        coverage["stroke_reference_frames"] = len(audit.strokes)
     return coverage

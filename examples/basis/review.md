@@ -38,3 +38,9 @@ After adding stroke checks, the full source layout and all recorded color grids 
 | --- | --- |
 | `701c23def884c1294cbf19e7b2ca1f362ed693f72a423721d5bcdf1349195eda` | 16∶9 |
 | `26c8079a68b62fdf2938aa0c1081bb20a61ab0c2c78d12ad7a3cc87757e3da15` | 9∶16 |
+
+## 成片笔画复查 · Encoded type
+
+启用 `qc.strokes: "all"`，按登记的阅读区间逐帧检查原有母片。横竖版各检查 720 帧、1,453 个框，分别测量 172,339 和 175,659 对笔画及背景采样点。两版各有 118 张审片定帧。故障副本只在第 88 帧遮住一个“学”字，点检未命中，逐帧检查捕获。原片未发现成组笔画丢失。此检查只比较局部亮度，无法辨认文字或排除全部遮挡。
+
+Each version covered all 720 frames and 1,453 text observations. The single-frame fault in a modified copy at F88 was only detected by checking the entire reading window. The unchanged master showed no clustered stroke losses. This localized luma check cannot read the text or establish editorial approval.

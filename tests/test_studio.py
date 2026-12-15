@@ -80,6 +80,18 @@ class StudioTests(unittest.TestCase):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 studio.plan_for(self.src,portrait=True)
 
+    def test_portrait_strokes_follow_reading_windows(self):
+        window = dict(id="title", text="Main", start=3, end=11)
+        self.plan.update(qc={"reads":[window],"strokes":"all"},
+                         portrait_qc={"reads":[]})
+        self.save()
+        with self.assertRaisesRegex(ValueError,"qc.strokes"):
+            studio.plan_for(self.src)
+        self.plan["portrait_qc"]["strokes"] = False
+        self.save()
+        self.assertEqual(studio.plan_for(self.src)[0]["qc"], self.plan["qc"])
+        self.assertEqual(studio.plan_for(self.src, portrait=True)[0]["qc"], self.plan["portrait_qc"])
+
     def test_bad_plans(self):
         for opts in [dict(style="x"),dict(fps="30"),dict(audio="required"),dict(height=1079),
                      dict(modules="no"),dict(assets={}),dict(captions={"file":"missing.srt"})]:

@@ -19,3 +19,9 @@ The standalone player was checked at 390 × 844 and 1280 × 900 in Chrome. In a 
 After importing the example, twelve text windows were added to the plan. Their 537 checked observations had measurable source strokes. All 288 frame layouts and all 48 recorded color grids agreed with the cold-start version after excluding the added stroke fields. The existing master passed the new checks. The expanded 64-still contact sheet was also inspected. The source clock and final copy remain the same.
 
 MP4 SHA-256 · `f39102119b77dd5b1e88ddabc60cdd1698892866e6f73d19117e84cb9293b49e`
+
+## 成片笔画复查 · Encoded type
+
+启用 `qc.strokes: "all"`，按登记的阅读区间逐帧检查原有母片。检查 228 帧、537 个文字框、58,659 对笔画及背景采样点。已有 64 张定帧之外，再看新增的五张。仅修改 MP4 副本，在 [52,64) 遮盖日期数字、[253,263) 遮盖一个汉字，两段共 22 帧均命中。原片未发现成组笔画丢失。此检查只比较局部亮度，无法辨认文字或排除全部遮挡。
+
+The check covered 537 text observations over 228 frames. In a control edit it located a hidden numeral and a covered title character across all 22 affected frames. Five additional stills were inspected. The unchanged master showed no clustered stroke losses. This localized luma check cannot read the text or establish editorial approval.

@@ -4,7 +4,7 @@
 
 ## Run a review
 
-Use Python 3.10+ and the standard library. Keep the three `qc_*.py` helpers beside `review.py`. Checking a local constant-frame-rate short also needs FFmpeg and ffprobe on PATH. Set `SKILL` to the installed skill directory. Start a fresh report directory for each pass.
+Use Python 3.10+ and the standard library. Keep the `qc_*.py` helpers beside `review.py`. Checking a local constant-frame-rate short also needs FFmpeg and ffprobe on PATH. Set `SKILL` to the installed skill directory. Start a fresh report directory for each pass.
 
 ```sh
 python3 "$SKILL/scripts/review.py" plan.json
@@ -27,7 +27,7 @@ python3 "$SKILL/scripts/review.py" composition/plan.json master.mp4 --out review
 | Movie and `--out` | Write `report.json`. On technical success export full-size PNGs of each shot's first, middle and last frame, deduplicated in frame order. |
 | `--step 15` | Also sample every 15 frames, restarting at each shot. This is half a second at 30 fps. |
 | `--handles 4` | Include four consecutive frames on each side of a cut. A cut at 75 includes 71–74 and 75–78 when available. |
-| `--deep` | Scan the decoded picture and first audio track. Compare source grids and active regions when supplied. Keep the requested still count. |
+| `--deep` | Scan the decoded picture and first audio track. Compare supplied source grids, stroke samples and active regions. Keep the requested still count. |
 | `--evidence` | Include the deep scan, extra stills at findings, cue positions, required text boundaries and nearby frames, plus an offline viewer and editable review log. |
 
 The 2,000-still limit protects disk space. Increase the step, reduce handles or review shorter sections if the plan exceeds it. Diagnostic frames use the remaining slots. `evidence.omitted_samples` counts skipped additions. All findings remain in the report.
@@ -117,6 +117,42 @@ The sample layout above covers one of the first 30 requested frames and none of 
 In a recorded frame, an absent box, blank text or a missing string triggers `read_missing`. Other differences trigger `read_mismatch`. Adjacent faults of the same kind form one warning with the expected value and the first observed string in `first_text`. A missing string gives `null`. Gaps break a run. The first difference uses a one-based Unicode code point position. For example, `25%` turning into `28%` differs at character 2 (`U+0035 → U+0038`).
 
 These are source records. The checker does no OCR and cannot verify the factual claim, reading comfort or visibility in the encoded movie. The media gate can pass while required text still needs correction. With `--evidence`, open **Registered text** and compare the PNGs at the first and last required frames. [Studio ink checks](visibility.md) separately sample source contrast. `layout.ink_boxes` counts measurable boxes and `layout.ink_unknown_boxes` counts attempts with no measurable core pixels. Missing ink data leaves the text counts unchanged.
+
+### Compare strokes in the master
+
+关键文字可在 `qc.reads` 旁加 `"strokes": true` 抽查成片。担心单帧缺字时用 `"strokes": "all"`，尝试逐帧检查指定阅读窗口。两种模式都只比对部分笔画与背景的亮度差，无法识别文字。请检查实际覆盖帧数，点击异常候选看成片局部，再对照完整 PNG 和批准稿。
+
+Enable this before rebuilding the Studio layout. Inside `qc`, for example, request a check of the digit label on frames 30–89.
+
+```json
+{
+  "reads": [{"id": "result", "text": "25%", "start": 30, "end": 90}],
+  "strokes": true
+}
+```
+
+Use the matching master and `--layout` with `--deep` or `--evidence`. Studio render already uses the latter. An old layout with only ink counts has no stroke references. Boards and plan-only checks never compare master pixels.
+
+| `qc.strokes` | Frames targeted within active reading windows |
+| --- | --- |
+| Omitted or `false` | Off. Existing source checks are unchanged. |
+| `true` | All source grid frames plus the first, middle and last frames of each window. Studio includes the cut handles and audio cues in its grid. Each selected frame samples every active ID. |
+| `"all"` | Every frame of each window. Useful for brief defects between grid samples. |
+
+The `--step` and `--handles` switches control PNG extraction. To change stroke coverage, regenerate the source layout.
+
+The checker streams one additional native-resolution grayscale decode. At a sampled box, Studio pairs up to 192 core stroke pixels with nearby background pixels. It prefers well-supported interiors, avoids antialiased edges and requires an 8-bit luma difference of at least 64. For a weak match the checker moves each pair together up to one pixel per axis to allow for small registration changes.
+
+- **`stroke_loss`** is a major review candidate. At least three of up to five nearby pairs retain at most 40% of their source difference in the original light/dark direction. The search includes the center point and uses a radius of about three sampling cells, limited to 12–80 export pixels. Isolated pair losses count in `lost_pairs` without generating a warning.
+- **`stroke_coverage`** marks the first missing interval in a window. A box needs at least three usable pairs close enough to form a group. Missing layout data, tiny glyphs and low-contrast source text can leave gaps. Inspect these manually or rebuild the layout.
+
+In `report.json`, `layout.stroke_reference_boxes` and `stroke_reference_frames` count capture attempts. `video_analysis.strokes` records the mode, distinct frames compared, box and pair counts, and one representative local group per suspect box and frame in `outliers`. Its `rect` uses export pixels `[x, y, width, height]`. Each `windows` entry gives the actual `checked` count, compared `ranges` and any `unchecked` **target** intervals, all with exclusive ends. In selected-frame mode an empty `unchecked` list can still leave most movie frames unsampled.
+
+With `--evidence`, **Registered text** links the first, middle and last frames and gives the fraction checked. When the first frame of a loss has a diagnostic PNG, the candidate includes a crop of it. **Guides** outlines the suspect group in yellow. Open the full PNG to inspect the surrounding text. If the still cap is reached, use the frame numbers in the report.
+
+Compression, grading, a different font or a spatial or temporal shift can change local contrast. A small erasure can escape the sample points. Mild fading, color-only changes and different characters with similar strokes can also go undetected. Even `"all"` samples only part of each glyph. Review the text, actual glyphs and reading time independently.
+
+**For other renderers.** On a measured layout box, add `ink.pairs` alongside the [source ink counts](visibility.md). Supply inline Base64 only, up to 2,048 characters per box. Each eight-byte record holds absolute foreground x and y as little-endian unsigned 16-bit integers, signed 8-bit background offsets dx and dy, then foreground and background luma bytes. Both points must be inside the box and canvas, with `max(abs(dx), abs(dy))` between 2 and 32. Use unique foreground positions. An empty string records an unsuccessful capture. Studio uses mask alpha ≥224 for ink and ≤16 for background, plus a background within 24 luma levels of the same location under the suppressed stroke. Source luma is rounded from `(54R + 183G + 19B) / 256`.
 
 ### Optional source comparison
 

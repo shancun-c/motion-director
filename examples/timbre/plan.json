@@ -12,6 +12,7 @@
     {"id": "signature", "frames": 120, "expect": "Resolve to the product and the Timbre 01 wordmark. Let the final sound decay."}
   ],
   "qc": {
+    "strokes": "all",
     "safe": [0.05, 0.05, 0.05, 0.05], "min_text_px": 24,
     "loudness_lufs": [-20,-17], "max_true_peak_dbtp": -1.5,
     "regions": [

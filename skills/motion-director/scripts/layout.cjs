@@ -88,9 +88,19 @@ async function inspect(entry, destination, tools, executablePath, selections) {
         start+=shot.frames;
       }
       for (const cue of stage.plan.qc?.cues || []) samples.add(cue.frame);
+      const strokes = stage.plan.qc?.strokes;
+      const probes = new Set(samples);
+      if (strokes === true) {
+        for (const {start,end} of stage.plan.qc.reads) {
+          probes.add(start);
+          probes.add(Math.floor((start+end)/2));
+          probes.add(end-1);
+        }
+      }
       // Avoid the nearest-neighbour artifacts of a single large drawImage downscale.
       window.sourceFrame = async frame => {
-        const audit=window.measureInk(await seek(frame));
+        const capture=strokes==="all" || (strokes===true && probes.has(frame));
+        const audit=window.measureInk(await seek(frame),capture);
         if (!samples.has(frame)) return audit;
         const pixels=stage.c.getImageData(0,0,width,height).data;
         const [w,h]=grid;

@@ -65,8 +65,8 @@ def plan_for(source, portrait=False, short_side=None, silent=False):
     w, h = plan["width"], plan["height"]
     qc = plan.get("qc", {})
     tall = plan.pop("portrait_qc", {})
-    if not isinstance(tall, dict) or set(tall) - {"regions", "reads", "safe", "min_text_px"}:
-        raise ValueError("portrait_qc can replace regions, reads, safe and min_text_px")
+    if not isinstance(tall, dict) or set(tall) - {"regions", "reads", "strokes", "safe", "min_text_px"}:
+        raise ValueError("portrait_qc can replace regions, reads, strokes, safe and min_text_px")
     if tall:
         if w <= h:
             raise ValueError("Use qc directly on a portrait or square plan")

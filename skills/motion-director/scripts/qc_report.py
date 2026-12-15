@@ -16,6 +16,8 @@ def prepare(movie, points, audit, picture, sound):
             focus_on(issue["frame"], issue["end_frame"])
         for rule in audit.qc.get("reads", []):
             context.update((rule["start"], rule["end"] - 1))
+            if picture.get("strokes"):
+                context.add((rule["start"] + rule["end"]) // 2)
         for region in picture["regions"]:
             for span in region["holds"]:
                 focus_on(*span)
@@ -71,6 +73,11 @@ def write(output, report, layout=None):
     if reads:
         matched = sum(row["status"] == "matched" for row in reads)
         notes.append(f"| Registered text | {matched}/{len(reads)} windows fully matched | [report.json](report.json) |")
+    strokes = (report["video_analysis"] or {}).get("strokes")
+    if strokes:
+        scope = "selected frames" if strokes["mode"] == "sampled" else "all requested frames targeted"
+        notes.append(f"| Master stroke samples ({scope}) | {strokes['frames']} frames, {strokes['boxes']} boxes, "
+                     f"{len(strokes['outliers'])} suspect boxes | [report.json](report.json) |")
     notes.extend([
         "| Stills, claims and layout | pending | |",
         "| Cut continuity and real-time playback | pending | |",
@@ -128,6 +135,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(315px,32%);gap:clam
 #guides .issue{border:2px solid #ff542e}
 #guides .region{border:2px dashed #acff80}
 #guides .region.issue{border-color:#ff542e}
+#guides .stroke{border:1px solid #412700;outline:2px solid #ffcf47;outline-offset:1px}
 .tools{padding:10px 0;border-bottom:1px solid var(--line)}
 .tools button{padding:8px 10px;border:1px solid var(--line)}
 output{margin-right:auto;color:var(--accent)}
@@ -141,6 +149,8 @@ details{border-top:1px solid var(--line)}
 #reads button{color:var(--accent)}
 .row{display:grid;width:100%;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:baseline;
   padding:10px 0;border-bottom:1px solid #2b2d2c;font-size:14px}
+.detail{grid-column:2;width:min(100%,320px);overflow:hidden;overflow:clip;position:relative;background:#070808}
+.detail img{position:absolute;max-width:none}
 button.row:hover,.row:focus-visible{background:#202322}
 time{color:var(--accent)}
 .muted,time.minor{color:var(--dim)}
@@ -180,7 +190,7 @@ h2{margin:28px 0 14px;font-size:16px;border-top:1px solid var(--line);padding-to
 <button id="prev" aria-label="Previous sample">←</button>
 <button id="next" aria-label="Next sample">→</button><output id="time"></output>
 <a id="full" target="_blank" rel="noopener">PNG ↗</a>
-<button id="grid" hidden aria-pressed="false" title="Safe margins, supplied boxes and active motion regions">Guides</button>
+<button id="grid" hidden aria-pressed="false" title="Safe margins, supplied boxes, motion regions and suspect strokes">Guides</button>
 <input id="file" type="file" accept="video/*" hidden><button id="open">Load movie</button>
 <button hidden id="toggle">Show still</button>
 </div>
@@ -206,6 +216,11 @@ const r = JSON.parse($('report').textContent), samples = r.samples;
 const [num, den=1] = r.fps.split('/').map(Number), rate = num/den;
 const still = $('still'), movie = $('movie'), strip = $('stills');
 const sound = r.audio_analysis, geometry = r.layout, regions = r.video_analysis?.regions || [];
+const strokes = r.video_analysis?.strokes, marks = new Map();
+for (const item of strokes?.outliers || []) {
+  if (!marks.has(item.frame)) marks.set(item.frame,[]);
+  marks.get(item.frame).push(item);
+}
 const guide = $('guides'), grid = $('grid');
 const label = f => 'F' + String(f).padStart(4, '0');
 const value = n => n === null ? '—' : n;
@@ -243,6 +258,7 @@ function overlay(frame) {
       rect(held ? 'region issue' : 'region',...region.rect);
     }
   }
+  for (const item of marks.get(frame) || []) rect('stroke',...item.rect);
 }
 grid.onclick = () => { showGuides = !showGuides; overlay(samples[index].frame); };
 function jump(frame) {
@@ -276,6 +292,32 @@ function row(group, frame, description, severity='') {
   text(item,'time',label(frame)).className = severity;
   text(item,'span',description);
   if (linked) item.onclick = () => jump(frame);
+  return item;
+}
+function detail(item, patch) {
+  // Reuse the exact diagnostic still, cropped around the suspect group for small screens.
+  const sample = samples.find(s => s.frame === patch.frame);
+  if (!sample) return;
+  const [x,y,w,h] = patch.rect;
+  const [,bx,by,bw,bh] = r.guides[patch.frame]?.find(b => b[0] === patch.id) || [patch.id,x,y,w,h];
+  const width = Math.min(r.width,Math.max(210,w+96,h*2));
+  const height = Math.min(r.height,Math.max(72,h+32,Math.min(138,bh+24)));
+  function origin(point, start, length, size, total) {
+    const edge = length+24 <= size ? start+(length-size)/2
+      : Math.max(start-12,Math.min(start+length+12-size,point-size/2));
+    return Math.max(0,Math.min(total-size,edge));
+  }
+  const left = origin(x+w/2,bx,bw,width,r.width);
+  const top = origin(y+h/2,by,bh,height,r.height);
+  const crop = text(item,'span','');
+  crop.className = 'detail';
+  crop.style.aspectRatio = width + '/' + height;
+  const image = text(crop,'img','');
+  image.alt = 'Master detail near ' + patch.id + ' at ' + label(sample.frame);
+  image.loading = 'lazy';
+  Object.assign(image.style,{width:r.width/width*100+'%',height:r.height/height*100+'%',
+    left:-left/width*100+'%',top:-top/height*100+'%'});
+  image.src = sample.file;
 }
 $('title').textContent = document.title = r.video;
 $('specs').textContent = [r.width + ' × ' + r.height, r.frames + ' fr', (den === 1 ? num : r.fps) + ' fps', r.seconds.toFixed(3) + ' s'].join('   /   ');
@@ -290,7 +332,12 @@ for (const w of r.warnings) {
   const ink = w.first_ink;
   const counts = ink?.pixels ? ' First sample · ' + ink.faint + ' faint, ' + ink.weak +
     ' weak out of ' + ink.pixels + ' core pixels.' : '';
-  row('flags',w.frame,w.severity + span + ' · ' + w.message + counts,w.severity);
+  const patch = w.code === 'stroke_loss' && marks.get(w.frame)?.find(p => w.subjects.includes(p.id));
+  const loss = patch ? ' First sample · ' + patch.lost + '/' + patch.nearby +
+    ' nearby pairs affected.' + (samples.some(s => s.frame === w.frame)
+      ? ' Use Guides for the yellow outline.' : ' Extract this frame manually.') : '';
+  const item = row('flags',w.frame,w.severity + span + ' · ' + w.message + counts + loss,w.severity);
+  if (patch) detail(item,patch);
 }
 if (!r.warnings.length) $('flags').hidden = true;
 if (r.evidence.omitted_samples) text($('errors'),'p',r.evidence.omitted_samples + ' diagnostic frames omitted by sample cap.');
@@ -299,15 +346,24 @@ $('reads').hidden = !reads.length;
 if (reads.length) {
   const matched = reads.filter(c => c.status === 'matched').length;
   $('status').textContent = (r.technical_pass ? 'Media checks passed' : 'Media checks failed') +
-    ' · Text windows fully matched ' + matched + '/' + reads.length;
-  $('reads').open = matched < reads.length;
+    ' · Source text windows fully matched ' + matched + '/' + reads.length;
+  if (strokes) $('status').textContent += ' · Master stroke samples in ' + strokes.frames +
+    ' frames, ' + strokes.outliers.length + ' suspect boxes';
+  $('reads').open = matched < reads.length || r.warnings.some(w => w.code.startsWith('stroke_'));
   text($('reads'),'small',samples.length
     ? 'Exact strings in the source layout. Check the actual glyphs and visibility in the PNGs.'
     : 'Source layout only. Check the actual glyphs and visibility after fixing the media errors.');
-  for (const c of reads) {
+  if (strokes) {
+    const scope = strokes.mode === 'sampled' ? 'Selected master frames' : 'All requested master frames targeted';
+    text($('reads'),'p',scope + ' · ' + strokes.frames + ' frames checked · ' + strokes.outliers.length +
+      ' suspect boxes. These contrast samples cannot identify characters.');
+  }
+  for (const [i,c] of reads.entries()) {
     const item = text($('reads'),'p','');
-    for (const frame of new Set([c.start, c.end-1])) {
-      if (frame !== c.start) text(item,'span','–');
+    const windowFrames = [c.start, c.end-1];
+    if (strokes) windowFrames.splice(1,0,Math.floor((c.start+c.end)/2));
+    for (const frame of new Set(windowFrames)) {
+      if (frame !== c.start) text(item,'span',strokes ? ' · ' : '–');
       if (samples.some(s => s.frame === frame)) {
         text(item,'button',label(frame)).onclick = () => jump(frame);
       } else {
@@ -319,6 +375,13 @@ if (reads.length) {
     text(item,'small',c.checked + '/' + (c.end-c.start) + ' checked · ' + c.matched + ' matched · ' +
       c.missing + ' missing · ' + c.mismatched + ' different');
     if (c.unchecked.length) text(item,'small','Layout gaps · ' + c.unchecked.length + '. See report.json for all ranges.');
+    if (strokes) {
+      const probe = strokes.windows[i];
+      text(item,'small','Master stroke coverage · ' + probe.checked +
+        '/' + (c.end-c.start) + ' frames. Exact ranges in report.json.');
+      if (probe.unchecked.length) text(item,'small','Incomplete stroke samples · ' +
+        probe.unchecked.length + ' gaps in requested frames.').className = 'alert';
+    }
   }
 }
 $('sound').hidden = !sound;

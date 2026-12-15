@@ -10,6 +10,7 @@
     {"id":"garden", "frames":93, "expect":"右下第 4 天相片铺满画面，保留植株和陶盆。芽历与完整主张稳定同屏至少 2 秒。"}
   ],
   "qc": {
+    "strokes": "all",
     "safe": [0.055,0.05,0.055,0.09], "min_text_px":34,
     "reads": [
       {"id":"action","text":"每天拍一张","start":0,"end":113},

@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 
 from qc_layout import Audit, check_layout, check_reads, require, validate_qc
 from qc_media import audio_analysis, video_analysis
+from qc_strokes import stroke_analysis
 
 
 def positive(value, name):
@@ -174,6 +175,8 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
             audit.add("pixel_aspect", 0, count,
                       f"Non-square pixels ({aspect}). Check display shape against the encoded layout")
         picture = video_analysis(path, run, audit)
+        if audit.qc.get("strokes"):
+            picture["strokes"] = stroke_analysis(path, audit, selection)
         if tracks:
             sound = audio_analysis(path, run, audit, times[0], tracks[0])
         elif audit.qc.get("cues"):
@@ -212,18 +215,32 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     return report
 
 
-def show_reads(reads, layout):
+def show_reads(reads, layout, strokes=None):
     if layout and "ink_boxes" in layout:
         print(f"Source contrast sampled in {layout['ink_boxes']} boxes, "
               f"{layout['ink_unknown_boxes']} unmeasurable. Verify the encoded picture separately.")
+    if strokes:
+        mode = "Selected frames" if strokes["mode"] == "sampled" else "All requested frames targeted"
+        print(f"Master stroke comparison — {mode}. {strokes['frames']} frames, "
+              f"{strokes['boxes']} boxes compared, {len(strokes['outliers'])} suspect boxes.")
+    elif layout and "stroke_reference_frames" in layout:
+        if layout["stroke_reference_frames"]:
+            print(f"Source stroke sampling attempted on {layout['stroke_reference_frames']} frames. "
+                  "Use a matching master and --deep to check usable coverage.")
+        else:
+            print("No stroke references. Rebuild the source layout with qc.strokes enabled.")
     if not reads:
         return
     matched = sum(row["status"] == "matched" for row in reads)
     print(f"{matched}/{len(reads)} registered text windows fully matched. Check the pixels separately.")
-    for row in reads:
+    for i, row in enumerate(reads):
+        details = ""
+        if strokes:
+            checked = strokes["windows"][i]["checked"]
+            details = f". Master strokes checked in {checked}/{row['end'] - row['start']} frames"
         print(f"{row['id']!r} [{row['start']}, {row['end']}) {row['status']} — "
               f"{row['checked']}/{row['end'] - row['start']} frames checked, "
-              f"{row['matched']} matched, {row['missing']} missing, {row['mismatched']} different")
+              f"{row['matched']} matched, {row['missing']} missing, {row['mismatched']} different{details}")
 
 
 def show_warnings(warnings):
@@ -231,7 +248,7 @@ def show_warnings(warnings):
         print(f"{len(warnings)} review candidate(s). Check each against the intended edit.")
         for item in warnings[:12]:
             span = str(item["frame"])
-            if item["code"].startswith(("read_", "ink_")) and item["end_frame"] > item["frame"] + 1:
+            if item["code"].startswith(("read_", "ink_", "stroke_")) and item["end_frame"] > item["frame"] + 1:
                 span += f"–{item['end_frame'] - 1}"
             print(f"{item['seconds']:.3f}s / {span} [{item['severity']}] "
                   f"{item['code']} — {item['message']}")
@@ -248,7 +265,7 @@ def main():
     parser.add_argument("--handles", type=int, default=0, metavar="N",
                         help="Include N consecutive frames on either side of every cut")
     parser.add_argument("--deep", action="store_true",
-                        help="Scan for visual changes, holds, audio levels, silences and cues")
+                        help="Scan the picture and sound. Compare configured grid and stroke references.")
     parser.add_argument("--evidence", action="store_true",
                         help="Include --deep, diagnostic frames, local HTML viewer and notes")
     parser.add_argument("--layout", type=Path, help="Check renderer-supplied layout JSON")
@@ -274,12 +291,14 @@ def main():
                 print(args.out / "index.html", f"({len(report['samples'])} frames extracted)")
                 if report["evidence"]["omitted_samples"]:
                     print("Diagnostic stills limited to 2000. See report.json for all findings.")
-            show_reads(report.get("reads"), report["layout"])
+            show_reads(report.get("reads"), report["layout"], (report["video_analysis"] or {}).get("strokes"))
             show_warnings(report["warnings"])
             if report["errors"]:
                 print("\n".join(report["errors"]), file=sys.stderr)
                 return 1
-            if any(row["status"] != "matched" for row in report.get("reads", [])):
+            if any(w["code"].startswith("stroke_") for w in report["warnings"]):
+                print("Media checks passed. Inspect master stroke findings. Editorial review pending.")
+            elif any(row["status"] != "matched" for row in report.get("reads", [])):
                 print("Media checks passed. Registered text needs review. Editorial review pending.")
             else:
                 print("Technical checks passed. Editorial review pending.")

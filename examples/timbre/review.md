@@ -42,3 +42,9 @@ The 26-second MP4 mixes were heard in successive 24 kHz mono segments. The recor
 | Tall | `7c201c6fa9248690201227b60aa7748e0bd1f056ac38b72d199035b8e9ca9a0e` |
 
 A negative control covered a 40 × 400 px slice at the first retained attack on frame 480 only. The test stopped at that frame and reported a displaced accent and a 0.968 normalized error. In a separate muted, 1× Chrome 159 run, each master completed all 780 frames with zero reported drops. The runs used 1280 × 720 and 390 × 844 viewports.
+
+## 成片笔画复查 · Encoded type
+
+启用 `qc.strokes: "all"`，按登记的阅读区间逐帧检查原有母片。横竖版各检查 325 帧、938 个文字框，分别测量 101,211 和 103,622 对笔画及背景采样点。共复查横版 139、竖版 142 张定帧，含此前相同的样张。原有竖版读数停留提示保留。故障副本的 Trim 首字母在 [317,333) 内被抹去，16 帧均命中。原片未发现成组笔画丢失。此检查只比较局部亮度，无法辨认文字或排除全部遮挡。
+
+Across 325 frames per format, all 938 text observations had usable samples. A fault covering the T in Trim in a copy was detected on all 16 affected frames. The portrait hold remains flagged. The unchanged master showed no clustered stroke losses. This localized luma check cannot read the text or establish editorial approval.
