@@ -106,9 +106,21 @@ Imported files default to `music`. Synth instruments and rhythms default to `mus
 
 口播需单独成轨。检测依靠能量，背景噪声也可能触发。若音乐不回升，先听原始干声，再适当提高 `thresholdDb`，如从 −36 调至 −30 dBFS。若轻声段落漏检，反向调整。缺少口播、没有配乐来源或整段口播都低于门限时，脚本会报错。试听每句开头、句中短停顿和长留白，核对音效是否盖住人声。
 
+## Export aligned stems · 导出分轨
+
+```sh
+python3 "$SKILL/scripts/sound.py" stems plan.json score.json --out stems
+```
+
+Use a fresh directory. `master.wav` matches `render`. Each audible role gets a full-length, 48 kHz stereo **32-bit float WAV** named `music.wav`, `effect.wav` or `voice.wav`. The extra passes keep room tails, master gain and fades. Music already includes any narration ducking. Keep the sources unchanged until export finishes.
+
+Align the stems at sample zero, mute the master and sum at unity with normalization off. Opposing signals can take a stem above 0 dBFS. Keep the mix in floating point until summed. `mix.json` lists peaks under `stems.files`. `stems.maxErrorLsb` measures the largest absolute difference between the float stem sum and the master, in 16-bit steps. Rounding and strong cancellation can change the result. The command warns above one step.
+
+母带和非静音分轨从零点对齐。重混时先静音母带，各分轨设为 0 dB，关闭自动归一化。分轨沿用母带的增益和淡入淡出，保留了混响，音乐已随旁白压低。替换讲解时，更新原工程里的旁白再导出。单轨峰值可能高于 0 dBFS，请先在浮点环境中相加，避免提前削波。报告里的 `maxErrorLsb` 给出本次重混与 16 位母带的最大采样差。
+
 ## Check levels and timing
 
-The WAV is 16-bit stereo at 48 kHz. Without a loudness target the master only attenuates above the sample ceiling. With a target, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) measures the mix, the script applies a single gain with peak protection, then measures the quantized PCM. Read `integratedLufs` and `truePeakDbtp` in `mix.json`. A `peakLimited` result may fall below the target. Rebalance the strongest transient if needed. For very short or quiet cues that cannot be metered, omit `targetLufs`.
+The master WAV is 16-bit stereo at 48 kHz. Without a loudness target the master only attenuates above the sample ceiling. With a target, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) measures the mix, the script applies a single gain with peak protection, then measures the quantized PCM. Read `integratedLufs` and `truePeakDbtp` in `mix.json`. A `peakLimited` result may fall below the target. Rebalance the strongest transient if needed. For very short or quiet cues that cannot be metered, omit `targetLufs`.
 
 `mix.json` reports scheduled sample positions, imported spans and `framePeaks`. Each value is the maximum absolute left/right mean in one video frame on a 0–1 scale. Opposite phases can cancel. Use it for a waveform, with independent per-channel measurements for level checks. `analyze --peaks` emits the same field after decoding to 48 kHz stereo. Both analyses start at audio sample zero. Account for stream offsets and codec padding when matching an imported movie.
 

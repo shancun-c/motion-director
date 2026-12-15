@@ -242,7 +242,7 @@ def add_events(mix, events, rate, total, seed, room, report):
         ambience(mix, send)
 
 
-def duck_music(mix, voice, rate, settings):
+def duck_music(mix, voice, rate, settings, *, include_voice=True):
     """Look ahead on an offline narration bus. Both music channels share one curve."""
     fields(settings, "depthDb thresholdDb attack hold release", "ducking")
     depth = number(settings.get("depthDb", 10), 0, 96, "ducking.depthDb")
@@ -266,6 +266,9 @@ def duck_music(mix, voice, rate, settings):
         else:
             regions.append([start, end])
     check(regions, "No voice above ducking.thresholdDb. Check the voice track, gain and threshold.")
+    if not include_voice:
+        # The isolated music keeps the gain curve, without adding dry narration.
+        voice = bytes(len(mix))
 
     # In a short pause, use the stronger of the release and the next attack.
     cursor, last = 0, -release
@@ -288,7 +291,7 @@ def duck_music(mix, voice, rate, settings):
                 fullReductionSeconds=[[start / RATE, end / RATE] for start, end in regions])
 
 
-def compose(plan, score, directory):
+def compose(plan, score, directory, *, solo=None):
     rate, total, _ = timeline(plan)
     check(plan["audio"] != "none", "Plan audio policy is none")
     check(total / rate <= 300, "Mix short pieces of up to five minutes at a time")
@@ -309,7 +312,10 @@ def compose(plan, score, directory):
         add_events(mix, notes, rate, total, seed, room, report["events"])
 
     files, notes = source_groups(tracks, events)
-    if "ducking" not in score:
+    if solo is not None and (solo != "music" or "ducking" not in score):
+        check(solo in files, "Use solo music, voice or effect")
+        layer(files[solo], notes.get(solo, []))
+    elif "ducking" not in score:
         layer(tracks, events)
     else:
         check(files["voice"], "Ducking needs a local track with role voice")
@@ -317,15 +323,21 @@ def compose(plan, score, directory):
         layer(files["music"], notes["music"])
         voice = array("f", [0]) * (2 * length)
         add_tracks(voice, files["voice"], directory, rate, total, report["tracks"])
-        report["ducking"] = duck_music(mix, voice, rate, score["ducking"])
+        report["ducking"] = duck_music(mix, voice, rate, score["ducking"], include_voice=solo is None)
         del voice
         # Add effects, including their room tails, after the music gain change.
-        layer(files["effect"], notes["effect"])
+        if solo is None:
+            layer(files["effect"], notes["effect"])
     fades(mix, score, rate)
     return mix, report
 
 
 def master(mix, score, report):
+    return _master(mix, score, report)[0]
+
+
+def _master(mix, score, report):
+    """Return the usual PCM and the exact multiplier in normalized WAV units."""
     peak = max(map(abs, mix))
     check(isfinite(peak) and peak > 0, "Empty or non-finite mix")
     ceiling = number(score.get("ceilingDb", -2), -30, -.1, "ceilingDb")
@@ -348,7 +360,7 @@ def master(mix, score, report):
         pcm.byteswap()
     if "targetLufs" in score:
         report["integratedLufs"], report["truePeakDbtp"] = measure(pcm, "s16le")
-    return pcm
+    return pcm, factor / 32768
 
 
 def save_wav(path, pcm):
@@ -363,6 +375,62 @@ def save_json(path, value):
     with path.open("x", encoding="utf-8") as out:
         json.dump(value, out, indent=2, ensure_ascii=False, allow_nan=False)
         out.write("\n")
+
+
+def save_float_wav(path, samples):
+    """IEEE float WAV (format 3). Preserve levels above full scale for remixing."""
+    from struct import pack
+    size = len(samples) * 4
+    with path.open("xb") as stream:
+        stream.write(pack("<4sI4s", b"RIFF", size + 50, b"WAVE"))
+        stream.write(pack("<4sIHHIIHHH", b"fmt ", 18, 3, 2, RATE, RATE * 8, 8, 32, 0))
+        stream.write(pack("<4sII4sI", b"fact", 4, len(samples) // 2, b"data", size))
+        if sys.byteorder != "little":
+            samples = samples[:]
+            samples.byteswap()
+        samples.tofile(stream)
+
+
+def stems(plan, score, directory, out):
+    """Keep the original summation order for the master. Solo roles only on request."""
+    from tempfile import TemporaryDirectory
+
+    mix, report = compose(plan, score, directory)
+    pcm, scale = _master(mix, score, report)
+    files, notes = source_groups(score.get("tracks", []), score.get("events", []))
+    roles = [role for role in files if files[role] or notes.get(role)]
+    if len(roles) > 1:
+        mix = None
+    buses, entries = {}, {}
+    for role in roles:
+        bus = mix if mix is not None else compose(plan, score, directory, solo=role)[0]
+        for i, value in enumerate(bus):
+            bus[i] = value * scale
+        check(all(map(isfinite, bus)), f"Non-finite {role} stem")
+        peak = max(map(abs, bus))
+        if peak:
+            buses[role] = bus
+            entries[role] = dict(file=f"{role}.wav", peakDbfs=to_db(peak), aboveFullScale=peak > 1)
+    check(buses, "All stems are silent")
+
+    # Compare the stored float32 values to the signed 16-bit reference, per channel.
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    error = max(abs(sum(row) * 32768 - sample) for row, sample in zip(zip(*buses.values()), pcm))
+    if sys.byteorder != "little":
+        pcm.byteswap()
+    report["stems"] = dict(master="master.wav", format="pcm_f32le", files=entries, maxErrorLsb=error)
+    # Publish the set together. An interrupted write must not look like a complete mix.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".stems-", dir=out.parent) as temporary:
+        folder = Path(temporary)
+        save_wav(folder / "master.wav", pcm)
+        for role, bus in buses.items():
+            save_float_wav(folder / entries[role]["file"], bus)
+        save_json(folder / "mix.json", report)
+        check(not out.exists() and not out.is_symlink(), "Choose a fresh output path")
+        folder.rename(out)
+    return report
 
 
 def library(directory):
@@ -387,15 +455,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     render = commands.add_parser("render", help="Mix a frame-based score to a new stereo WAV")
-    render.add_argument("plan", type=Path)
-    render.add_argument("score", type=Path)
+    split = commands.add_parser("stems", help="Write the master and aligned float WAVs to a new directory")
+    for command in (render, split):
+        command.add_argument("plan", type=Path)
+        command.add_argument("score", type=Path)
     render.add_argument("--report", type=Path, help="Write the cue sheet and level measurements")
     previews = commands.add_parser("library", help="Export audition WAVs and index.json to a fresh directory")
     analyze = commands.add_parser("analyze", help="Estimate onsets and a constant tempo from local audio")
     analyze.add_argument("source", type=Path)
     analyze.add_argument("--fps", default="30", help="Output grid fps, e.g. 30000/1001")
     analyze.add_argument("--peaks", action="store_true", help="Include a mono amplitude envelope per frame")
-    for command in (render, previews, analyze):
+    for command in (render, split, previews, analyze):
         command.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -413,16 +483,27 @@ def main():
                 result["framePeaks"] = frame_peaks(decode(args.source, RATE, 2, 300), rate)
             save_json(args.out, result)
         else:
-            check(args.out.suffix.lower() == ".wav", "Output must be a WAV file")
-            if args.report:
-                check(not args.report.exists() and not args.report.is_symlink()
-                      and args.report.resolve() != args.out.resolve(), "Choose a fresh, distinct report path")
+            if args.command == "render":
+                check(args.out.suffix.lower() == ".wav", "Output must be a WAV file")
+                if args.report:
+                    check(not args.report.exists() and not args.report.is_symlink()
+                          and args.report.resolve() != args.out.resolve(), "Choose a fresh, distinct report path")
             plan = json.loads(args.plan.read_text(encoding="utf-8"))
             score = json.loads(args.score.read_text(encoding="utf-8"))
-            mix, report = compose(plan, score, args.score.parent)
-            save_wav(args.out, master(mix, score, report))
-            if args.report:
-                save_json(args.report, report)
+            if args.command == "stems":
+                report = stems(plan, score, args.score.parent, args.out)
+                details = report["stems"]
+                print(f'Maximum stem sum error is {details["maxErrorLsb"]:.4f} 16-bit LSB')
+                if details["maxErrorLsb"] > 1:
+                    print("Sum differs by over one quantization step. Check cancellation and source changes.")
+                above = [role for role, item in details["files"].items() if item["aboveFullScale"]]
+                if above:
+                    print(f'Peaks exceed 0 dBFS in {", ".join(above)}. Keep levels in floating point until summed.')
+            else:
+                mix, report = compose(plan, score, args.score.parent)
+                save_wav(args.out, master(mix, score, report))
+                if args.report:
+                    save_json(args.report, report)
             print(f'{report["samples"]} stereo samples/channel at {RATE} Hz, peak {report["peakDbfs"]} dBFS')
             if report["peakLimited"] and "targetLufs" in score:
                 print(f'Peak ceiling took priority. Measured {report["integratedLufs"]} LUFS.')
