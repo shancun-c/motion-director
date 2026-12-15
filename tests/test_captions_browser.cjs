@@ -33,10 +33,11 @@ const cases = [
   {id:"overflow",w:640,h:360,size:260}
 ];
 
-function python(args,input) {
+function python(args) {
   const run = spawnSync(process.env.PYTHON || "python3",args,{
-    encoding:"utf8", input, env:{...process.env, TMPDIR:root, PYTHONDONTWRITEBYTECODE:"1"}
+    encoding:"utf8", timeout:30000, env:{...process.env, TMPDIR:root, PYTHONDONTWRITEBYTECODE:"1"}
   });
+  if (run.error) throw run.error;
   assert.equal(run.status,0,run.stderr);
   return run.stdout;
 }
@@ -81,16 +82,18 @@ function build({id,w,h,mode="both",position="bottom",size=48}) {
 }
 
 function checkGeometry(destination,layout) {
+  const boxes = path.join(destination,"layout.json");
+  fs.writeFileSync(boxes,JSON.stringify(layout));
   const code = [
     "import json,sys",
     "sys.path.insert(0,sys.argv[1])",
     "import review",
     "p=json.load(open(sys.argv[2],encoding='utf-8'))",
     "a=review.Audit(p,review.timeline(p)[0])",
-    "review.check_layout(json.load(sys.stdin),a)",
+    "review.check_layout(json.load(open(sys.argv[3],encoding='utf-8')),a)",
     "print(json.dumps(a.warnings))"
   ].join("\n");
-  const warnings = python(["-c",code,scripts,path.join(destination,"plan.json")],JSON.stringify(layout));
+  const warnings = python(["-c",code,scripts,path.join(destination,"plan.json"),boxes]);
   fs.writeFileSync(path.join(destination,"warnings.json"),warnings);
   return JSON.parse(warnings);
 }
@@ -175,8 +178,7 @@ async function exercise(page,item) {
     if (id==="sidecar" || f<15 || f>=150) {
       assert.deepEqual(plates,[]);
       assert.deepEqual(texts,[]);
-    }
-    else {
+    } else {
       const index=f<60?0:f<105?1:2;
       const extra=["overlap","split","crowded"].includes(id) && f>=120 && f<135 ? "另一位说话者" : "";
       assert.equal(plates.length,extra && id!=="overlap"?2:1);
