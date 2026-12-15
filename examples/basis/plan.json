@@ -1,0 +1,21 @@
+{
+  "title": "跌 20% 再涨 20%，能回本吗？",
+  "width": 1920, "height": 1080, "fps": 30, "audio": "required",
+  "style": "ledger",
+  "shots": [
+    {"id": "question", "frames": 105, "expect": "并置先跌 20% 和再涨 20%，提出回本问题，清楚标注教学模拟。"},
+    {"id": "loss", "frames": 150, "expect": "初始值 100，减少 20，剩下 80。能看出第一步以 100 为基数。"},
+    {"id": "bounce", "frames": 150, "expect": "第二次以 80 为基数，只增加 16，结果 96 距离起点还差 4。"},
+    {"id": "denominator", "frames": 150, "expect": "明确回到 80 重新计算。缺口 20 除以 80，所需涨幅为 25%。"},
+    {"id": "recover", "frames": 165, "expect": "从 80 涨 25% 回到 100。终帧同时可读比较结果与模拟标识。"}
+  ],
+  "qc": {
+    "safe": [0.05, 0.05, 0.05, 0.05], "min_text_px": 28,
+    "cues": [
+      {"id": "low", "frame": 195, "tolerance": 3},
+      {"id": "short", "frame": 375, "tolerance": 3},
+      {"id": "rate", "frame": 525, "tolerance": 3},
+      {"id": "home", "frame": 645, "tolerance": 3}
+    ]
+  }
+}

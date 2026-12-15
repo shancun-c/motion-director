@@ -1,0 +1,22 @@
+{
+  "title": "Timbre 01",
+  "width": 1920, "height": 1080, "fps": 30, "audio": "required",
+  "style": "alloy",
+  "shots": [
+    {"id": "press", "frames": 120, "expect": "Macro on the metal grille and orange record switch. Physical press at 45."},
+    {"id": "listen", "frames": 135, "expect": "Reveal the recorder. Four distinct attacks start at 150, 171, 195 and 222."},
+    {"id": "select", "frames": 135, "expect": "Transfer the waveform into the editor. The selection encloses all four notes."},
+    {"id": "trim", "frames": 150, "expect": "Trim only the edges, close the gap and cue playback. No notes lost."},
+    {"id": "replay", "frames": 120, "expect": "The four accents return in order at 540, 561, 585 and 612."},
+    {"id": "signature", "frames": 120, "expect": "Resolve to the product and the Timbre 01 wordmark. Let the final sound decay."}
+  ],
+  "qc": {
+    "safe": [0.05, 0.05, 0.05, 0.05], "min_text_px": 24,
+    "cues": [
+      {"id": "record", "frame": 45, "tolerance": 3},
+      {"id": "attack", "frame": 150, "tolerance": 3},
+      {"id": "cut", "frame": 420, "tolerance": 3},
+      {"id": "reprise", "frame": 540, "tolerance": 3}
+    ]
+  }
+}

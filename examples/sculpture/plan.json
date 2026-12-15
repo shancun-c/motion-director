@@ -1,0 +1,33 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "required",
+  "shots": [
+    {
+      "id": "glaze",
+      "frames": 120,
+      "expect": "Macro view of cobalt glaze and vermilion bead. The first rotation starts at frame 30, reaching its neighbours by frame 90."
+    },
+    {
+      "id": "relay",
+      "frames": 120,
+      "expect": "Oblique wide view. A torsion wave travels down the ceramic loom. Moving shadows describe the space between the plates."
+    },
+    {
+      "id": "tide",
+      "frames": 120,
+      "expect": "Overhead view. The cadence compresses, reverses and reopens a corridor. Keep the moving bead visible on the centreline."
+    },
+    {
+      "id": "eye",
+      "frames": 150,
+      "expect": "Fly through the apertures. The bead passes the lens around frame 450. No camera intersection with solid plates."
+    },
+    {
+      "id": "solar",
+      "frames": 90,
+      "expect": "Axial view. The rings align as a rosette. One last ceramic accent at frame 555, with room for the resonance to decay."
+    }
+  ]
+}
