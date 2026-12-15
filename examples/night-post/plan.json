@@ -1,0 +1,37 @@
+{
+  "title": "夜邮",
+  "subtitle": "NIGHT POST",
+  "width": 1920, "height": 1080, "fps": 30, "audio": "required",
+  "style": "nocturne",
+  "modules": ["print.js", "range.js", "train.js", "letter.js", "cabin.js", "dawn.js"],
+  "fonts": [
+    {"id":"post", "file":"night-post.ttf", "roles":["display"], "weight":400,
+     "sha256":"d9047b7e762ce7b64d080428e1af7ed3ce0aa009f29bb4d39a22bfbf2ce67b87",
+     "required":"夜邮 · NIGHT POST 24", "credit":"Night Post Display · original contours, MIT",
+     "notice":"LETTERING-LICENSE.txt"}
+  ],
+  "shots": [
+    {"id":"imprint","frames":90,"expect":"A red cancellation falls on the paper at frame 36. Follow the moon into the printed landscape."},
+    {"id":"moon","frames":120,"expect":"The picture wakes up. A scarlet electric train comes onto the arches at 128 and moves east above its reflection."},
+    {"id":"tracks","frames":135,"expect":"Follow the wheels across a joint at 225 and travel along the carriage. A bridge girder wipes the view."},
+    {"id":"letter","frames":165,"expect":"A moving lamp shines through the window onto the letter at 420. The carriage enters a tunnel."},
+    {"id":"firstlight","frames":150,"expect":"At frame 537 the tunnel mouth reaches almost half the frame width. Approach the station at sunrise."},
+    {"id":"night-post","frames":60,"expect":"Keep the morning scene alive in the stamp. Strike it on the chord at 660. Read 夜邮 and NIGHT POST."}
+  ],
+  "qc": {
+    "loudness_lufs":[-20,-18], "max_true_peak_dbtp":-2, "min_text_px":28,
+    "cues": [
+      {"id":"postmark","frame":36,"tolerance":2},
+      {"id":"trestle","frame":128,"tolerance":2},
+      {"id":"rail-joint","frame":225,"tolerance":2},
+      {"id":"lamplight","frame":420,"tolerance":2},
+      {"id":"tunnel","frame":537,"tolerance":2},
+      {"id":"title","frame":660,"tolerance":2}
+    ],
+    "reads": [
+      {"id":"title","text":"夜邮","start":669,"end":720},
+      {"id":"translation","text":"NIGHT POST","start":669,"end":720}
+    ],
+    "strokes":"all"
+  }
+}
