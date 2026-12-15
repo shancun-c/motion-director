@@ -10,6 +10,11 @@ import sys
 from tempfile import TemporaryDirectory
 import zipfile
 
+if __package__:
+    from . import downloads
+else:
+    import downloads
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "skills/motion-director/"
 TOP = {".gitignore", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md"}
@@ -159,6 +164,10 @@ def build(out, collection=None, with_notes=False):
         (folder/"build.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
         sums = "".join(f"{p['sha256']}  {p['name']}\n" for p in packages)
         (folder/"SHA256SUMS").write_text(sums,encoding="utf-8")
+        if "tools/downloads.html" in files:
+            template = files["tools/downloads.html"].decode("utf-8")
+            for name, content in downloads.pages(report, template).items():
+                (folder/name).write_text(content, encoding="utf-8")
         if out.exists() or out.is_symlink():
             raise ValueError("Output directory already in use")
         folder.rename(out)

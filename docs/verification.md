@@ -35,6 +35,10 @@ work/qa-env/bin/python -m pip install -r "$SKILL/scripts/font-requirements.txt" 
 work/qa-env/bin/python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
+本轮在一份独立的 macOS Python 3.12 环境里遇到过 `CERTIFICATE_VERIFY_FAILED`。先确认是证书验证失败。若本机有受信任的 PEM 根证书包，可在该次 `pip install` 命令加上 `--cert` 和文件路径。本机用 `--cert /etc/ssl/cert.pem` 完成了可选依赖安装，随后运行 `python -m pip check`。保留 HTTPS 验证。
+
+For a certificate-chain error, use a trusted CA bundle for that installation. The [pip HTTPS guide](https://pip.pypa.io/en/stable/topics/https-certificates/) describes the `--cert` option. The macOS path above is an example. Keep TLS verification enabled. The built-in titles, gallery, review desk and ordinary Studio production do not need these optional Python packages.
+
 ### Browser and picture tests
 
 Set `HYPERFRAMES_BROWSER_PATH` to the browser executable. macOS Chrome commonly uses `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. If `TOOLS` already contains the [project setup](../skills/motion-director/references/studio.md#local-renderer), skip the setup line and use that directory.
@@ -105,5 +109,9 @@ python3 tools/package_release.py --out work/distributions
 在完整 Git 仓库内执行。命令只读取当前 `HEAD` 中的受追踪文件，不包含尚未提交的本地改动。新增文件类型、目录和二进制素材需要在代码审查时更新打包清单。生成的 `motion-director.zip` 解压后是一层 `motion-director/`，另一个 `motion-director-source.zip` 包含完整可编辑源码、示例和测试。先校验包，再复制到新目录。该脚本只生成本地文件，不创建标签或发布。
 
 With a trusted, cleared [screening list](../skills/motion-director/references/library.md#screening-room), add `--collection films.json` for a third ZIP containing the viewing edition. Only add `--with-notes` to include approved public director's notes. The viewing ZIP is built from the packaged Skill and the selected local viewing copies. Extract it fully and open `motion-director-screening/index.html`.
+
+打包后可直接打开输出目录的 `index.html` 或 `index.en.html`。两页可以离线使用，附有安装说明、按包展开的文件数与摘要。两种语言共用同一份 `build.json`。没有指定放映清单时，页面只列 Skill 和源码。
+
+Open either index in the output folder to pick a ZIP. Keep the two HTML files next to `build.json`, `SHA256SUMS` and the archives. The pages use relative links and work without a server or JavaScript. The screening option appears only if a viewing ZIP was built.
 
 `build.json` records the source commit, byte sizes, member counts and archive hashes. Verify `SHA256SUMS` against a trusted copy. On macOS run `shasum -a 256 -c SHA256SUMS` inside the output directory. Rebuild from a reviewed commit and verify again after any changes. A digest can detect different bytes. It cannot establish authorship or permission.

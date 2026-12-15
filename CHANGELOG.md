@@ -20,6 +20,7 @@ This development line covers direction, production, revision and delivery. Insta
 - **画面批注** · 在双语审片页上点选原图位置、记录意见。改稿后用批注定位前后帧，并排放大同一区域。Export [frame notes](skills/motion-director/references/review.md#frame-notes) bound to a master and carry them into a revision comparison.
 - **修订与交接** · 对比两版画面，按相同条件复查声音、笔画和受保护帧段。工程包附清单和摘要，可另做便携放映目录。[Compare and recheck](skills/motion-director/references/review.md#recheck-a-revision) cuts, verify [source packages](skills/motion-director/references/handoff.md) or export a [viewing edition](skills/motion-director/references/library.md#portable-screening).
 - **交付清单** · 批量核对放映目录。逐帧解码，比较审片 PNG 与对应帧，核对可编辑工程和已链接的预览。A [bilingual delivery index](skills/motion-director/references/handoff.md#delivery-index) with per-file digests, matched stills and links to flagged frames.
+- **安装与分发** · [本地打包](docs/verification.md#package-from-git)从已提交的源码生成安装包、源码包和可选放映包，附两种语言的离线下载页与文件校验值。The committed snapshot produces separate install, source and optional screening archives with bilingual offline instructions and SHA-256 checksums.
 - **示例** · [九组原创工程](README.md#拆开看九个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Nine worked productions cover product films, simulated charts, 3D, animated illustration and editing.
 
 ### Changed / 改进

@@ -58,6 +58,15 @@ python3 "$SKILL/scripts/review.py" "$PROJECT/plan.json" "$OUT/solar-loom.mp4" \
 
 只需一个成片文件时，渲染完整场景可直接加 `--audio "$OUT/score.wav"` 并写到新的 MP4。For a one-step export, add that option to the full scene render and skip the separate mux. Check the delivery file against the full plan.
 
+复现放映版时，这台机器的 FFmpeg 8.1 在第一次写入 MP4 时记录了指定的 AAC 峰值码率。放映版是在重新封装后留存的。以下命令直接复制已编码的音视频流，另存一份供比对。先后两份文件的 600 个视频包和 939 个音频包按内容、时间和长度逐一相等。只有重新封装后，文件摘要才与放映版相同。改配乐或换机器请重新审片。
+
+When comparing to the screening edition, one extra stream copy matched its container metadata on this machine. The first mux already had the same video and audio packet payloads, timestamps and durations. Verify any new delivery against its own report. Byte identity across different encoders or GPUs is not guaranteed.
+
+```sh
+ffmpeg -v error -xerror -nostdin -n -i "$OUT/solar-loom.mp4" \
+  -map 0:v -map '0:a?' -c copy -movflags +faststart "$OUT/screening.mp4"
+```
+
 ## 改成另一支片 · Recompose
 
 - 先定轮廓。改 `geometry.profile` 和 `aperture`，再调 `pitch` 的开合。检查最窄处是否能让珠子和镜头通过。Shape the silhouette and spacing before animating the camera. Test clearance at the narrowest opening.
