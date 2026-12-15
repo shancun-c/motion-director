@@ -77,6 +77,64 @@
     return point;
   });
 
+  // Use the same similarity transform for the artwork and for the two contacts.
+  register("ui.gesture", (s,o,p) => {
+    const {from,to=from,content,pressure=1,release=0,radius=58,ink="#ffffff",
+           fill="rgba(36,40,44,.22)",accent=s.theme.accent} = o;
+    const valid = pts => Array.isArray(pts) && (pts.length===1 || pts.length===2) &&
+      pts.every(v=>Array.isArray(v) && v.length===2 && v.every(Number.isFinite));
+    if (!valid(from) || !valid(to) || from.length!==to.length || !(radius>0) ||
+        ![pressure,release,radius].every(Number.isFinite))
+      throw Error("Use one or two matching contact pairs, a positive radius and finite pressure and release");
+    const center = pts=>pts[0].map((v,i)=>(v+pts.at(-1)[i])/2);
+    const src=center(from), dst=center(to);
+    const u=clamp(p), target=src.map((v,i)=>mix(v,dst[i],u));
+    let angle=0, scale=1;
+    if (from.length===2) {
+      const vector=pts=>pts[1].map((v,i)=>v-pts[0][i]);
+      const [x,y]=vector(from), [a,b]=vector(to);
+      const first=Math.hypot(x,y), last=Math.hypot(a,b);
+      if (!first || !last) throw Error("Separate the two contacts at each end");
+      angle=u*Math.atan2(x*b-y*a,x*a+y*b);
+      scale=Math.exp(Math.log(last/first)*u);
+    }
+    const transform = ([x,y])=>[
+      target[0]+scale*((x-src[0])*Math.cos(angle)-(y-src[1])*Math.sin(angle)),
+      target[1]+scale*((x-src[0])*Math.sin(angle)+(y-src[1])*Math.cos(angle))
+    ];
+    const state = {center:target,scale,angle,points:from.map(transform),transform};
+    if(content) s.scope(c=>{
+      c.translate(...target);
+      c.rotate(angle);
+      c.scale(scale,scale);
+      c.translate(-src[0],-src[1]);
+      content(s,state);
+    });
+    const t=clamp(pressure), up=clamp(release);
+    for(const [x,y] of state.points) s.scope(c=>{
+      const ring=(rad,color,line)=>{
+        c.beginPath();
+        c.arc(x,y,rad,0,MD.TAU);
+        c.strokeStyle=color;
+        c.lineWidth=line;
+        c.stroke();
+      };
+      if(t>0) s.scope(()=>{
+        c.globalAlpha*=t;
+        const r=radius*(.68+.32*t);
+        s.circle(x,y,r,fill);
+        ring(r,"rgba(0,0,0,.27)",radius*.15);
+        ring(r,ink,radius*.075);
+        s.circle(x,y,radius*.16,ink);
+      });
+      if(up>0 && up<1) {
+        c.globalAlpha*=1-up;
+        ring(radius*(.83+ease.release(up)*.83),accent,radius*.083);
+      }
+    });
+    return state;
+  });
+
   // Scroll real rows under a fixed lens without recreating adjacent content at the selection.
   register("ui.picker", (s,o,p) => {
     const {x,y,w,items,row=112,from=0,to=items.length-1,visible=5,renderRow} = o;

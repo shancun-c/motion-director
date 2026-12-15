@@ -27,10 +27,14 @@ Search terms are combined. The [index](../assets/library/catalog.json) provides 
 | `cut` | Following a circular edge, a set of slats or a shared rectangle into new content | `cut.iris`, `cut.shutters`, `cut.match` |
 | `camera` | Reframing an object or moving multiple planes at different rates | `camera.dolly`, `camera.parallax` |
 | `chart` | Revealing recorded points, a baseline change, discrete units or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket` |
-| `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.picker` |
+| `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.gesture`, `ui.picker` |
 | `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
 | `fx` | Applying grain, casting light, gathering particles or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter` |
 | `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
+
+## Touch gestures
+
+For a single drag, supply `from:[[x0,y0]]` and `to:[[x1,y1]]` to `ui.gesture`. The two-contact form uses two distinct points at each end. It translates the midpoint, rotates through the shorter angle and interpolates zoom geometrically. Supply `content:(s,state)=>{…}` to draw the transformed map or photo under the contacts. Move a fixed-size label with `state.transform([x,y])` on the returned state after the draw. Use `pressure` from 0 to 1 for the press and `release` from 0 to 1 for the lift ripple. Keep contacts in matching order. See `library.py show ui.gesture --code` for a complete pin and map.
 
 ## Compose a shot
 

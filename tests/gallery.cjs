@@ -95,6 +95,60 @@ async function frames(page) {
   assert.deepEqual(log,[]);
 }
 
+async function mechanics(page){
+  const result=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=960;canvas.height=540;
+    const stage=new MD.Stage(canvas,{style:"alloy",fps:30,shots:[{frames:90,id:"test"}]});
+    const from=[[125,787],[653,822]], to=[[30,227],[1604,979]], pin=[437,680];
+    const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const project=(matrix,[x,y])=>{
+      const p=matrix.transformPoint({x,y});
+      return [p.x/stage.scale,p.y/stage.scale];
+    };
+    let peak=0, count=0, samples=0;
+    for(const f of [...Array(90).keys(),45,0,89])stage.draw(f,s=>{
+      for(const n of [1,2]){
+        const start=from.slice(0,n),end=to.slice(0,n),p=s.at(0,90,"glide");
+        const state=s.use("ui.gesture",{from:start,to:end,p,content:(layer,gesture)=>{
+          const matrix=layer.c.getTransform();
+          for(const v of [...start,pin]){
+            peak=Math.max(peak,distance(gesture.transform(v),project(matrix,v)));
+            count++;
+          }
+        }});
+        if(f===0 || f===89)state.points.forEach((v,i)=>{
+          if(distance(v,f?end[i]:start[i])>1e-6)throw Error("Gesture missed the contact");
+        });
+      }
+      const before=s.boxes.length;
+      const center=s.use("fx.shutter",{samples:5,content:layer=>{
+        samples++;
+        layer.text("Frame",100,500,{id:"timed"});
+        if(layer.local<0||layer.local>89)throw Error("Exposure crossed the shot boundary");
+        return layer.frame;
+      }});
+      if(center!==f||s.boxes.length!==before+1)throw Error("Wrong center exposure");
+    });
+    const invalid=[
+      ["ui.gesture",{from:[]}],["ui.gesture",{from,to:[to[0]]}],
+      ["ui.gesture",{from,to:[to[0],to[0]]}],["ui.gesture",{from:[[2,NaN]]}],
+      ["fx.shutter",{samples:4,content:()=>{}}],["fx.shutter",{exposure:5,content:()=>{}}],
+      ["fx.shutter",{content:s=>s.use("fx.shutter",{content:()=>{}})}]
+    ];
+    for(const [id,o] of invalid){
+      let failed=false;
+      try{stage.use(id,o);}catch{failed=true;}
+      if(!failed)throw Error("Accepted invalid "+id);
+    }
+    return {peak,count,samples,rejections:invalid.length};
+  });
+  console.log("Gesture and exposure",result);
+  assert.equal(result.count,465);
+  assert.equal(result.samples,465);
+  assert.ok(result.peak<.001);
+}
+
 async function ui(page){
   await page.setViewport({width:390,height:844,deviceScaleFactor:1});
   const size=async()=>page.evaluate(()=>({
@@ -191,6 +245,7 @@ async function ui(page){
     page.setDefaultTimeout(7000);
     await page.goto(url+"#library");
     assert.deepEqual(errors,[]);
+    await mechanics(page);
     await ui(page);
     assert.deepEqual(errors,[]);
     if(!brief)await frames(page);

@@ -296,6 +296,22 @@
       "tags": "按钮 鼠标 点击 手势 press click pointer gesture"
     },
     {
+      "id": "ui.gesture",
+      "name": "Pinch and rotate",
+      "zh": "双指缩放旋转",
+      "style": "alloy",
+      "title": "西码头",
+      "english": "West Quay",
+      "score": "travel",
+      "source": "studio/ui.js",
+      "example": "library/demos/ui.gesture.js",
+      "required": ["from"],
+      "optional": ["to", "content", "pressure", "release", "radius", "ink", "fill", "accent"],
+      "description": "Use one or two contacts to pan, pinch and rotate artwork. Return a point transform for attached labels.",
+      "detail": "单指平移或双指缩放旋转，图层与触点共享坐标变换。返回映射函数供图钉、注记跟随。",
+      "tags": "手机 触摸 手势 拖拽 地图 缩放 双指 手机界面 pan pinch zoom rotate touch contacts map"
+    },
+    {
       "id": "ui.picker",
       "name": "Selection wheel",
       "zh": "滚动选择器",
