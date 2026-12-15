@@ -65,6 +65,16 @@ def plan_for(source, portrait=False, short_side=None, silent=False):
     if plan["style"] not in read(LOOKS/"index.json"):
         raise ValueError("Unknown studio style "+plan["style"])
     w, h = plan["width"], plan["height"]
+    if "sequence" in plan or "sequence_sha256" in plan:
+        recipe = source/"edit.json"
+        if (plan.get("sequence") != "edit.json" or recipe.is_symlink() or not recipe.is_file()
+                or plan.pop("sequence_sha256", None) != media.digest(recipe)):
+            raise ValueError("Missing or changed edit.json. Rebuild with sequence.py in a fresh folder.")
+    if "assets" in plan:
+        if not isinstance(plan["assets"], list):
+            raise ValueError("plan.assets must list local images or clips")
+        plan["assets"] = [media.variants(item, w, h)[-1 if portrait else 0]
+                          for item in plan["assets"]]
     qc = plan.get("qc", {})
     tall = plan.pop("portrait_qc", {})
     if not isinstance(tall, dict) or set(tall) - {"regions", "reads", "strokes", "safe", "min_text_px"}:

@@ -20,6 +20,8 @@ python3 "$SKILL/scripts/handoff.py" pack island --include-media --out island-wit
 
 [Local type](studio.md#local-type) goes into both the editable project and its preview. Confirm font embedding and file redistribution terms separately. A font notice in the manifest records the supplied text and cannot grant permission. For restricted type deliver only a cleared master or use an authorized alternative, then recheck the layout.
 
+[镜头表工程](sequence.md)会带上 `source/edit.json` 和两个画幅用到的全部原件。修改镜头表后重新生成新工程，另行合并手改的画面和配乐。The source package keeps the recipe and both full takes, including the alternate orientation. Keep private or uncleared material outside even the unused tail of each clip.
+
 ## Include a reviewed export
 
 Including a master requires ffprobe. The collector checks the copied MP4 for a video stream and compares the review page’s embedded report with `report.json`. New Studio receipts also pin the page bytes. Older receipts still work. Keep `notes.md` editable for the reviewer.

@@ -162,6 +162,8 @@ Keep short, cleared SDR sources in the project. Add this optional field to a pla
 
 Draw `s.image("harbor",{x:0,y:0,w:s.w,h:s.h,fit:"cover",focus:[.6,.4]})` and `s.image("mark",{x:95,y:90,w:240,h:100,fit:"contain"})` in scene order. `focus` aligns the same fractional point of source and destination. Optional `radius` clips rounded corners. The returned visible rectangle uses local design units. `s.asset(id)` returns a decoded image or `null` outside its active interval. An undeclared ID throws. Plan other layers around the subject, check critical crops and reserve protected artwork.
 
+For a horizontal plan, optional `"portrait":{"file":"media/harbor-tall.mp4","from":6,"credit":"Original tall take"}` on an asset selects a separate source with `--portrait`. Only `file`, `from`, `format`, `maxSide` and `credit` may vary. Declare the second credit explicitly. Both sources use the same ID, media kind, start and duration. To edit clips, stills and titles on a simple shared timeline, see [cut to picture](sequence.md).
+
 ### Keep annotations on cropped subjects
 
 A center crop moves the subject relative to the frame. Normalize the measured point against the **displayed source picture**, after rotation and pixel-aspect correction. If a study records pixel indices, use the center of each sample, for example `u=(x+.5)/width`. Coordinates measured from the edges of the image already include that half pixel. Draw the marker under the same parent transform as the picture.

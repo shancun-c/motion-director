@@ -30,6 +30,23 @@ def integer(value, label, minimum=0):
     return value
 
 
+def variants(item, width, height):
+    """Keep one timeline and asset ID while using alternate, native portrait media."""
+    if not isinstance(item, dict):
+        raise ValueError("Each asset must be an object")
+    if "portrait" not in item:
+        return (item,)
+    base = {k: v for k, v in item.items() if k != "portrait"}
+    alternate = item["portrait"]
+    if width <= height:
+        raise ValueError("Declare an asset's portrait alternative on a horizontal plan")
+    if (not isinstance(alternate, dict) or set(alternate) - {"file","from","format","maxSide","credit"}
+            or not isinstance(alternate.get("file"), str) or not alternate["file"].strip()):
+        raise ValueError("Set a portrait file with optional from, format, maxSide and credit")
+    # The alternate file may have different rights. Never inherit the original credit.
+    return base, {**base, "credit": "", **alternate}
+
+
 def resolve(item, source, total, edge):
     if not isinstance(item, dict):
         raise ValueError("An asset must be an object")
