@@ -49,6 +49,9 @@ python3 "$SKILL/scripts/boards.py" --styles nocturne cutout press \
   --title "岛的声音" --subtitle "Island Frequencies" --frames 15 62 112 \
   --tools "$TOOLS" --out work/qa-boards
 node tests/boards.cjs work/qa-boards "$TOOLS"
+python3 "$SKILL/scripts/studio.py" new work/qa-title --style nocturne
+python3 "$SKILL/scripts/studio.py" preview work/qa-title --out work/qa-monitor
+node tests/monitor.cjs "$TOOLS" work/qa-monitor
 python3 tests/visibility.py --tools "$TOOLS" --out work/qa-visibility
 python3 tests/strokes.py --tools "$TOOLS" --out work/qa-strokes
 work/qa-env/bin/python tests/fonts.py --tools "$TOOLS" --out work/qa-fonts
@@ -86,3 +89,15 @@ These checks exercise the gallery, direct and reverse seeks, board previews, sou
 The original code and examples use the [project license](../LICENSE). Renderer dependencies are installed separately. Check their own terms before distributing an assembled composition. For a project delivery use the declared-input collector and inspect every listed file. User-provided media, score stems and typefaces require their own clearance.
 
 Technical references include [HyperFrames](https://github.com/heygen-com/hyperframes), its [deterministic rendering notes](https://hyperframes.heygen.com/concepts/determinism) and the [FFmpeg filter manual](https://ffmpeg.org/ffmpeg-filters.html). The initial project also cited [Dominik Kundel](https://x.com/dkundel/status/2131522632688291959) and [slash1sol](https://x.com/slash1sol/status/2132187700958572639) as workflow references. These sources are separate from the original example artwork and audio.
+
+## Package from Git
+
+```sh
+python3 tools/package_release.py --out work/distributions
+```
+
+在完整 Git 仓库内执行。命令只读取当前 `HEAD` 中的受追踪文件，不包含尚未提交的本地改动。新增文件类型、目录和二进制素材需要在代码审查时更新打包清单。生成的 `motion-director.zip` 解压后是一层 `motion-director/`，另一个 `motion-director-source.zip` 包含完整可编辑源码、示例和测试。先校验包，再复制到新目录。该脚本只生成本地文件，不创建标签或发布。
+
+With a trusted, cleared [screening list](../skills/motion-director/references/library.md#screening-room), add `--collection films.json` for a third ZIP containing the viewing edition. Only add `--with-notes` to include approved public director's notes. The viewing ZIP is built from the packaged Skill and the selected local viewing copies. Extract it fully and open `motion-director-screening/index.html`.
+
+`build.json` records the source commit, byte sizes, member counts and archive hashes. Verify `SHA256SUMS` against a trusted copy. On macOS run `shasum -a 256 -c SHA256SUMS` inside the output directory. Rebuild from a reviewed commit and verify again after any changes. A digest can detect different bytes. It cannot establish authorship or permission.
