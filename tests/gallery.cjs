@@ -1,5 +1,7 @@
 /* Run against a freshly exported, trusted gallery. Uses the same local Chrome as the renderer. */
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const os=require("node:os");
 const {createRequire}=require("node:module");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
@@ -29,10 +31,23 @@ for case in json.load(sys.stdin):
         issues.append((case["id"],[(w["frame"],w["code"],w["message"]) for w in audit.warnings][:5]))
 print(json.dumps(issues,ensure_ascii=False))
 `.replaceAll("\r","");
-  const output=spawnSync(process.env.PYTHON||"python3",["-c",check,scripts],
-    {input:JSON.stringify(rows),encoding:"utf8",maxBuffer:4*1024*1024});
-  assert.equal(output.status,0,output.stderr);
-  log.push(...JSON.parse(output.stdout));
+  // Keep large UTF-8 batches off the synchronous stdin pipe. The child sees
+  // a regular file, including an unambiguous EOF after the last frame.
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"motion-layout-"));
+  const input=path.join(tmp,"frames.json");
+  let fd;
+  try{
+    fs.writeFileSync(input,JSON.stringify(rows),{flag:"wx"});
+    fd=fs.openSync(input,"r");
+    const output=spawnSync(process.env.PYTHON||"python3",["-c",check,scripts],
+      {stdio:[fd,"pipe","pipe"],encoding:"utf8",maxBuffer:4*1024*1024,timeout:30000});
+    if(output.error)throw output.error;
+    assert.equal(output.status,0,output.stderr||output.signal);
+    log.push(...JSON.parse(output.stdout));
+  }finally{
+    if(fd!==undefined)fs.closeSync(fd);
+    fs.rmSync(tmp,{force:true,recursive:true});
+  }
 }
 
 async function frames(page) {
