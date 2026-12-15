@@ -7,7 +7,7 @@
 Start with Python 3.10+. A local browser can open the generated HTML directly. These commands need no npm installation, server or online assets. If installation is under `$HOME/.codex/skills`, the following path applies.
 
 ```sh
-export SKILL="$HOME/.codex/skills/motion-director"
+export SKILL="${SKILL:-${CODEX_HOME:-$HOME/.codex}/skills/motion-director}"
 python3 "$SKILL/scripts/studio.py" new island --style nocturne \
   --title "岛的声音" --subtitle "Island Frequencies"
 python3 "$SKILL/scripts/studio.py" preview island --out preview-v1 --short-side 540
@@ -66,12 +66,12 @@ Use `build` instead of `render` to obtain a HyperFrames composition without expo
 
 ## Playback
 
-For a scored Studio export, [audition the stems against the picture](sound.md#audition--对画面听分轨) before the final playback check.
+For a scored Studio export, [audition the stems against the picture](sound.md#audition) before the final playback check.
 
 For a real-time playback check, set `HYPERFRAMES_BROWSER_PATH` and run the following from the film workspace. This uses a fresh headless Chrome profile, a local video element and the tools installed above. No media is uploaded. It runs at 1×, muted, with one file at a time. Use short local MP4, M4V or WebM files supported by your browser.
 
 ```sh
-node "$SKILL/scripts/playback.cjs" --tools "$TOOLS" --out observed.json work/wide/master.mp4
+node "$SKILL/scripts/playback.cjs" --tools "$TOOLS" --out observed.json release-wide/master.mp4
 ```
 
 The JSON pairs each basename with a SHA-256, viewport, elapsed time, end state, frame counts and stalls after startup. Exit 0 means the browser reported no flags. Exit 1 keeps the measurements and flags. Exit 2 means the test could not complete. Use a fresh output name. If the run drops frames, inspect system load and test the target player separately. A callback may miss the first presentation or arrive late, so only the browser's playback-quality counters are used to count drops. Test dimensions are 1280 × 720 landscape and 390 × 844 portrait. A physical device needs a separate check.

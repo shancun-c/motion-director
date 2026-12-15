@@ -1,48 +1,106 @@
 # Motion Director
 
-[中文](README.md) · [Download skill](https://github.com/shancun-c/motion-director/releases/download/v0.1.0/motion-director.zip) · [Landscape](https://github.com/shancun-c/motion-director/releases/download/v0.1.0/landscape.mp4) · [Portrait](https://github.com/shancun-c/motion-director/releases/download/v0.1.0/portrait.mp4)
+[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-eight-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
 
-A Codex skill for directing editable motion graphics. Take a brief through storyboarding, animation, rendering and review, or bring an existing film for a single pass.
+A Codex skill for making editable motion graphics from a brief, a script or existing footage. Choose a direction with Codex or delegate the cut, sound, alternate layouts and timecoded review. You can also work on a single shot.
 
-[![Motion Director title with a sculptural knot of luminous filaments](docs/study.jpg)](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0)
+![Six frames from finished films. A pocket recorder, a ceramic sculpture, a percentage lesson, a night train, an exhibition guide and two paths through the same price range.](docs/screening.jpg)
 
-**Study 01** turns 96 filaments into a knot over six seconds. Three musical phrases mark the changes in geometry. The portrait layout moves the title above the action. The composition and synthesized score are editable.
+**0.2.0 in development** · 33 motion components, 6 visual directions and 20 synthesized voices. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
 
-## Install
+## Brief Codex
 
-Ask Codex to `Use $skill-installer to install skills/motion-director from https://github.com/shancun-c/motion-director`. For a pinned installation on macOS or Linux, run the following commands. They preserve an existing skill directory.
+**Explore together**
 
-```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/shancun-c/motion-director.git
-cd motion-director
-dest="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$dest"
-test ! -e "$dest/motion-director" && cp -R skills/motion-director "$dest/"
-```
+> $motion-director Design an opening for the podcast Island Frequencies. Try three compositions with the same title. Show the entrance, turning point and final lockup for each one. Recommend a direction and wait for my pick.
 
-Restart Codex and invoke `$motion-director` in your production project. Rendering dependencies are project-local and separate from the skill.
+**Deliver a cut**
 
-## Try a brief
+> $motion-director Make a 20-second film about a fictional pocket recorder. One click should take us on a journey through the sounds it collects. Choose the treatment. Compose landscape and portrait versions separately. Deliver MP4s with sound, editable sources, key frames and a revision log.
 
-- **Explore** — “$motion-director Design three opening frames for a recorder app. Turn a waveform into a sentence. Wait for my pick before animating.”
-- **Produce** — “$motion-director Use my CSV to explain why a moving average lags. Keep the raw data visible. Deliver a 20-second portrait film at 30 fps with sound, editable source and a review log.”
-- **Reuse** — “$motion-director Extract a reusable title reveal from my last film. Test both a short heading and a long one.”
-- **Review** — “$motion-director Compare cut.mp4 with plan.json. Flag clipped titles, awkward cuts and mistimed cues by timestamp. Leave the original intact.”
+**Request a specific pass**
 
-## Run locally
+- `$motion-director Animate two fingers trimming a waveform. Hold the selection for half a second after release. Give me a seekable preview and a reusable move.`
+- `$motion-director Measure the subject's path through this cleared reference transition. Rebuild it with original shapes. Separate observations, inferences and unknowns.`
+- `$motion-director Reflow the title across two lines in this project. Preserve the edit and sound. Save a new version and compare the picture and audio with the old cut.`
+- `$motion-director Review cut.mp4 against plan.json. Return timestamps, impact, evidence and proposed fixes. Leave the original untouched.`
 
-Read [direction and component reuse](skills/motion-director/references/direction.md) for creative work. The [HyperFrames study](skills/motion-director/references/hyperframes.md) walks through a local render using Node.js 22.19+, GSAP, Chromium, Python and FFmpeg.
+## Make a first film
 
-To inspect a constant-frame-rate short from any renderer, install Python 3.10+, FFmpeg and ffprobe. Follow the [plan format](skills/motion-director/references/review.md) and run from the repository root.
+### Install in Codex
+
+Copy the complete [skills/motion-director](skills/motion-director/SKILL.md) directory from the source tree containing this page to your personal Codex skills directory. For a standalone skill ZIP, use the extracted `motion-director` directory. Restart Codex and invoke `$motion-director` in your film workspace.
+
+On macOS or Linux, run the following from the **source root**. The copy stops if the destination exists. Preserve older versions and local changes when upgrading.
 
 ```sh
-python3 skills/motion-director/scripts/review.py plan.json cut.mp4 --out review/v1 --step 15
+export SKILL="${CODEX_HOME:-$HOME/.codex}/skills/motion-director"
+python3 -c 'import os, shutil
+shutil.copytree("skills/motion-director", os.environ["SKILL"],
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))'
 ```
 
-The report checks dimensions, frame count, rate, timestamps, duration and audio policy. On success it includes PNGs at shot boundaries and midpoints, plus samples every 15 frames within each shot. Compare the actual frames, play the cut and listen. The script leaves editorial judgment pending.
+For a trial directly from source, substitute `export SKILL="$PWD/skills/motion-director"` for the installation block. In the same shell, switch to an empty film workspace before continuing.
 
-## Development and license
+### Preview a title
 
-Run `python3 -m unittest discover -s tests -v` with FFmpeg and ffprobe installed. Please remove client assets and personal data from bug reports.
+Start with Python 3.10+ and a local browser. This first run works offline without npm.
 
-[MIT](LICENSE) covers the original code and study. External tools, fonts and source assets retain their own terms. This independent project draws on [Dominik Kundel’s production notes](https://x.com/dkundel/status/2131522632688291959) and [slash1sol’s tutorial](https://x.com/slash1sol/status/2132187700958572639).
+```sh
+python3 "$SKILL/scripts/gallery.py" --out gallery
+python3 "$SKILL/scripts/studio.py" new island --style nocturne \
+  --title "Island Frequencies" --subtitle "A field recording"
+python3 "$SKILL/scripts/studio.py" preview island --out proof --short-side 540
+```
+
+Open `gallery/index.html`. Switch to English, try your title, play a sound, search for “waveform” or copy a component prompt. Open `proof/preview.html` and step through the four-second opening with the arrow keys. Edit `island/scene.js` for the picture, `plan.json` for timing and `score.json` for sound. Preview each revision in a fresh folder.
+
+### Render and check the result
+
+Install Node.js 22.19+, npm, Chrome or Chromium, FFmpeg and ffprobe. The setup step downloads locked dependencies into a new project directory. For later renders reuse `TOOLS` and start with `doctor`. See [Studio](skills/motion-director/references/studio.md#local-renderer) for versions and browser paths.
+
+```sh
+export TOOLS="$PWD/renderer-tools"
+python3 "$SKILL/scripts/studio.py" setup --tools "$TOOLS"
+python3 "$SKILL/scripts/studio.py" doctor --tools "$TOOLS"
+python3 "$SKILL/scripts/studio.py" render island --tools "$TOOLS" --out wide
+python3 "$SKILL/scripts/studio.py" render island --tools "$TOOLS" --portrait --out tall
+python3 "$SKILL/scripts/handoff.py" pack island --render wide --out island-wide.zip
+python3 "$SKILL/scripts/handoff.py" check island-wide.zip
+```
+
+1. Play `wide/master.mp4` and `tall/master.mp4`. Check the title, subject, margins and sound separately. The six built-in titles have two layouts. Design the second layout yourself in custom scenes.
+2. Open each `review/index.html`. Inspect shot entrances, middles, endings and consecutive frames across edits. Listen through and record decisions in `review/notes.md`. The technical report leaves `editorial_review` pending.
+3. Extract `island-wide.zip` and check `source/` and `preview/preview.html`. This example packages the wide cut. Use `--portrait --render tall` and a new filename for the other one. Read the [handoff guide](skills/motion-director/references/handoff.md) before including media.
+
+## Inside eight productions
+
+Each example contains an edit plan, editable picture and sound design, rebuild instructions and findings from the actual cut. The projects that use other films explain the build order.
+
+| Project | Length and layout | A shot to study |
+| --- | --- | --- |
+| [Timbre 01](examples/timbre/README.md) | 26 s · both | Move from a WebGL pocket recorder through a button press into waveform editing. |
+| [A Different Base](examples/basis/README.md) | 24 s · both | Explain 100 → 80 → 96 with discrete units and verify each base. Simulated data. |
+| [Solar Loom](examples/sculpture/README.md) | 20 s · wide | Track a lacquer bead through forty cobalt rings with changing light and focus. |
+| [Night Post](examples/night-post/README.md) | 24 s · wide | Let a passing girder carry the camera into the carriage. Tie the reflections and rhythm to the train. |
+| [Take the Journey Home](examples/souvenir/README.md) | 21 s · both | Match a record button to a postmark. Recut three films with new pickups and sound bridges. |
+| [Which Came First?](examples/candles/README.md) | 19 s · wide | Draw two different paths to the same candlestick. Verify the running extrema. Simulated data. |
+| [Sprout Journal](examples/yali/README.md) | 9.6 s · tall | Open four exposures into an album and explain the feature with the sound off. |
+| [Field Notes](examples/field-notes/README.md) | 16 s · wide | Compare two moving views and track a magnified detail against its source frame. |
+
+## Pick a workflow
+
+| Task | Guide |
+| --- | --- |
+| Turn a script into actions and compare directions | [Direction](skills/motion-director/references/direction.md) · [Boards](skills/motion-director/references/studio.md#proofs) |
+| Find, extend and present moves | [Motion and style](skills/motion-director/references/library.md) · [Portable screening](skills/motion-director/references/library.md#portable-screening) |
+| Compose footage, cuts, typography and 3D | [Studio](skills/motion-director/references/studio.md) · [Shot list](skills/motion-director/references/sequence.md) · [Sculpture rig](skills/motion-director/references/space.md) |
+| Score, audition and align a recording to captions | [Sound](skills/motion-director/references/sound.md) · [Pause alignment](skills/motion-director/references/takes.md) · [Captions](skills/motion-director/references/captions.md) |
+| Study movement in a permitted reference | [Measure and reconstruct](skills/motion-director/references/study.md) |
+| Find a defect and compare revisions | [Review](skills/motion-director/references/review.md) · [Visibility](skills/motion-director/references/visibility.md) · [Recheck](skills/motion-director/references/review.md#recheck-a-revision) |
+
+## Development and licensing
+
+See [verification and maintenance](docs/verification.md) for dependencies, troubleshooting, tests and packaging. The [production notebook](docs/development.md) records failures, fixes and measurement limits in Chinese. Remove client material and personal information from issue reports. Include a small reproducer, environment and timecodes.
+
+[MIT](LICENSE) covers the original code and examples. External tools, fonts and media keep their own terms. Install renderer dependencies in the workspace. Confirm rights to distribute original files, embedded fonts, client copy, images and sound before sharing. Only execute trusted projects.

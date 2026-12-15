@@ -1,0 +1,40 @@
+# Motion Director · 更新记录
+
+[中文使用说明](README.md) · [English guide](README.en.md) · [验证与维护 · Verification](docs/verification.md)
+
+## 0.2.0 · Unreleased / 开发中
+
+这一版把单个习作扩展为从选方向到交接工程的本地制作流程。影片、工作目录和渲染依赖与可安装的 Skill 分开存放。本节记录下一版的候选改动，尚未发布。
+
+This development line covers direction, production, revision and delivery. Installable tools, movies and renderer dependencies travel separately. No release date has been set.
+
+### Added / 新增
+
+- **导演与分镜** · 六种委托模式。可比较同一标题的多个构图，也可按镜头采样，自选帧号并叠加安全框。Six request modes, live style boards, shot samples and framing overlays. See [direction](skills/motion-director/references/direction.md) and [boards](skills/motion-director/references/studio.md#proofs).
+- **动效与风格** · 八类 33 个组件、六套可改写的横竖片头。中英文检索、参数说明、示例代码、独立工程和可离线使用的互动展厅。Searchable components, six independently composed title treatments and a [bilingual gallery](skills/motion-director/references/library.md).
+- **制作** · 按绝对帧绘制 Canvas 和 WebGL，支持本地字体、图像、视频、字幕、镜头表、单独竖版素材和取景轨迹。A [Studio](skills/motion-director/references/studio.md) for deterministic drawing and [shot-list editing](skills/motion-director/references/sequence.md) with picture and sound handles.
+- **空间** · 可编辑的实体圆环装置，提供 CPU 与 Metal 两条渲染路径。A [procedural 3D rig](skills/motion-director/references/space.md) with moving cameras, cast shadows, focus, motion sampling and projected clearance checks.
+- **声音** · 20 种原创合成音色、节拍和帧定位、同期声、口播避让、浮点分轨、试听与 WAV 导出。Built-in synthesis, cue timing, ducking, [stem audition](skills/motion-director/references/sound.md#audition) and [pause-based alignment](skills/motion-director/references/takes.md) for supplied lines.
+- **参考片** · 测量镜头边界候选、运动、色彩和声音落点，用原创新画面重演轨迹并复测。[Measure and reconstruct](skills/motion-director/references/study.md) a visible subject while separating measurements from interpretation.
+- **修订与交接** · 对比两版画面，按相同条件复查声音、笔画和受保护帧段。工程包附清单和摘要，可另做便携放映目录。[Compare and recheck](skills/motion-director/references/review.md#recheck-a-revision) cuts, verify [source packages](skills/motion-director/references/handoff.md) or export a [viewing edition](skills/motion-director/references/library.md#portable-screening).
+- **示例** · [八组原创工程](README.md#拆开看八个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Eight worked productions cover product films, simulated charts, 3D, animated illustration and editing.
+
+### Changed / 改进
+
+- [审片](skills/motion-director/references/review.md)保留原分镜必填字段。可增加帧间异常、分区运动、预期停顿、文字边界、阅读窗口、可见笔画、字幕、音量和声画落点检查。The new evidence view links frame ranges, overlays and source measurements to actual decoded frames. Technical success leaves editorial acceptance pending.
+- 修复重复定位时的缓存差异、快门曝光时的子帧读取、连续镜头的 WebGL 上下文复用、竖版取景映射与音轨偏移处理。Production fixes cover reverse seeks, subframe sampling, graphics contexts, portrait crop mapping and audio offsets. [制作日志 · Production log](docs/development.md)
+- 媒体输入使用独立本地文件。音视频列表请先整理成单个有权处理的文件。Prefer a single self-contained source for reliable timing and fingerprints. Referenced media and fonts require explicit inclusion in a source handoff.
+
+### Upgrade / 升级
+
+保留旧的可用工程、渲染器与审片依据。在新目录安装完整 Skill。旧习作继续用 [starter.py](skills/motion-director/references/hyperframes.md)。新工程用 `studio.py`。可选字体或参考分析依赖仅在需要时安装。不同版本的运行时代码会产生不同摘要，已有成片的来源证明需要保留原配套版本。
+
+Keep the previous project, toolchain and evidence together. Install the complete skill into a fresh directory. Existing Study 01 projects still use the original workflow. New Studio projects use a locked workspace setup. When changing runtime versions, save a fresh render and evidence before creating a new receipt-bound handoff.
+
+## [0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0)
+
+第一版包含导演指南、三镜分镜表、基础检查与一段可编辑的六秒练习。Initial directing guide, frame plans, structural review and a six-second HyperFrames study.
+
+[![Study 01 · A loop becomes a knot](docs/study.jpg)](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0)
+
+[横版 · Landscape](https://github.com/shancun-c/motion-director/releases/download/v0.1.0/landscape.mp4) · [竖版 · Portrait](https://github.com/shancun-c/motion-director/releases/download/v0.1.0/portrait.mp4)

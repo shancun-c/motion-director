@@ -1,20 +1,24 @@
-# Local HyperFrames study
+# Study 01 · The original HyperFrames project
+
+Use [Studio](studio.md#first-proof) for the current workflow. This page reproduces the six-second v0.1.0 study. 它保留了最初的三镜曲线与原生时间轴，适合核查旧工程。
 
 Use a fresh scratch folder for the study. Existing projects keep their own dependency versions. Inspect local help before adapting these commands to another release. The study uses HyperFrames 0.10.46, GSAP 3.15.1, Node.js 22.19+ and Python 3.10+. Provide FFmpeg and ffprobe on PATH. The renderer uses Chromium. First use may download a browser. Set `HYPERFRAMES_BROWSER_PATH` to a compatible local executable to reuse it.
 
-Set `SKILL` to the absolute skill folder. Install the two packages only in a workspace where installation is appropriate. The study has no hosted rendering or asset dependency. GSAP is copied from the local installation into the generated project. Retain its license and check redistribution terms for your use.
+Set `SKILL` to the absolute skill folder. Set `TOOLS` to your [project toolchain](studio.md#local-renderer). If it is already installed, skip `setup`. The study has no hosted rendering or asset dependency. GSAP is copied from the local installation into the generated project. Retain its license and check redistribution terms for your use.
 
 ```sh
 export HYPERFRAMES_NO_TELEMETRY=1
-npm install --ignore-scripts --save-exact hyperframes@0.10.46 gsap@3.15.1
-python3 "$SKILL/scripts/starter.py" study
+export TOOLS="${TOOLS:-$PWD/renderer-tools}"
+python3 "$SKILL/scripts/studio.py" setup --tools "$TOOLS"
+python3 "$SKILL/scripts/studio.py" doctor --tools "$TOOLS"
+python3 "$SKILL/scripts/starter.py" study --gsap "$TOOLS/node_modules/gsap/dist/gsap.min.js"
 python3 "$SKILL/scripts/review.py" study/plan.json
-./node_modules/.bin/hyperframes lint study
-./node_modules/.bin/hyperframes render study --strict --no-best-effort -o study.mp4
-python3 "$SKILL/scripts/review.py" study/plan.json study.mp4 --out review/study
+node "$TOOLS/node_modules/hyperframes/bin/hyperframes.mjs" lint study
+node "$TOOLS/node_modules/hyperframes/bin/hyperframes.mjs" render study --strict --no-best-effort --workers 2 -o study.mp4
+python3 "$SKILL/scripts/review.py" study/plan.json study.mp4 --out review/study --step 15 --handles 4 --evidence
 ```
 
-For the alternate layout use `starter.py vertical --portrait` and substitute `vertical` for `study` in subsequent paths. The generator refuses to overwrite a project. A generated study has a seekable canvas composition, a synthesized score and a three-shot plan. Change the narrative, art direction and audio for the real brief. Keep the plan synchronized with the edit.
+For the alternate layout use `starter.py vertical --portrait` with the same `--gsap` argument and substitute `vertical` for `study` in subsequent paths. The generator refuses to overwrite a project. A generated study has a seekable canvas composition, a synthesized score and a three-shot plan. Change the narrative, art direction and audio for the real brief. Keep the plan synchronized with the edit.
 
 ## Render invariants
 

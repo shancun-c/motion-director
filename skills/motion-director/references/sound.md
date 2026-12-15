@@ -137,7 +137,9 @@ Align the stems at sample zero, mute the master and sum at unity with normalizat
 
 母带和非静音分轨从零点对齐。重混时先静音母带，各分轨设为 0 dB，关闭自动归一化。分轨沿用母带的增益和淡入淡出，保留了混响，音乐已随旁白压低。替换讲解时，更新原工程里的旁白再导出。单轨峰值可能高于 0 dBFS，请先在浮点环境中相加，避免提前削波。报告里的 `maxErrorLsb` 给出本次重混与 16 位母带的最大采样差。
 
-## Audition · 对画面听分轨
+## Audition
+
+对画面听分轨。先听整首配乐和母带，选一个起落点，再切换分轨确认是哪个声音改变了画面的节奏。
 
 ```sh
 python3 "$SKILL/scripts/audition.py" island --out listen

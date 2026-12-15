@@ -1,5 +1,20 @@
 # Direction and reuse
 
+## Choose a route
+
+先找观众应该看清的变化。用一句话写出“开始看见什么，哪个动作使它改变，最后能复述什么”。如果只给一句创意，可以先拟一个清楚的受众和时长。涉及真实数据、品牌承诺、缺失素材或必须保留的剪辑时，先弄清原始依据和可用范围。
+
+| Input | Make the first useful decision |
+| --- | --- |
+| One idea | Choose a visible verb for the subject. A camera *remembers* when four exposures become an album. Prove that change in a short test. |
+| A paragraph | Mark the claim, demonstration and payoff. Remove duplicate on-screen narration. Give unfamiliar names, units and the final sentence an unobstructed reading interval. |
+| A recording | Mark real pauses and stresses before placing cuts. Use [pause alignment](takes.md) for separated lines. Listen for breaths and words split by a gate. |
+| A still | Map light, negative space and the subject's point of contact. Build depth or draw moving elements separately. A single still gives no evidence of speed, parallax or camera travel. |
+| Clips | Inspect handles, rights, frame rate, orientation and original sound. Make a [shot list](sequence.md) before building graphics. Decide which cut can begin in sound. |
+| Existing edit | Preserve a baseline, define editable ranges and protected items, reproduce one failing moment, then [recheck the revision](review.md#recheck-a-revision). |
+
+For each project, keep a short brief, an ordered shot list, an asset ledger and the review beside the source. Record the intended audience, platform, aspect ratios, master rate, sound policy, delivery scope and any decision that would change the treatment. A fast shot test can use a few lines in the existing project notes.
+
 ## From premise to shots
 
 Make the action carry the point. For a film about noisy signals, a trace can settle into a readable curve, then become the underline of the conclusion. This gives the audience one object to follow across a cut.
@@ -17,6 +32,17 @@ For numeric stories retain source, timestamp, units, rounding and transformation
 ## Compare visual directions
 
 Use identical copy and the same narrative beat to judge alternatives. Change the visual logic. A macro lens following a moving pen, a fixed scientific plot and a field of moving particles solve different problems. Describe what each makes easier to understand, the cost in legibility or render time, and the one you recommend. For an approved style, take the essential decisions directly into the shot plan.
+
+Use [boards](studio.md#proofs) for picture samples. For an important new transition, include a short motion proof. A still cannot tell the user whether the eye can follow a fast change of scale. Once a direction is chosen, record its type hierarchy, palette, light, camera and sound along with the action that makes it recognizable. Try the longest line and the most constrained aspect early.
+
+## Direct the join
+
+- **Product.** Start with the mechanism in use. Match the screen trace to the recorded waveform. During a zoom, pin the control the viewer just touched. Check the label, fingertip contact and release in the wide and tall edits.
+- **Explanation.** Let an object carry the quantity across cuts. For 100 → 80 → 96 keep the same grid, remove 20 units and bring back 16. The second percentage acts on the remaining 80. Inspect the actual counts and label the simulation throughout.
+- **Spatial sequence.** Give the light a fixed position in the room and the eye a small, trackable subject. A close view shows contact. A wide view reveals how motion passes to the next object. At the crossing, check clearance and shutter samples on both sides.
+- **Illustrated story.** Carry a color, object or sound from scene to scene. Time a foreground wipe to the object's speed. Compare the last unobstructed frame with the first clear view after the wipe. An arriving train can be heard before it appears.
+
+On the first pass play the scene silently. Name the action without the copy. On the sound pass identify the exact visual event each accent belongs to. Remove an accent if it steals the next word, and simplify a camera move if the eye loses the subject. For a vertical cut choose a new path for the eye before fitting the type.
 
 ## Turn reference footage into a reusable move
 
