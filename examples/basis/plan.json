@@ -11,9 +11,31 @@
   ],
   "qc": {
     "safe": [0.05, 0.05, 0.05, 0.05], "min_text_px": 28,
+    "holds": [[62, 85], [213, 244], [520, 544], [693, 720]],
+    "loudness_lufs": [-19.5, -17.5], "max_true_peak_dbtp": -1.5,
+    "reads": [
+      {"id":"source", "text":"教学模拟   /   初始值 100", "start":0, "end":720},
+      {"id":"result", "text":"100", "start":118, "end":165},
+      {"id":"result", "text":"80", "start":195, "end":315},
+      {"id":"result", "text":"96", "start":345, "end":405},
+      {"id":"result", "text":"80", "start":435, "end":468},
+      {"id":"result", "text":"25%", "start":522, "end":720},
+      {"id":"comment", "text":"新基数", "start":273, "end":310},
+      {"id":"arithmetic", "text":"80 × 20% = 16", "start":294, "end":336},
+      {"id":"arithmetic", "text":"100 − 80 = 20", "start":438, "end":485},
+      {"id":"arithmetic", "text":"缺口 20 ÷ 基数 80", "start":512, "end":546},
+      {"id":"path-a", "text":"涨 20% → 96", "start":659, "end":720},
+      {"id":"path-b", "text":"涨 25% → 100", "start":666, "end":720}
+    ],
     "cues": [
+      {"id": "plus", "frame": 30, "tolerance": 3},
+      {"id": "question", "frame": 60, "tolerance": 3},
+      {"id": "initial", "frame": 105, "tolerance": 3},
       {"id": "low", "frame": 195, "tolerance": 3},
+      {"id": "second-base", "frame": 255, "tolerance": 3},
       {"id": "short", "frame": 375, "tolerance": 3},
+      {"id": "gap", "frame": 435, "tolerance": 3},
+      {"id": "divide", "frame": 480, "tolerance": 3},
       {"id": "rate", "frame": 525, "tolerance": 3},
       {"id": "home", "frame": 645, "tolerance": 3}
     ]
