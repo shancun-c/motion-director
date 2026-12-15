@@ -232,6 +232,22 @@
       "tags": "百分比 方块 离散 waffle grid quantity"
     },
     {
+      "id": "chart.candles",
+      "name": "Candlesticks",
+      "zh": "K 线蜡烛图",
+      "style": "phase",
+      "title": "一根 K 线的形成",
+      "english": "A candle forms",
+      "score": "units",
+      "source": "studio/charts.js",
+      "example": "library/demos/chart.candles.js",
+      "required": ["values", "domain", "x", "y", "w", "h"],
+      "optional": ["current", "up", "down", "flat", "body", "wick", "guide"],
+      "description": "Plot closed OHLC bars on a fixed scale. Build the last bar from ordered observations and follow its changing close.",
+      "detail": "用固定价格轴绘制开高低收。按观测顺序更新最后一根柱和现价线，平盘用横线表示。",
+      "tags": "K线 蜡烛图 价格 开盘 最高 最低 收盘 平盘 十字线 行情 教学 模拟 OHLC price candle candlestick doji market chart simulated"
+    },
+    {
       "id": "chart.bracket",
       "name": "Difference marker",
       "zh": "差值标尺",

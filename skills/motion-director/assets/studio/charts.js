@@ -131,3 +131,80 @@
     });
   });
 })();
+
+/* Fixed-domain OHLC bars. A forming bar uses only the observed price prefix. */
+(() => {
+  "use strict";
+  const {register,clamp}=MD;
+
+  register("chart.candles",(s,o,p)=>{
+    const {x,y,w,h,domain,values,current,body=.58,guide=null,
+           up=s.theme.accent,down=s.theme.second,flat=s.theme.ink}=o;
+    const live=current!==undefined;
+    if (![x,y,w,h,x+w,y+h].every(Number.isFinite) || !(w>0 && h>0 && x+w>x && y+h>y))
+      throw Error("Use a finite candle plot with positive dimensions");
+    if (!Array.isArray(domain) || domain.length!==2 ||
+        !Number.isFinite(domain[0]) || !Number.isFinite(domain[1]) ||
+        !(domain[1]>domain[0]) || !Number.isFinite(domain[1]-domain[0]))
+      throw Error("Supply a fixed increasing price domain");
+    if (!Array.isArray(values) || (!values.length && !live) ||
+        (live && (!Array.isArray(current) || !current.length)))
+      throw Error("Use closed OHLC values and/or a nonempty current price series");
+    const slot=w/(values.length+Number(live)), width=slot*body;
+    const wick=o.wick===undefined?Math.min(4,width/4,h):o.wick;
+    if (!Number.isFinite(body) || !(body>0 && body<=1) ||
+        !Number.isFinite(wick) || !(wick>0 && wick<=width && wick<=h))
+      throw Error("Use body in (0,1] and a positive wick within the body width and plot height");
+    for (const color of [up,down,flat,...(guide===null?[]:[guide])])
+      if (typeof color!=="string" || !color.trim() ||
+          (globalThis.CSS && !CSS.supports("color",color)))
+        throw Error("Use valid candle colors");
+
+    const [lo,hi]=domain;
+    const valid=v=>Number.isFinite(v) && lo<=v && v<=hi;
+    const Y=v=>y+h*((hi-v)/(hi-lo));
+    // Compare the boundary as a ratio so exact frame fractions survive rounding.
+    const reached=n=>{
+      const t=clamp(p), k=Math.floor(n*t);
+      if (k>0 && t<k/n) return k-1;
+      return k<n && t>=(k+1)/n?k+1:k;
+    };
+    const rows=Array.from(values,(row,i)=>{
+      const {open,high,low,close}=row||{};
+      if (![open,high,low,close].every(valid) || low>Math.min(open,close) || high<Math.max(open,close))
+        throw Error("Invalid or out-of-domain OHLC bar at index "+i);
+      return {open,high,low,close};
+    });
+    if (live) {
+      const seen=1+reached(current.length-1);
+      let low=current[0], high=low;
+      for (let i=0;i<current.length;i++) {
+        const v=current[i];
+        if (!valid(v)) throw Error("Invalid or out-of-domain price at index "+i);
+        if (i<seen) {low=Math.min(low,v); high=Math.max(high,v);}
+      }
+      rows.push({open:current[0],high,low,close:current[seen-1],seen});
+    } else {
+      rows.length=reached(rows.length);
+    }
+    const bars=rows.map((row,i)=>{
+      const {open,high,low,close}=row, cx=x+(i+.5)*slot;
+      const kind=close>open?"up":close<open?"down":"flat";
+      return {...row,i,kind,color:{up,down,flat}[kind],x:cx,left:cx-width/2,right:cx+width/2,
+        width,openY:Y(open),highY:Y(high),lowY:Y(low),closeY:Y(close)};
+    });
+    const rule=(left,cy,length,thickness,color)=>
+      s.rect(left,clamp(cy-thickness/2,y,y+h-thickness),length,thickness,color);
+    if (guide!==null && bars.length) rule(x,bars.at(-1).closeY,w,Math.min(2,wick),guide);
+    for (const b of bars) {
+      const {x,left,openY,highY,lowY,closeY,color}=b;
+      const doji=b.kind==="flat";
+      const top=doji?clamp(openY-wick/2,y,y+h-wick):Math.min(openY,closeY);
+      const bottom=doji?top+wick:Math.max(openY,closeY);
+      if (top>highY) s.rect(x-wick/2,highY,wick,top-highY,color);
+      if (bottom<lowY) s.rect(x-wick/2,bottom,wick,lowY-bottom,color);
+      s.rect(left,top,width,bottom-top,color);
+    }
+    return bars;
+  });
+})();

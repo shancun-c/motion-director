@@ -26,11 +26,17 @@ Search terms are combined. The [index](../assets/library/catalog.json) provides 
 | `type` | Revealing a shaped line, staggering glyphs, tightening letter spacing or rolling a figure | `type.mask`, `type.stagger`, `type.track`, `type.reel` |
 | `cut` | Following a circular edge, a set of slats or a shared rectangle into new content | `cut.iris`, `cut.shutters`, `cut.match` |
 | `camera` | Reframing an object or moving multiple planes at different rates | `camera.dolly`, `camera.parallax` |
-| `chart` | Revealing recorded points, a baseline change, discrete units or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket` |
+| `chart` | Revealing recorded points, a baseline change, discrete units, OHLC bars or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket`, `chart.candles` |
 | `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.gesture`, `ui.picker` |
 | `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
 | `fx` | Lighting a scene, moving particles, reflecting the sky or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter`, `fx.water`, `fx.snow` |
 | `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
+
+## Candlesticks · K 线
+
+Use `chart.candles` with a fixed `domain:[low,high]`, the plot rectangle `x,y,w,h`, and closed `values:[{open,high,low,close}]`. With closed bars alone, `p` reveals complete bars in time order. Add `current:[100,103,99,102]` for a forming last bar. History stays visible and the last bar uses the first sample through index `floor(p*(current.length-1))` for progress from 0 to 1. Pass only observations already available and set `p:1` when your project owns the clock. You may then use `values:[]`. The component validates all supplied data before drawing. See `library.py show chart.candles --code` for a three-second example.
+
+固定价格域，按顺序传入已收盘的四价。当前柱从 `current` 的首价开出，高低只统计已经走过的样本。若项目已按帧截取观测前缀，请用 `p:1`。设置 `up`、`down`、`flat` 控制颜色，`body` 是槽宽占比，`wick` 是影线的设计宽度，`guide` 指定最新价水平线的颜色。平盘用横线。返回可见柱数组，包含四价、方向 `kind`、中心 `x`、实体边界 `left/right` 和四个价位的 `openY/highY/lowY/closeY`，均在当前局部坐标系内。最后一根形成中的柱另有观测数 `seen`。
 
 ## Water and snow
 

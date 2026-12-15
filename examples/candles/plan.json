@@ -1,0 +1,57 @@
+{
+  "title": "先高，还是先低？",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "style": "phase",
+  "audio": "required",
+  "modules": ["paths.js"],
+  "shots": [
+    {"id":"question","frames":80,"expect":"两束光各走一条弧线，提出问题，落到同一水平。"},
+    {"id":"open","frames":80,"expect":"两条教学模拟路径同时从 100 开始。当前值与影线只反映已经走过的路径。"},
+    {"id":"turn","frames":116,"expect":"甲先到 110，乙先到 90。第一处极值留下一号标记。两条路径经过 100 时都是平盘。"},
+    {"id":"return","frames":80,"expect":"甲到 90，乙到 110。二号标记显示相反的先后，两根柱的最高、最低已相同。"},
+    {"id":"close","frames":40,"expect":"同时收在 104。两根柱形状、位置高度与四价完全相同，路径仍然不同。"},
+    {"id":"align","frames":52,"expect":"让对应价位保持对齐，合并两根柱。"},
+    {"id":"answer","frames":122,"expect":"同样的开高低收无法确定高低点的先后。用两条完成的路径回看同一根 K 线。"}
+  ],
+  "qc": {
+    "safe": [0.05,0.05,0.05,0.07],
+    "min_text_px": 30,
+    "holds": [[528,570]],
+    "loudness_lufs": [-20,-16],
+    "max_true_peak_dbtp": -1.5,
+    "strokes": "all",
+    "reads": [
+      {"id":"simulation","text":"教学模拟","start":0,"end":570},
+      {"id":"disclaimer","text":"不构成交易建议","start":0,"end":570},
+      {"id":"question","text":"一根 K 线能看出来吗？","start":12,"end":60},
+      {"id":"A-title","text":"先到高点","start":160,"end":276},
+      {"id":"B-title","text":"先到低点","start":160,"end":276},
+      {"id":"A-title","text":"先高后低","start":276,"end":396},
+      {"id":"B-title","text":"先低后高","start":276,"end":396},
+      {"id":"A-close","text":"104.0","start":356,"end":396},
+      {"id":"B-close","text":"104.0","start":356,"end":396},
+      {"id":"answer-1","text":"开高低收相同，","start":447,"end":570},
+      {"id":"answer-2","text":"看不出高低先后。","start":460,"end":570},
+      {"id":"final-high","text":"110.0","start":474,"end":570},
+      {"id":"final-close","text":"104.0","start":474,"end":570},
+      {"id":"final-open","text":"100.0","start":474,"end":570},
+      {"id":"final-low","text":"90.0","start":474,"end":570},
+      {"id":"recap-A","text":"先高后低","start":480,"end":570},
+      {"id":"recap-B","text":"先低后高","start":480,"end":570}
+    ],
+    "cues": [
+      {"id":"open","frame":80,"tolerance":2},
+      {"id":"first","frame":160,"tolerance":2},
+      {"id":"cross","frame":216,"tolerance":2},
+      {"id":"second","frame":276,"tolerance":2},
+      {"id":"close","frame":356,"tolerance":2},
+      {"id":"union","frame":448,"tolerance":2}
+    ],
+    "regions": [
+      {"id":"left-candle","x":750,"y":300,"w":124,"h":496,"start":80,"end":357,"max_hold_frames":4},
+      {"id":"right-candle","x":1686,"y":300,"w":124,"h":496,"start":80,"end":357,"max_hold_frames":4}
+    ]
+  }
+}
