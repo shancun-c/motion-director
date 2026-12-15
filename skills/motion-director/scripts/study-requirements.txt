@@ -1,0 +1,3 @@
+# Optional, isolated reference analysis. Tested on CPython 3.12.
+numpy==2.4.4
+opencv-python-headless==4.13.0.92

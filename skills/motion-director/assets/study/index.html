@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion study · Motion Director</title>
+<link rel="stylesheet" href="study.css">
+<header><span>Motion Director <b>/</b> <span data-t="room"></span></span><button id="language">EN</button></header>
+<main>
+  <div class="intro"><h1 data-t="title"></h1><span id="spec"></span></div>
+  <section class="detail">
+    <div><video controls muted playsinline preload="metadata" hidden></video>
+      <canvas id="view" aria-label="Measured path"></canvas>
+      <div id="local"><label for="file" data-t="attach"></label><input type="file" id="file" accept="video/*"><span id="file-note" role="status"></span></div>
+    </div>
+    <aside>
+      <div><h2 data-t="measure"></h2><span id="time"></span></div>
+      <div id="palette"></div>
+      <dl id="stats"></dl>
+      <p id="blind"></p>
+    </aside>
+  </section>
+  <section class="ruler">
+    <div class="cue"><h2 data-t="timing"></h2><small data-t="legend"></small></div>
+    <canvas id="wave" aria-label="Frame change and audio attacks"></canvas>
+    <nav><button id="prev" aria-label="Previous frame">−1</button>
+      <input type="range" min="0" value="0" step="1" id="position" aria-label="Frame">
+      <button id="next" aria-label="Next frame">+1</button></nav>
+  </section>
+  <section><div class="cue"><h2 data-t="shots"></h2><small data-t="select"></small></div>
+    <div id="shots"></div></section>
+  <section id="take"><h2 data-t="take"></h2>
+    <div id="bounds">
+      <label><span data-t="in"></span><input type="number" id="cut-in" step="1" min="0"></label>
+      <label><span data-t="out"></span><input type="number" id="cut-out" step="1" min="1"></label>
+    </div>
+    <pre id="command" role="status"></pre>
+  </section>
+  <footer data-t="limit"></footer>
+</main>
+<script src="measurements.js"></script>
+<script src="study.js"></script>
+</html>
