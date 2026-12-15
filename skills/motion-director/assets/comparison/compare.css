@@ -1,0 +1,115 @@
+:root{--paper:#181a19;--ink:#f5f4ef;--quiet:#a9aea9;--line:#3d403f;--hot:#ff7653;
+  --gap:clamp(12px,1.3vw,25px);--mono:"SFMono-Regular",Menlo,Consolas,monospace;
+  font:15px/1.6 "Avenir Next","Helvetica Neue","PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;width:min(93%,1780px);padding-bottom:3em}
+a,button,input,summary,textarea,select{font:inherit;color:inherit}
+a{color:var(--quiet);text-decoration:none}
+a:hover,summary:hover{color:var(--hot)}
+h1,h2,p{margin:0}
+button,summary,select,input[type=range],label{cursor:pointer;touch-action:manipulation}
+button,textarea,select{background:#242725;border:1px solid var(--line);border-radius:5px;padding:7px 14px}
+button,select{font-size:14px;font-weight:550}
+button:hover,select:hover{border-color:#777d79}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+button[aria-pressed=true],button.bright{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:disabled{opacity:.38;cursor:default}
+input{accent-color:var(--hot)}
+header,.brand,nav,#modes,#margin,#transport,#buttons,.line,.actions,.open,.caption{
+  display:flex;align-items:center;gap:14px}
+header{height:74px;border-bottom:1px solid var(--line)}
+.brand{letter-spacing:-.045em;font-weight:700;font-size:22px;gap:9px}
+h1{margin-right:auto;font-size:15px;color:var(--quiet);font-weight:500}
+#lang{background:none;border:none}
+nav{margin:19px 0 14px;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#modes,#buttons{gap:5px}
+#jump{max-width:min(43%,540px);margin-right:auto;text-overflow:ellipsis}
+#margin{gap:5px;font-size:14px;color:var(--quiet)}
+#margin input{width:16px;height:16px}
+#proof{display:grid;grid-template-columns:minmax(0,var(--a,1fr)) minmax(0,var(--b,1fr));gap:10px var(--gap);align-items:center}
+.caption{font-size:15px;gap:9px;min-width:0}
+.caption b{font-size:12px;font-family:var(--mono);font-weight:600;padding:1px 6px;color:#111;background:#e3e2dc;border-radius:3px}
+.caption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caption output{font:13px/1.5 var(--mono);color:var(--quiet);margin-left:auto;white-space:nowrap}
+#headB b{background:var(--hot)}
+.view{min-width:0;display:grid;place-items:center;position:relative;background:#080908;overflow:hidden}
+.view img{display:block;width:100%;height:100%;object-fit:contain}
+#proof[data-mode=pair] .view{height:var(--pair-height,45vh)}
+#proof[data-mode=pair] #overlay,#proof:not([data-mode=pair]) :is(#a,#b){display:none}
+#proof[data-mode=pair] .plane{position:relative}
+#overlay{grid-column:1/-1}
+#stack,#layers{position:relative;overflow:hidden}
+#stack{isolation:isolate;--at:50%}
+#stack #layers,#stack #seam,#layers img,#stack i{position:absolute;inset:0}
+#stack #seam{margin:0;opacity:0;width:100%;height:100%;cursor:ew-resize;z-index:3;touch-action:pan-y}
+#stack:focus-within{outline:3px solid var(--hot);outline-offset:-3px}
+#stack i{inset:0 auto 0 var(--at);width:2px;background:white;box-shadow:0 0 3px #0008}
+#stack i:after{content:"↔";background:var(--ink);color:var(--paper);position:absolute;top:50%;left:50%;
+  font:700 22px/1 sans-serif;transform:translate(-50%,-50%);border-radius:50%;padding:8px}
+#proof[data-mode=wipe] #layers img+img{clip-path:inset(0 0 0 var(--at))}
+#proof[data-mode=delta] :is(#seam,i){display:none}
+#proof.guides :is(.plane,#layers)::after{content:"";pointer-events:none;
+  position:absolute;inset:5%;border:1px dashed #7afce8;box-shadow:0 0 0 1px #0005}
+#proof[aria-busy=true] .view{opacity:.55}
+#transport{padding:15px 0;border-bottom:1px solid var(--line)}
+#position{flex:1;min-width:20px}
+#buttons button{font:20px/1.2 sans-serif}
+#counter{font:13px var(--mono);color:var(--quiet);white-space:nowrap}
+#notice{color:var(--hot);font-size:14px;padding-top:10px;overflow-wrap:anywhere}
+#work{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.82fr);gap:4vw;padding:19px 0 27px}
+#shot{font-weight:600;color:var(--hot);font-size:14px;letter-spacing:.012em}
+#expected{font-size:clamp(16px,1.24vw,21px);line-height:1.65;max-width:40em;margin:8px 0 12px}
+#expected,#flags,#shot{overflow-wrap:anywhere}
+#flags{font:13px/1.6 var(--mono);color:#ffca76}
+.open{margin-top:13px;font:13px var(--mono);flex-wrap:wrap;gap:20px}
+h2{font-weight:550;font-size:16px}
+.line{justify-content:space-between}
+.line output{font:13px var(--mono);color:var(--quiet)}
+textarea{width:100%;display:block;resize:vertical;margin:10px 0}
+.actions{gap:10px;flex-wrap:wrap}
+small{display:block;color:var(--quiet);font-size:13px;margin-top:9px}
+details{padding:20px 0;color:var(--quiet);border-top:1px solid var(--line)}
+summary{color:var(--ink);font-weight:500}
+details p{margin:16px 0;max-width:68em;overflow-wrap:anywhere}
+#record{font:13px/1.7 var(--mono);overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:890px){
+  body{width:94%}
+  .caption{font-size:14px;gap:7px;flex-wrap:wrap}
+  .caption span{max-width:calc(100% - 42px)}
+  .caption output{font-size:12px;margin-left:0}
+  #proof{align-items:end}
+  #jump{max-width:38%}
+  #work{grid-template-columns:1fr;gap:26px}
+  #work>*{min-width:0}
+}
+@media(max-width:640px){
+  body{width:calc(100% - 30px)}
+  header{height:62px;gap:10px}
+  h1{font-size:13px}
+  .brand{font-size:18px;gap:7px}
+  .brand svg{width:26px}
+  #lang{padding:6px}
+  #modes{flex-wrap:wrap;gap:5px}
+  button,select{font-size:13px;padding:7px 10px}
+  nav{margin:14px 0}
+  #jump{flex-basis:100%;max-width:100%;order:3}
+  #margin{font-size:13px}
+  #transport{gap:8px}
+  #buttons{gap:4px}
+  #buttons button{padding:6px 10px}
+  #counter{font-size:12px}
+  #proof .caption{gap:5px}
+  #proof .caption output{width:100%}
+  #proof.pile[data-mode=pair]{grid-template-columns:1fr;gap:8px}
+  #proof.pile[data-mode=pair] #a{grid-row:2}
+  #proof.pile[data-mode=pair] #headB{grid-row:3;margin-top:6px}
+  #proof.pile[data-mode=pair] .caption output{width:auto;margin-left:auto}
+  #notice{padding-top:7px}
+  #work{padding-top:13px}
+  .actions{gap:7px}
+}
+@media(max-width:390px){
+  h1{font-size:0}
+  .caption output{font-size:11px}
+}

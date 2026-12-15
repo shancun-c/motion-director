@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Motion Director · Compare</title>
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="pairs.js"></script>
+  <script defer src="compare.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 29" width="35" height="26" aria-hidden="true">
+        <path d="M0 28 9.5 1h8.7L9 28Zm13 0L22.5 1h8.7L22 28Z" fill="currentColor"/>
+        <path d="M26 28 35 2A14.5 14.5 0 0 1 26 28Z" fill="#ff633e"/>
+      </svg>
+      Motion Director
+    </div>
+    <h1 data-label="title"></h1>
+    <button id="lang" type="button">EN</button>
+  </header>
+  <main>
+    <nav>
+      <div id="modes" role="group">
+        <button data-mode="pair" data-label="side"></button>
+        <button data-mode="wipe" data-label="wipe"></button>
+        <button data-mode="delta" data-label="delta"></button>
+      </div>
+      <select id="jump"></select>
+      <label id="margin"><input type="checkbox" id="guides"><span data-label="guides"></span></label>
+    </nav>
+    <section id="proof" data-mode="pair" aria-busy="true">
+      <div class="caption" id="headA"><b>A</b><span></span><output></output></div>
+      <div class="caption" id="headB"><b>B</b><span></span><output></output></div>
+      <div class="view" id="a"></div>
+      <div class="view" id="b"></div>
+      <div class="view" id="overlay">
+        <div id="stack"><div id="layers"></div><i></i><input id="seam" type="range" min="0" max="100" value="50"></div>
+      </div>
+    </section>
+    <section id="transport">
+      <div id="buttons">
+        <button id="prev" type="button">←</button>
+        <button id="next" type="button">→</button>
+      </div>
+      <input id="position" type="range" min="0" step="1" value="0">
+      <output id="counter"></output>
+    </section>
+    <div id="notice" role="status"></div>
+    <section id="work">
+      <div class="context">
+        <div id="shot"></div><p id="expected"></p>
+        <div id="flags"></div>
+        <div class="open">
+          <a id="linkA" rel="noopener" target="_blank">A　PNG ↗</a>
+          <a id="linkB" rel="noopener" target="_blank">B　PNG ↗</a>
+          <a id="linkD" rel="noopener" target="_blank">Δ　PNG ↗</a>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="line"><h2 data-label="notes"></h2><output id="count"></output></div>
+        <textarea id="comment" rows="2" maxlength="1600"></textarea>
+        <div class="actions">
+          <button id="save" class="bright" data-label="export"></button>
+          <button id="import" data-label="import"></button>
+          <input id="file" type="file" accept=".json" hidden>
+          <button id="marked" data-label="marked"></button>
+        </div>
+        <small data-label="memory"></small>
+      </div>
+    </section>
+    <details>
+      <summary data-label="info"></summary>
+      <p id="help"></p><div id="record"></div>
+      <div class="open"><a href="pairs.json" target="_blank" rel="noopener">JSON ↗</a><a href="LICENSE.txt" target="_blank" rel="noopener">MIT ↗</a></div>
+    </details>
+    <noscript>打开 JavaScript 查看本地对照页。 Enable JavaScript to compare these frames.</noscript>
+  </main>
+</body>
+</html>

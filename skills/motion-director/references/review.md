@@ -214,3 +214,29 @@ ffmpeg -v error -i renders/v1.mp4 -vf 'select=eq(n\,89)' -frames:v 1 review/v1/d
 | Frame | Expected | Observed | Severity | Change and recheck |
 | --- | --- | --- | --- | --- |
 | 75 / 2.50 s | Axis stays fixed | Axis jumps left 8 px | Major | Pin chart domain and compare frames 74–76 |
+
+## Compare two cuts
+
+用 `compare.py` 对照同一时刻的横竖构图、修订前后的局部或参考运动与重演。两侧由 FFmpeg 按显示顺序解码，图像是指定帧的 PNG。默认长边上限 1024 像素，查笔画时加 `--edge 0` 保留原始尺寸。显示的秒数从各片第一帧算起。A、B 的对齐点可不同。遇到不同帧率时取最接近的 B 帧，并标出舍入误差。箭头切换抽样，页面批注请在离开前手动导出。
+
+```sh
+# Two layouts on a common clock. Include the shot boundaries and their neighbours.
+python3 "$SKILL/scripts/compare.py" wide.mp4 tall.mp4 --out versions \
+  --plan wide/plan.json --handles 3 --frames 421 --labels "16 × 9" "9 × 16"
+
+# A revision with the same dimensions and frame rate. Inspect a native-size interval.
+python3 "$SKILL/scripts/compare.py" before.mp4 after.mp4 --out revision \
+  --span 395 426 --step 1 --edge 0 --difference --labels "Before" "After"
+
+# Match the four seconds at frame 240 in A with the opening of B, both at 30 fps.
+python3 "$SKILL/scripts/compare.py" source.mp4 replay.mp4 --out study-pair \
+  --span 240 360 --align 240 0 --step 3
+```
+
+Open `index.html` offline. Append `#frame=421` to jump to a sampled A frame. The wipe is available for matching aspect ratios. A comparison can be attached to [a gallery screening](library.md#screening-room) with the version's `compare` path.
+
+- Use MP4, MOV, M4V, MKV or WebM containing one native-orientation CFR picture stream with square pixels. The tool checks decoded dimensions and presentation times. It rejects a variable clock outside a tenth of a frame. Inspect sound separately.
+- `--span` uses zero-based half-open A frames. Combine `--frames`, `--step`, `--plan`, or `--report review/report.json` to make a union. A plan contributes the first, middle and final frame of each shot. A matching `review.py --evidence` report contributes samples, the first affected frame of each warning inside the span and cue codes. Use the matching A movie and actual export plan. Without a selection, the tool spreads up to 16 samples across the span. When using `--step` it includes the last frame. Use at most 2,000 pairs per run.
+- `--align A_FRAME B_FRAME` maps by elapsed time at the two exact rates. Ties choose the later frame. If B runs slower, successive A frames may share a B image. The tool refuses to extend a short B by holding its last frame. Check `pairs.json` for anchors, timestamps, time bases, sources and SHA-256 values. A manual anchor is an editorial choice.
+- `--difference` uses equal native dimensions and frame rates. The difference PNG shows four times the absolute per-channel change between exported 8-bit RGB images, clipped to 255. Resizing and codec noise both affect it. Neither visual differences nor the 5% guide prove a defect. Check critical details at native size. PNG sequences can be large.
+- Notes remain in the open tab. Export JSON to retain them. Import checks both source hashes, anchors and all sampled frame numbers. Conflicts leave the current page intact. Keep review notes and stills local unless cleared for sharing. No export changes editorial status automatically.

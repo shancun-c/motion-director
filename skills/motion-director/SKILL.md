@@ -18,7 +18,7 @@ Choose the narrowest route that meets the request. Open the linked pages only as
 | Produce autonomously | Choose a treatment from the audience and action. State the important assumptions, budget and observable finish. Prove the hardest moment, produce the full cut, review it and repair failures. |
 | One shot or effect | Search [the library](references/library.md), start with the closest usable mechanism and adapt it. Deliver isolated, seekable behavior, parameters, integration timing and any requested export. |
 | Learn from a reference | Use [motion study](references/study.md) for permitted local footage. Distinguish measurements, hypotheses and unknowns. Rebuild with original artwork when requested, then measure the result. |
-| Revise a project | Inspect its renderer, plan and previous cut. Reproduce the problem, identify the source layer and edit the smallest relevant range. Preserve unrelated content. Retest boundaries, sound and all requested versions. |
+| Revise a project | Inspect its renderer, plan and previous cut. Reproduce the problem, identify the source layer and edit the smallest relevant range. Preserve unrelated content. Retest boundaries, sound and all requested versions. Use [paired frames](references/review.md#compare-two-cuts) to document changes. |
 | Review only | Use [review](references/review.md). Verify the actual master against the plan and brief. Report timecoded observations, severity and proposed fixes. Leave the edit untouched. |
 
 Use available context first. Ask only about gaps that change the result materially, such as a missing approved asset or disputed claim. Respect a request for a script or storyboard alone. Never require the user to choose a preset to begin.
