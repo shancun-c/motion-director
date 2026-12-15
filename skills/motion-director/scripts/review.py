@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from qc_input import movie_input
 from qc_layout import Audit, check_layout, check_reads, require, validate_qc
 from qc_media import audio_analysis, video_analysis
 from qc_strokes import stroke_analysis
@@ -87,7 +88,7 @@ def selection(points):
 
 def extract(path, folder, points, times):
     pattern = Path(str(folder.resolve()).replace("%", "%%")) / "still-%04d.png"
-    run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
+    run("ffmpeg", "-nostdin", "-v", "error", "-xerror", *movie_input(path),
         "-map", "0:v:0", "-vf", selection(points), "-fps_mode", "passthrough",
         "-start_number", "1", str(pattern))
     samples = []
@@ -126,7 +127,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
                       subjects=(read["id"],))
     path = str(movie.resolve())
     data = json.loads(run("ffprobe", "-v", "error", "-show_streams", "-show_format",
-                          "-of", "json", path).stdout)
+                          "-of", "json", *movie_input(path)).stdout)
     streams = data["streams"]
     videos = [s for s in streams if s["codec_type"] == "video"]
     tracks = [s for s in streams if s["codec_type"] == "audio"]
@@ -142,7 +143,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     if Fraction(actual) != rate:
         errors.append(f"fps: expected {rate}, got {actual}")
     raw = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
-              "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", path)
+              "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", *movie_input(path))
     require(not raw.stderr.strip(), f"Decode errors: {raw.stderr[-400:]}")
     times = [float(f["best_effort_timestamp_time"]) for f in json.loads(raw.stdout)["frames"]]
     require(times, "No decodable video frames")
@@ -162,7 +163,7 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     peak = None
     if tracks:
         levels = run("ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-xerror",
-                     "-i", path, "-map", "0:a:0", "-af", "volumedetect", "-f", "null", "-")
+                     *movie_input(path), "-map", "0:a:0", "-af", "volumedetect", "-f", "null", "-")
         match = re.search(r"max_volume: ([-\d.]+) dB", levels.stderr)
         if match:
             peak = float(match[1])

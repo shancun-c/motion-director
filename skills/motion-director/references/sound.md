@@ -81,7 +81,9 @@ Use only authorized, trusted media. Put the recording inside the score directory
 ]
 ```
 
-The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. `from` skips source material in project frames. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
+The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. `from` skips source material in project frames, measured from the first audio sample even when the track begins later than video. Set `at` to its desired position on the new picture timeline. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
+
+导入影片配音时，`from` 从第一份音频采样起算。如果画面先出现，按需要用 `at` 还原延迟。参考片分析保留原始音画相对位置。
 
 ## Lower music under narration · 口播自动压低背景
 

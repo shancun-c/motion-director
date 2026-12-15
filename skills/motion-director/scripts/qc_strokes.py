@@ -6,6 +6,8 @@ from struct import Struct
 from subprocess import PIPE, Popen
 from tempfile import TemporaryFile
 
+from qc_input import movie_input
+
 
 PAIR = Struct("<HHbbBB")
 MINIMUM = 3
@@ -57,7 +59,7 @@ def usable(raw, radius):
 
 def planes(path, width, height, total, frames, selection):
     """Stream native-size grey frames. Keep only the current frame in memory."""
-    args = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path, "-map", "0:v:0"]
+    args = ["ffmpeg", "-nostdin", "-v", "error", "-xerror", *movie_input(path), "-map", "0:v:0"]
     # Avoid unbounded filter strings for very long or dense sample lists.
     if len(frames) < total and len(frames) <= 2000:
         args += ["-vf", selection(frames)]

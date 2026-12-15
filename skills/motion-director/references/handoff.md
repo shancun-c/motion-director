@@ -22,6 +22,8 @@ python3 "$SKILL/scripts/handoff.py" pack island --include-media --out island-wit
 
 ## Include a reviewed export
 
+Including a master requires ffprobe. The collector checks the copied MP4 for a video stream and compares the review page’s embedded report with `report.json`. New Studio receipts also pin the page bytes. Older receipts still work. Keep `notes.md` editable for the reviewer.
+
 For a new Studio export use `--render` with the **same source, orientation, dimensions and tools**. The render writes `receipt.json` after technical checks. A handoff rebuilds the preview from a copy of the declared sources and compares its file digests with the receipt. It also checks the saved composition, layout, master, JSON report and sampled PNGs. Changed inputs, a newer runtime and different encoder versions can cause real differences. Keep the original files or make a new render and review it.
 
 ```sh

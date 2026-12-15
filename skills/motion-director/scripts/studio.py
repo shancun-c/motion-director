@@ -349,6 +349,7 @@ def render_project(args):
     stills = {sample["file"]: media.digest(report.parent/sample["file"]) for sample in result["samples"]}
     receipt = {"format":"motion-director-render/1", "composition":inputs,
                "layout":media.digest(out/"layout.json"), "report":media.digest(report),
+               "page":media.digest(report.parent/"index.html"),
                "master":result["evidence"]["sha256"], "stills":stills}
     write(out/"receipt.json", dump(receipt))
     print(movie)

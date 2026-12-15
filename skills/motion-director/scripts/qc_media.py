@@ -4,6 +4,7 @@ import math
 import re
 from statistics import median
 
+from qc_input import movie_input
 from qc_layout import require
 
 
@@ -47,7 +48,7 @@ def undeclared(start, end, allowed):
 def picture_stats(path, run, width, height, prefix=""):
     scale = min(1, 160 / max(width, height))
     w, h = max(2, round(width * scale)), max(2, round(height * scale))
-    result = run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
+    result = run("ffmpeg", "-nostdin", "-v", "error", "-xerror", *movie_input(path),
                  "-map", "0:v:0", "-vf", f"{prefix}scale={w}:{h}:flags=area:out_range=full,"
                  "format=yuv444p,signalstats,metadata=print:file=-",
                  "-fps_mode", "passthrough", "-f", "null", "-")
@@ -153,7 +154,7 @@ def reference_analysis(path, run, audit):
         return None
     w, h = audit.grid
     size = w * h * 3
-    raw = run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path, "-map", "0:v:0",
+    raw = run("ffmpeg", "-nostdin", "-v", "error", "-xerror", *movie_input(path), "-map", "0:v:0",
               "-vf", f"scale={w}:{h}:flags=area+full_chroma_int,format=rgb24",
               "-fps_mode", "passthrough", "-f", "rawvideo", "pipe:1", binary=True).stdout
     require(len(raw) == audit.total * size, "Unexpected grid comparison frame count")
@@ -318,7 +319,7 @@ def audio_analysis(path, run, audit, video_start, track):
     sample_rate = int(track["sample_rate"])
     block = max(1, round(sample_rate / 100))
     result = run("ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-xerror", "-copyts",
-                 "-i", path, "-map", "0:a:0", "-af",
+                 *movie_input(path), "-map", "0:a:0", "-af",
                  f"aformat=sample_fmts=fltp,asetnsamples=n={block}:p=0,asettb=expr=1/{sample_rate},"
                  "astats=metadata=1:reset=1:measure_perchannel=none:"
                  "measure_overall=RMS_level+Peak_level+RMS_difference+Number_of_samples,"

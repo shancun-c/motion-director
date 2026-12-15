@@ -18,6 +18,7 @@ import sys
 import captions
 import media
 import review
+from qc_input import movie_input
 from qc_layout import require
 import space
 import studio
@@ -116,6 +117,15 @@ def validate_review(plan, master, folder):
             "Run review.py with --evidence and resolve technical errors before including a master")
     require(evidence.get("bytes") == master.stat().st_size and
             evidence.get("sha256") == media.digest(master), "MP4 differs from the reviewed master")
+    # A legacy review could fingerprint a playlist and decode sibling files.
+    # Confirm the copied master itself carries a video stream before packaging.
+    try:
+        movie = review.run("ffprobe", "-v", "error", "-select_streams", "V:0",
+                           "-show_entries", "stream=codec_type", "-of", "json",
+                           *movie_input(str(master.resolve()), mp4=True))
+    except ValueError as exc:
+        raise ValueError("Expected a standalone MP4 for delivery") from exc
+    require(json.loads(movie.stdout).get("streams"), "Expected a standalone MP4 with a video stream")
     require((plan["width"],plan["height"],rate,total) ==
             (report["width"],report["height"],Fraction(report["fps"]),report["frames"]),
             "Master format differs from this plan. Check --portrait or --short-side")
@@ -138,6 +148,19 @@ def validate_review(plan, master, folder):
         names.append(row["file"])
     require(set(points) <= sampled, "Expected first, middle and last frame evidence for each shot")
     return report, names
+
+
+def check_page(folder, report):
+    """A different review of the same movie can link the same PNG names to different frames."""
+    page = (folder/"index.html").read_text(encoding="utf-8")
+    marker = '<script id="report" type="application/json">'
+    require(page.count(marker) == 1, "Review page needs one embedded report")
+    payload, end, _ = page.partition(marker)[2].partition("</script>")
+    require(end, "Review page has an incomplete report")
+    desk = json.loads(payload)
+    require(isinstance(desk, dict), "Review page has an invalid report")
+    desk.pop("guides", None)
+    require(desk == report, "Review page differs from report.json. Use one complete review folder.")
 
 
 def copy_input(source, target):
@@ -301,6 +324,7 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
             for name in names:
                 copy_input(member(evidence,name),base/"review"/name)
             require(studio.read(base/"review/report.json")==report, "Review changed during snapshot")
+            check_page(base/"review", report)
         if render is not None:
             receipt=receipt_for(render,base/"preview")
             require(receipt["report"]==media.digest(base/"review/report.json") and
@@ -308,6 +332,9 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
                     "Reviewed files differ from the render receipt")
             stills={name:media.digest(base/"review"/name) for name in names if name.endswith(".png")}
             require(receipt.get("stills")==stills, "Review stills differ from the render receipt")
+            if "page" in receipt:
+                require(receipt["page"] == media.digest(base/"review/index.html"),
+                        "Review page differs from the render receipt")
             studio.write(base/"receipt.json",studio.dump(receipt))
         copy_input(studio.HERE.parent/"LICENSE",base/"LICENSE-motion-director.txt")
         studio.write(base/"README.md", instructions(kind,flags,report,(project/"score.json").is_file(),

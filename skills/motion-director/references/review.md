@@ -13,6 +13,8 @@ python3 "$SKILL/scripts/review.py" plan.json renders/v2.mp4 --out review/v2 \
   --step 15 --handles 4 --evidence
 ```
 
+Use one self-contained local movie. The fingerprint covers that file alone. Review accepts the MOV/MP4, Matroska/WebM, MXF, AVI, MPEG, MPEG-TS, FLV, ASF, Ogg and NUT container families. Render a standalone movie before reviewing a playlist or a sequence.
+
 Canvas Studio generates `composition/plan.json` and `layout.json` at the actual export size. Use those together. Other renderers can supply the same files. A movie alone cannot provide the source layout.
 
 ```sh

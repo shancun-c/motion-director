@@ -152,6 +152,43 @@ class HandoffTest(unittest.TestCase):
             handoff.pack(self.src,self.root/"rejected.zip",master=master,evidence=folder)
         self.assertFalse((self.root/"rejected.zip").exists())
 
+    def test_review_and_handoff_require_a_self_contained_movie(self):
+        segment = self.root/"segment.mp4"
+        folder = self.root/"inspection"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                        "color=green:size=320x180:rate=12:duration=1", "-c:v", "libx264", segment], check=True)
+        master = self.root/"master.mp4"
+        master.write_text("ffconcat version 1.0\nfile 'segment.mp4'\nduration 1\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            review.inspect(master, self.plan, folder, evidence=True)
+        self.assertFalse(folder.exists())
+
+        # An earlier review could decode a playlist yet hash only the tiny text file.
+        report = review.inspect(segment, self.plan, folder, evidence=True)
+        report["video"] = master.name
+        report["evidence"].update(bytes=master.stat().st_size, sha256=handoff.media.digest(master))
+        (folder/"report.json").write_text(studio.dump(report), encoding="utf-8")
+        import qc_report
+        qc_report.write(folder, report)
+        with self.assertRaisesRegex(ValueError, "standalone MP4"):
+            handoff.pack(self.src, self.out, master=master, evidence=folder)
+        self.assertFalse(self.out.exists())
+
+    def test_stale_review_page_rejected_even_for_the_same_movie(self):
+        master = self.root/"cut.mp4"
+        folder, old = self.root/"review", self.root/"older"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                        "color=green:size=320x180:rate=12:duration=1", "-c:v", "libx264", master], check=True)
+        report = review.inspect(master, self.plan, folder, evidence=True)
+        different = deepcopy(self.plan)
+        different["shots"][0]["expect"] = "Different copy"
+        stale = review.inspect(master, different, old, step=2, evidence=True)
+        self.assertEqual(report["evidence"]["sha256"], stale["evidence"]["sha256"])
+        (folder/"index.html").write_bytes((old/"index.html").read_bytes())
+        with self.assertRaisesRegex(ValueError, "Review page"):
+            handoff.pack(self.src, self.out, master=master, evidence=folder)
+        self.assertFalse(self.out.exists())
+
     def test_receipt_matches_rendered_runtime_and_review(self):
         render=self.root/"render"
         comp=render/"composition"
@@ -174,7 +211,13 @@ class HandoffTest(unittest.TestCase):
         self.assertTrue(data["render_receipt"])
         self.assertIn("receipt.json",data["files"])
         self.assertNotIn("preview/gsap.min.js",data["files"])
+        # The original receipt still works. A new one pins the page but leaves review notes editable.
+        receipt["page"] = digest(folder/"index.html")
+        (render/"receipt.json").write_text(studio.dump(receipt))
+        (folder/"notes.md").write_text("Checked in the studio.", encoding="utf-8")
+        handoff.pack(self.src, self.root/"annotated.zip", render=render)
         for path,expected in [(self.src/"scene.js","Preview differs"),(comp/"motion/core.js","input changed"),
+                              (folder/"index.html","Review page"),
                               (render/"layout.json","Layout differs"),(folder/"still-0002.png","stills differ")]:
             original=path.read_bytes()
             path.write_bytes(original+b" ")
