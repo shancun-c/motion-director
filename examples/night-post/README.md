@@ -6,15 +6,15 @@ An overnight letter crosses a frozen valley by rail. The moon on a postage stamp
 
 ## 制作 · Make a new cut
 
-使用 [Studio](../../skills/motion-director/references/studio.md) 的工具环境，从仓库根目录运行。预览不依赖渲染器。字体按项目内的字形清单核验，需要额外的 fontTools。下面用单独环境，把字体与可选的图像核对工具装到项目工作区。
+使用 [Studio](../../skills/motion-director/references/studio.md) 的工具环境，从仓库根目录运行。预览不依赖渲染器。字体按项目内的字形清单核验，需要额外的 fontTools。若还要做下方可选的图像核对，请用 Python 3.12 创建环境。Use Python 3.12 for the optional [picture checks](../../skills/motion-director/references/study.md). The preview and render need fontTools for the bundled font.
 
 ```sh
 export SKILL="$PWD/skills/motion-director"
 export FILM="$PWD/examples/night-post"
-export TOOLS="$PWD/renderer-tools"
+export TOOLS="${TOOLS:-$PWD/renderer-tools}"
 python3 -m venv work/night-env
 . work/night-env/bin/activate
-python -m pip install -r "$SKILL/scripts/font-requirements.txt" -r "$SKILL/scripts/study-requirements.txt"
+python -m pip install -r "$SKILL/scripts/font-requirements.txt"
 python "$SKILL/scripts/studio.py" preview "$FILM" --out work/night-preview
 ```
 
@@ -22,11 +22,25 @@ Open `work/night-preview/preview.html`. Drag to a cut, use the arrow keys or lin
 
 ```sh
 python "$SKILL/scripts/studio.py" render "$FILM" --tools "$TOOLS" --workers 3 --out work/night-final
+```
+
+可选画面核对 · Optional picture check
+
+```sh
+python -m pip install -r "$SKILL/scripts/study-requirements.txt"
 python "$FILM/verify.py" work/night-final/master.mp4
+```
+
+导出分轨与交接包 · Export the stems and handoff
+
+```sh
 python "$SKILL/scripts/sound.py" stems "$FILM/plan.json" "$FILM/score.json" --out work/night-stems
 python "$SKILL/scripts/handoff.py" pack "$FILM" --render work/night-final --include-media --out work/night.zip
 python "$SKILL/scripts/handoff.py" check work/night.zip
+python "$SKILL/scripts/audition.py" "$FILM" --render work/night-final --out work/night-listen
 ```
+
+试听版打开 `work/night-listen/index.html`，在 `rail-joint` 落点独听音效。选择配乐，调低 5 dB 试试列车声的远近。The [audio desk](../../skills/motion-director/references/sound.md) compares the original mix with the adjusted stems against a silent copy of the picture.
 
 `verify.py` samples landmarks in the actual encoded movie with NumPy and OpenCV. The artwork can render without these two packages. The checks describe this particular cut. Update them when changing the palette, camera or story. Use the [shot plan](DIRECTION.md) and [screening notes](review.md) when reviewing the full result.
 
