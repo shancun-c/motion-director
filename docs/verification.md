@@ -65,6 +65,8 @@ These checks exercise the gallery, direct and reverse seeks, board previews, sou
 
 新版审片页可以直接在画面上标注意见。用 [Frame notes](../skills/motion-director/references/review.md#frame-notes) 中的步骤导出批注，再用 `compare.py --notes` 生成两版对照目录。Run `node tests/compare.cjs "$TOOLS" fixes` on the result. Check navigation, marked coordinates, nearby frames, detail crops and a separate reply. The browser tests capture the export blob in memory. Test a real download and reload separately before handing it over.
 
+For a collection linked to completed review folders and ZIPs, generate the [delivery index](../skills/motion-director/references/handoff.md#delivery-index). Run `node tests/inventory.cjs "$TOOLS" delivery` to check languages, filters, thumbnails, links and digest searches. 另取一份审片报告副本，把第 1 张 PNG 覆盖到第 2 张，检查生成命令能否报出被替换的帧号。保留原始报告。
+
 ### Release checklist
 
 1. **来源 · Inputs** — Inspect the diff, licenses and credits. Exclude credentials, private paths, client material, caches, npm files outside the pinned manifests and intermediate renders. Review the [font notice](../examples/night-post/LETTERING-LICENSE.txt) for the original lettering example.

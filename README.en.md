@@ -101,6 +101,7 @@ Each example contains an edit plan, editable picture and sound design, rebuild i
 | Score, audition and align a recording to captions | [Sound](skills/motion-director/references/sound.md) · [Pause alignment](skills/motion-director/references/takes.md) · [Captions](skills/motion-director/references/captions.md) |
 | Study movement in a permitted reference | [Measure and reconstruct](skills/motion-director/references/study.md) |
 | Find a defect and compare revisions | [Review](skills/motion-director/references/review.md) · [Frame notes](skills/motion-director/references/review.md#frame-notes) · [Visibility](skills/motion-director/references/visibility.md) · [Recheck](skills/motion-director/references/review.md#recheck-a-revision) |
+| Verify movies, review PNGs and project archives | [Delivery index](skills/motion-director/references/handoff.md#delivery-index) |
 
 ## Development and licensing
 

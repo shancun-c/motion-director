@@ -23,11 +23,16 @@ def fingerprint(data):
 
 def pictures(path, report):
     """One SHA-256 per decoded RGB24 picture, before any resizing or compositing."""
-    rows = review.run("ffmpeg", "-v", "error", "-xerror", "-nostdin", *movie_input(path),
+    return rgb_hashes(movie_input(path), report["width"], report["height"], report["frames"])
+
+
+def rgb_hashes(inputs, width, height, count):
+    """Use the identical decoder output format for a movie and its review stills."""
+    rows = review.run("ffmpeg", "-v", "error", "-xerror", "-nostdin", *inputs,
                       "-map", "0:v:0", "-pix_fmt", "rgb24", "-c:v", "rawvideo",
                       "-threads:v", "1", "-fps_mode", "passthrough",
                       "-f", "framehash", "-hash", "sha256", "-").stdout
-    size = report["width"] * report["height"] * 3
+    size = width * height * 3
     result = []
     for row in rows.splitlines():
         if row.startswith("#") or not row.strip():
@@ -36,7 +41,7 @@ def pictures(path, report):
         require(len(cols) == 6 and cols[0] == "0" and int(cols[4]) == size
                 and re.fullmatch("[0-9a-f]{64}", cols[5]), "Incomplete RGB24 frame hash")
         result.append(cols[5])
-    require(len(result) == report["frames"], "Not every picture was hashed")
+    require(len(result) == count, "Not every picture was hashed")
     return result
 
 

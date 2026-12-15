@@ -150,6 +150,8 @@ Use a collection to show finished films next to the working library. Run `python
 
 中文使用方式。准备影片清单和片头图，按上例把影片、审片页和可选的关键帧路径写在同一份 JSON 中。画幅切换会尽量保留同一播放秒数，点章节播放，点手记暂停。浏览器跳转只用于快速定位，逐帧确认请看原始抽帧。生成后若要移动站点，连同清单链接的文件一起移动并保持相对路径。
 
+For editable deliveries, [verify the MP4s, sample pixels and linked project archives](handoff.md#delivery-index) against this same list.
+
 ## Portable screening
 
 制作可整体复制的离线放映目录。默认只带成片、风格片头、封面、公开简介、章节和片中动效的链接，以及 Skill 自带的互动组件、风格和合成声音。需要公开导演手记时才加 `--with-notes`。整个目录可压缩或拷贝，接收方解压后打开 `index.html`。先看新生成的 `collection.json`，复核所有文案和素材的授权范围。

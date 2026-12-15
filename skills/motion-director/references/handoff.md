@@ -49,3 +49,20 @@ python3 "$SKILL/scripts/handoff.py" pack sculpture --master solar-loom.mp4 \
 The collector includes only the resolved project files, newly assembled preview and any requested review. It does not walk unrelated source directories, execute project JavaScript, redistribute npm packages, or include the GSAP vendor file. A preview includes the project's own executable code. Review it before opening.
 
 最后把 ZIP 解压到新目录，打开预览并回跳镜头。检查字幕和音频原件能否重新载入。交付级复现应当重新渲染，核对同一组镜头与声音落点。记录操作系统、字体、浏览器、工具版本以及差异。ZIP 校验只能说明收到了对应文件。
+
+## Delivery index
+
+将[放映清单](library.md#screening-room)和交付文件一起检查。命令会重新解码每个 MP4，逐帧计算 RGB24 摘要，读取第一条音轨的时间戳和浮点采样。已有审片报告时，逐张对照原尺寸 PNG。用 `--complete` 要求清单的每个版本都有 `review` 和 `source` 两个链接。若只想核对已有链接，省略它。一般需要比普通的清单打包更长的时间。
+
+```sh
+python3 "$SKILL/scripts/inventory.py" films.json --out delivery --complete
+```
+
+打开 `delivery/index.html`，切换语言、按片名或 SHA-256 搜索、筛选带提示的版本。点击提示可前往第一张匹配的诊断帧。缩略图选最接近第一条导演手记的静帧，没有手记时取靠近中点的静帧。`inventory.json` 保留原始数值。目录链接指向本地成片和工程，请连同原目录保存。分享给外部观众请另做[便携放映版](library.md#portable-screening)。
+
+Use the same JSON file that feeds the gallery. An ordinary run checks all linked MP4s and any listed reports and ZIPs. Use `--complete` to require both attachments per version. Open a fresh output directory for every pass. A missing file, mismatched sample or broken archive stops delivery before a new index is published locally. This can take minutes for a full collection.
+
+- Every MP4 needs one native, square-pixel, constant-rate picture stream. The index records the actual movie digest, a digest of its ordered RGB24 frame hashes, and timing and float PCM fingerprints for the first audio stream if present. Extra tracks are counted. Loudness and peak readings come from the corresponding report.
+- A `review` link must point to the `index.html` produced by `review.py --evidence`. The embedded measurements must match `report.json`. The review fingerprint and dimensions must match the movie. Every numbered PNG must match its own frame in decoded RGB24. Use the same FFmpeg build and colour pipeline as the original review. Keep each report in a dedicated directory.
+- A `source` link must point to an editable handoff ZIP. Every member is checked. Its export plan must match the film format. If a review is linked, sampled shot identifiers and expectations must also agree. A linked Studio `preview.html` is checked against the packaged preview files when available. An archived master must have the same SHA-256. If the ZIP contains a render receipt, the master, review, PNGs and recorded page inside the ZIP are checked against it.
+- A source-only ZIP can match the timing and layout of a film without having rendered that film. A checksum shows file identity. It does not establish the author, rights or editorial approval. Inspect and listen separately. Treat the index as a private linked record and regenerate after replacing a file.

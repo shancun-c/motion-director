@@ -101,6 +101,7 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 | 编曲、调分轨、对录音和字幕 | [声音](skills/motion-director/references/sound.md) · [停顿对稿](skills/motion-director/references/takes.md) · [字幕](skills/motion-director/references/captions.md) |
 | 分析有权使用的参考片、重演运动 | [测量与重演](skills/motion-director/references/study.md) |
 | 检查成片、定位遮挡、复查改稿 | [审片](skills/motion-director/references/review.md) · [画面批注](skills/motion-director/references/review.md#frame-notes) · [可见性](skills/motion-director/references/visibility.md) · [修订复查](skills/motion-director/references/review.md#recheck-a-revision) |
+| 批量核对成片、审片图和工程包 | [交付清单](skills/motion-director/references/handoff.md#delivery-index) |
 
 ## 开发与许可
 

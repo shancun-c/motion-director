@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Motion Director · Delivery</title>
+<style>
+:root{color-scheme:light;--ink:#191c18;--muted:#666961;--line:#c9cbc1;--orange:#c13515;
+  --mono:"SFMono-Regular",Menlo,Consolas,monospace;--book:"Iowan Old Style","Songti SC",Georgia,serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;width:min(92%,1560px);padding-bottom:48px;background:#f5f4ef;color:var(--ink);
+  font:15px/1.5 "Avenir Next","Helvetica Neue","PingFang SC",sans-serif;overflow-wrap:anywhere}
+a,button,input,summary{color:inherit;font:inherit}
+a{text-decoration:none}
+button,a,summary{cursor:pointer;touch-action:manipulation}
+a:hover,summary:hover,button:hover{color:var(--orange)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+header,.group,nav,.links,footer,.head,section,summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--ink);padding:19px 0}
+.brand{font-weight:700;font-size:21px;letter-spacing:-.045em;display:flex;align-items:center;gap:8px;margin-right:auto}
+button{border:1px solid var(--line);border-radius:30px;padding:6px 16px;background:none}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.head{padding:clamp(26px,4vw,54px) 0;gap:24px;align-items:baseline}
+h1,h2,p{margin:0}
+h1{font:normal clamp(39px,4.8vw,78px)/1.05 var(--book);letter-spacing:-.03em;margin-right:auto}
+section{gap:10px 32px;align-items:baseline}
+section b{font:normal clamp(25px,2.6vw,40px)/1.2 var(--book);font-variant-numeric:lining-nums tabular-nums;display:block}
+section span,small{font:12px/1.6 var(--mono);color:var(--muted)}
+nav{justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.group{gap:6px}
+#search{background:transparent;padding:8px 2px;border:0;border-bottom:1px solid var(--line);min-width:0;max-width:100%;border-radius:0}
+#visible{color:var(--muted);font:13px var(--mono)}
+article{display:grid;grid-template-columns:28px 112px minmax(156px,1.32fr) minmax(150px,1fr) minmax(134px,.9fr) minmax(220px,1.34fr);
+  align-items:center;gap:clamp(12px,1.7vw,30px);padding:17px 0;border-bottom:1px solid var(--line)}
+.number{color:var(--muted);font:12px var(--mono)}
+.art{background:#22231f;display:grid;place-items:center;border-radius:3px;overflow:hidden}
+.art img,.blank{width:112px;height:79px;display:block;object-fit:contain}
+.blank{background:repeating-linear-gradient(108deg,#363731 0 4px,transparent 4px 12px)}
+h2{font-size:19px;line-height:1.32;font-weight:600;letter-spacing:-.02em}
+h2+small{display:block;margin:5px 0}
+.info,.audio{font:13px/1.65 var(--mono)}
+.audio{color:var(--muted)}
+.flag{color:var(--orange);display:block;text-decoration:underline;text-underline-offset:4px}
+.links{column-gap:15px;row-gap:9px;justify-content:flex-end}
+.links a{font-size:14px;text-decoration:underline;text-decoration-color:#a9aba1;text-underline-offset:4px}
+.links .movie{background:var(--ink);color:white;padding:7px 14px;text-decoration:none;border-radius:4px;font-weight:600}
+.links .movie:hover{background:var(--orange)}
+summary{color:var(--muted);font-size:13px;gap:5px}
+summary::before{content:"+"}details[open] summary::before{content:"−"}
+details p{padding:8px 0;max-width:60em;color:var(--muted);font-size:14px}
+#method{border-bottom:1px solid var(--line);padding:18px 0}
+#method summary{font-size:15px;color:var(--ink)}
+footer{margin-top:22px;font-size:13px;color:var(--muted)}
+footer a:first-child{margin-right:auto}
+@media(max-width:1040px){
+  article{grid-template-columns:26px 112px minmax(142px,1fr) minmax(128px,.72fr) minmax(138px,.9fr);gap:10px 16px}
+  .links{grid-column:3/-1;justify-content:flex-start}
+  .number,.art{grid-row:1/3}
+  .art{grid-column:2}
+  h2{font-size:18px}
+}
+@media(max-width:745px){
+  body{width:calc(100% - 32px)}
+  .brand{font-size:18px}
+  header{gap:10px;font-size:14px;padding:14px 0}
+  nav,.head{gap:16px}
+  section{gap:8px 18px}
+  section b{font-size:25px}
+  section span{font-size:11px}
+  button{padding:7px 12px;font-size:14px}
+  .group{width:100%}
+  #search{font-size:16px;max-width:70%;flex:1}
+  article{grid-template-columns:98px minmax(0,1fr);gap:8px 15px;padding:18px 0}
+  .number{display:none}
+  .art{grid-column:1;grid-row:1/4}
+  .art img,.blank{width:98px;height:106px}
+  .info,.audio{font-size:12px;line-height:1.45}
+  .links{grid-column:1/-1;margin-top:4px;gap:10px 15px}
+  .links a{padding:6px 0}
+  h2+small{margin:3px 0}
+  #lang{padding:5px 10px}
+}
+@media(max-width:370px){header .brand{width:100%}.group{gap:4px}.group button{padding-inline:10px}}
+@media print{body{width:100%;background:white}nav,#lang,footer{display:none}article{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="./index.html">
+<svg width="34" height="25" viewBox="0 0 40 29" aria-hidden="true">
+<path d="M0 28 9.5 1h8.7L9 28Zm13 0L22.5 1h8.7L22 28Z" fill="currentColor"/>
+<path d="M26 28 35 2A14.5 14.5 0 0 1 26 28Z" fill="#ee4a24"/></svg>Motion Director
+</a>
+<a href="inventory.json" download>JSON ↓</a>
+<button id="lang">English</button>
+</header>
+<div class="head"><h1></h1><section id="counts"></section></div>
+<nav><div class="group"></div>
+<input id="search" type="search"><output id="visible"></output></nav>
+<main></main>
+<details id="method"><summary></summary><p></p><p></p></details>
+<footer><a href="inventory.json" id="report"></a><a href="LICENSE-motion-director.txt">MIT ↗</a></footer>
+<noscript>See inventory.json for checks and filenames. 请打开 inventory.json 查看检查结果。</noscript>
+<script id="book" type="application/json">INVENTORY_JSON</script>
+<script>
+'use strict';
+const $=q=>document.querySelector(q);
+const book=JSON.parse($('#book').textContent);
+let zh=navigator.language.toLowerCase().startsWith('zh'),filter='all';
+const say=(cn,en)=>zh?cn:en;
+const node=(parent,tag,line='',cls='')=>{
+  const el=document.createElement(tag);
+  el.className=cls;el.textContent=line;parent.append(el);return el;
+};
+const url=(parent,href,line='',cls='')=>{
+  const el=node(parent,'a',line,cls);
+  el.href=href;el.target='_blank';el.rel='noopener';return el;
+};
+function update(){
+  const term=$('#search').value.trim().toLowerCase();
+  let n=0;
+  document.querySelectorAll('article').forEach((el,i)=>{
+    const item=book.movies[i];
+    const found=[item.zh,item.name,item.id,item.sha256].join(' ').toLowerCase().includes(term);
+    el.hidden=!(found && (filter==='all' || filter===item.group || (filter==='flag' && item.review?.warnings>0)));
+    if(!el.hidden)n++;
+  });
+  $('#visible').textContent=n+' / '+book.movies.length;
+  for(const el of document.querySelectorAll('.group button'))el.setAttribute('aria-pressed',String(el.value===filter));
+}
+function itemLine(item,n){
+  const article=node($('main'),'article');
+  const {review:r,package:bundle,links:l}=item;
+  const title=say(item.zh,item.name);
+  const spec=item.width+' × '+item.height;
+  node(article,'span',String(n+1).padStart(2,'0'),'number');
+  const art=url(article,l.movie,'','art');
+  art.setAttribute('aria-label',title+' · '+spec);
+  if(item.thumbnail){
+    const pic=node(art,'img');
+    pic.alt='';pic.src=item.thumbnail.file;
+  }else node(art,'span','','blank');
+  const name=node(article,'div');
+  node(name,'h2',title);
+  const tag=item.group==='film'?say('作品','Film'):say('风格片头','Opening');
+  const second=say(item.name,item.zh);
+  node(name,'small',(title!==second?second+' · ':'')+tag);
+  const detail=node(name,'details');
+  node(detail,'summary','SHA-256  '+item.sha256.slice(0,9));
+  node(detail,'p',item.sha256);
+  const info=node(article,'div',spec,'info');
+  node(info,'div',item.frames+' f  /  '+item.fps+' fps');
+  node(info,'div',Number(item.seconds.toFixed(3))+' s');
+  node(info,'small',(item.bytes/1048576).toFixed(1)+' MiB · '+(item.width<item.height?say('竖版','Tall'):item.width===item.height?say('方形','Square'):say('横版','Wide')));
+  const audio=node(article,'div','','audio');
+  node(audio,'div',!item.audio_tracks?say('无音轨','No sound'):r?.lufs!=null?r.lufs+' LUFS':item.audio_tracks+say(' 条音轨',' audio tracks'));
+  node(audio,'div',r?Object.keys(r.samples).length+say(' 张原图一致',' stills match'):say('无审片链接','No report'));
+  if(r?.warnings)url(audio,l.review+(r.first_flag!=null?'#frame='+r.first_flag:''),
+    r.warnings+say(' 处待复查 ↗',' flagged ↗'),'flag');
+  const actions=node(article,'div','','links');
+  url(actions,l.movie,'▶ MP4','movie');
+  for(const [k,label]of Object.entries({review:say('审片','Review'),sheet:say('关键帧','Stills'),
+      preview:say('预览','Preview'),log:say('手记','Log'),source:bundle?.receipt?say('含收据 ZIP','Receipt ZIP'):say('工程 ZIP','Project ZIP')}))
+    if(l[k])url(actions,l[k],label);
+}
+function render(){
+  document.documentElement.lang=say('zh-Hans','en');
+  document.title=$('h1').textContent=say('交付清单','Delivery index');
+  $('#lang').textContent=say('English','中文');
+  $('#search').placeholder=say('搜索片名或 SHA-256','Find a title or SHA-256');
+  $('#search').setAttribute('aria-label',$('#search').placeholder);
+  $('#report').textContent=say('校验数据与文件摘要 ↗','Measurements and hashes ↗');
+  $('#method summary').textContent=say('如何读这份清单','Reading this index');
+  $('#method p').textContent=say('影片按显示顺序解码。原图一致表示该报告中每张 PNG 解码出的 RGB 像素与标记帧完全吻合。响度来自原审片报告。待复查项需要结合创作意图判断。',
+    'Each listed PNG matched the decoded RGB24 pixels of its frame. Loudness comes from the original report. Review flags need editorial judgment.');
+  $('#method p+p').textContent=say('工程 ZIP 已核对清单和文件摘要。含收据 ZIP 还核对了所附影片与审片报告的摘要。仅有源码不能证明它生成了这份成片。清单保留本地相对链接，请保留原文件结构。',
+    'ZIP contents match their manifest. Receipt ZIPs also bind an included movie and report to their recorded hashes. Source-only ZIPs do not establish render provenance. Keep the local folders together.');
+  for(const q of ['#counts','.group','main'])$(q).replaceChildren();
+  for(const [count,label] of [[book.movies.length,say('个版本','Versions')],[book.seconds.toFixed(1),say('秒','Seconds')],
+      [book.frames.toLocaleString('en'),say('帧','Frames')],[book.stills.toLocaleString('en'),say('张原图','Stills')]]){
+    const el=node($('#counts'),'div');node(el,'b',count);node(el,'span',label);
+  }
+  for(const [key,line] of Object.entries({all:say('全部','All'),film:say('作品','Films'),look:say('片头','Openings'),flag:say('待复查','Flagged')})){
+    const b=node($('.group'),'button',line);b.value=key;b.onclick=()=>{filter=key;update();};
+  }
+  book.movies.forEach(itemLine);
+  update();
+}
+$('#lang').onclick=()=>{zh=!zh;render();};
+$('#search').oninput=update;
+render();
+</script>
+</body></html>
