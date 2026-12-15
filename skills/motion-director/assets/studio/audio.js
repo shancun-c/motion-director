@@ -28,10 +28,10 @@
   });
 
   register("audio.reeds",(s,o,p)=>{
-    const {x,y,w,h,peaks=s.peaks,open=1,phase=p,energy=0,gap=.38,
+    const {x,y,w,h,peaks=s.peaks,open=1,phase=p,energy=0,gap=.38,floor=6,
       color=s.theme.accent, highlight="#ffedc8", twist=1.26, depth=.72} = o;
     if (!peaks.length || !peaks.every(Number.isFinite) || !(gap>=0 && gap<1) ||
-        !(w>0 && h>0 && depth>=0 && depth<=1)) throw Error("Invalid reed dimensions, peaks, gap or depth");
+        !(w>0 && h>0 && floor>=0 && Number.isFinite(floor) && depth>=0 && depth<=1)) throw Error("Invalid reed dimensions, peaks, gap or depth");
     const d=clamp(open), base=rgb(color), spec=rgb(highlight);
     const n=peaks.length, step=w/n, focal=Math.max(h*5,w*1.25);
     const t=phase*TAU;
@@ -46,7 +46,7 @@
       const beat=Math.exp(-(((u-p)*6.5)**2));
       const a=amplitude(i), b=smooth(i);
       const radius=step*(1-gap)/2;
-      const length=mix((6+a*(h-6))/2,h*(.43+b*.61+.20*beat*clamp(energy)),d);
+      const length=mix((floor+a*(h-floor))/2,h*(.43+b*.61+.20*beat*clamp(energy)),d);
       const phaseY=TAU*u-t*.71+1.25;
       const cx=w*(u-.5)*(1+d*.25);
       const cy=d*h*(Math.sin(phaseY)*.32-.10*Math.sin(u*TAU*2-t));

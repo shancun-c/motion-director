@@ -64,9 +64,18 @@ def plan_for(source, portrait=False, short_side=None, silent=False):
         raise ValueError("Unknown studio style "+plan["style"])
     w, h = plan["width"], plan["height"]
     qc = plan.get("qc", {})
+    tall = plan.pop("portrait_qc", {})
+    if not isinstance(tall, dict) or set(tall) - {"regions", "reads", "safe", "min_text_px"}:
+        raise ValueError("portrait_qc can replace regions, reads, safe and min_text_px")
+    if tall:
+        if w <= h:
+            raise ValueError("Use qc directly on a portrait or square plan")
+        review.timeline({**plan, "width": h, "height": w, "qc": {**qc, **tall}})
     if portrait and w > h:
-        if qc.get("regions"):
-            raise ValueError("Recompose qc.regions for the new orientation in its own plan first")
+        if qc.get("regions") and "regions" not in tall:
+            raise ValueError("Recompose qc.regions in portrait_qc.regions or use a separate portrait plan")
+        if tall:
+            qc = plan["qc"] = {**qc, **tall}
         w, h = h, w
     if short_side is not None:
         if short_side < 2 or short_side % 2:

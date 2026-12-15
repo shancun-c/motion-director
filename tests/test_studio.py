@@ -60,6 +60,26 @@ class StudioTests(unittest.TestCase):
         data = self.build(short_side=540)
         self.assertEqual(data["qc"]["regions"],[{**region,"x":958,"y":538}])
 
+    def test_portrait_calibration(self):
+        region = dict(id="edge",x=126,y=453,w=306,h=198,start=9,end=15,max_hold_frames=1)
+        touch = {**region,"x":24,"y":1500,"w":270,"h":180}
+        self.plan.update(qc={"regions":[region],"min_text_px":24,"holds":[[25,30]]},
+                         portrait_qc={"regions":[touch],"min_text_px":42})
+        self.save()
+        wide,_ = studio.plan_for(self.src)
+        self.assertEqual(wide["qc"]["regions"],[region])
+        self.assertNotIn("portrait_qc",wide)
+        tall = self.build(portrait=True,short_side=540)
+        self.assertEqual(tall["qc"],{"holds":[[25,30]],"min_text_px":21,
+            "regions":[{**touch,"x":12,"y":750,"w":135,"h":90}]})
+        self.assertNotIn("portrait_qc",tall)
+        for bad in [None, {"regions":[{**touch,"x":940}]},
+                    {"fps":25}, {"cues":[]}, {"safe":[0,.6,0,.6]}]:
+            self.plan["portrait_qc"]=bad
+            self.save()
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                studio.plan_for(self.src,portrait=True)
+
     def test_bad_plans(self):
         for opts in [dict(style="x"),dict(fps="30"),dict(audio="required"),dict(height=1079),
                      dict(modules="no"),dict(assets={}),dict(captions={"file":"missing.srt"})]:

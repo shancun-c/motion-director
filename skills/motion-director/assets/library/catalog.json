@@ -498,7 +498,7 @@
       "source": "studio/audio.js",
       "example": "library/demos/audio.reeds.js",
       "required": ["x", "y", "w", "h"],
-      "optional": ["peaks", "open", "phase", "energy", "gap", "color", "highlight", "twist", "depth"],
+      "optional": ["peaks", "open", "phase", "energy", "gap", "floor", "color", "highlight", "twist", "depth"],
       "description": "Turn a measured waveform into a twisting array of depth-sorted metallic rods.",
       "detail": "把实测波形转成有空间透视和遮挡的金属簧片，随相位和音量展开。",
       "tags": "声波 立体 音画 节拍 波形 waveform helix music reactive"
