@@ -13,11 +13,12 @@ This development line covers direction, production, revision and delivery. Insta
 - **导演与分镜** · 六种委托模式。可比较同一标题的多个构图，也可按镜头采样，自选帧号并叠加安全框。Six request modes, live style boards, shot samples and framing overlays. See [direction](skills/motion-director/references/direction.md) and [boards](skills/motion-director/references/studio.md#proofs).
 - **动效与风格** · 八类 33 个组件、六套可改写的横竖片头。中英文检索、参数说明、示例代码、独立工程和可离线使用的互动展厅。Searchable components, six independently composed title treatments and a [bilingual gallery](skills/motion-director/references/library.md).
 - **制作** · 按绝对帧绘制 Canvas 和 WebGL，支持本地字体、图像、视频、字幕、镜头表、单独竖版素材和取景轨迹。A [Studio](skills/motion-director/references/studio.md) for deterministic drawing and [shot-list editing](skills/motion-director/references/sequence.md) with picture and sound handles.
+- **CSV** · 从表格选取时间和读数两列，生成可编辑横竖短片。按实际时距绘图，缺口保留，支持从 MP4 复查曲线和读数。Build and [check a plotter film](skills/motion-director/references/series.md) from selected CSV observations.
 - **空间** · 可编辑的实体圆环装置，提供 CPU 与 Metal 两条渲染路径。A [procedural 3D rig](skills/motion-director/references/space.md) with moving cameras, cast shadows, focus, motion sampling and projected clearance checks.
 - **声音** · 20 种原创合成音色、节拍和帧定位、同期声、口播避让、浮点分轨、试听与 WAV 导出。Built-in synthesis, cue timing, ducking, [stem audition](skills/motion-director/references/sound.md#audition) and [pause-based alignment](skills/motion-director/references/takes.md) for supplied lines.
 - **参考片** · 测量镜头边界候选、运动、色彩和声音落点，用原创新画面重演轨迹并复测。[Measure and reconstruct](skills/motion-director/references/study.md) a visible subject while separating measurements from interpretation.
 - **修订与交接** · 对比两版画面，按相同条件复查声音、笔画和受保护帧段。工程包附清单和摘要，可另做便携放映目录。[Compare and recheck](skills/motion-director/references/review.md#recheck-a-revision) cuts, verify [source packages](skills/motion-director/references/handoff.md) or export a [viewing edition](skills/motion-director/references/library.md#portable-screening).
-- **示例** · [八组原创工程](README.md#拆开看八个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Eight worked productions cover product films, simulated charts, 3D, animated illustration and editing.
+- **示例** · [九组原创工程](README.md#拆开看九个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Nine worked productions cover product films, simulated charts, 3D, animated illustration and editing.
 
 ### Changed / 改进
 

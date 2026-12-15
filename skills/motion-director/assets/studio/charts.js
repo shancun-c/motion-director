@@ -14,9 +14,15 @@
   register("chart.trace", (s, o, p) => {
     const {x, y, w, h, values, color=s.theme.ink, width=8, dot=10} = o;
     const Y = scale(o, values.filter(v => v !== null));
-    const X = i => x + (values.length === 1 ? w/2 : i*w/(values.length-1));
+    const times = o.times;
+    if (times!==undefined && (!Array.isArray(times) || times.length!==values.length ||
+        Array.from(times).some((v,i)=>!Number.isFinite(v) || (i>0 && v<=times[i-1])) ||
+        !Number.isFinite(times.at(-1)-times[0])))
+      throw Error("Use one strictly increasing finite time per observation");
+    const X = i => x + (values.length===1 ? w/2 :
+      times ? w*((times[i]-times[0])/(times.at(-1)-times[0])) : i*w/(values.length-1));
     const c = s.c;
-    const edge = X(clamp(p)*(values.length-1));
+    const edge = times && values.length>1 ? x+w*clamp(p) : X(clamp(p)*(values.length-1));
     s.scope(() => {
       c.beginPath();
       c.rect(x-width,y-width,edge-x+width+(p >= 1 ? width : 0),h+2*width);

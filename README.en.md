@@ -1,12 +1,12 @@
 # Motion Director
 
-[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-eight-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-nine-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
 
 A Codex skill for making editable motion graphics from a brief, a script or existing footage. Choose a direction with Codex or delegate the cut, sound, alternate layouts and timecoded review. You can also work on a single shot.
 
 ![Six frames from finished films. A pocket recorder, a ceramic sculpture, a percentage lesson, a night train, an exhibition guide and two paths through the same price range.](docs/screening.jpg)
 
-**0.2.0 in development** · 33 motion components, 6 visual directions and 20 synthesized voices. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
+**0.2.0 in development** · 33 motion components, 6 visual directions and 20 synthesized sounds. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
 
 ## Brief Codex
 
@@ -20,6 +20,7 @@ A Codex skill for making editable motion graphics from a brief, a script or exis
 
 **Request a specific pass**
 
+- `$motion-director Plot the simulated temperature readings in readings.csv. Use the original date intervals, label degrees Celsius and leave gaps in the line. Check both movies against the table.`
 - `$motion-director Animate two fingers trimming a waveform. Hold the selection for half a second after release. Give me a seekable preview and a reusable move.`
 - `$motion-director Measure the subject's path through this cleared reference transition. Rebuild it with original shapes. Separate observations, inferences and unknowns.`
 - `$motion-director Reflow the title across two lines in this project. Preserve the edit and sound. Save a new version and compare the picture and audio with the old cut.`
@@ -73,13 +74,14 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 2. Open each `review/index.html`. Inspect shot entrances, middles, endings and consecutive frames across edits. Listen through and record decisions in `review/notes.md`. The technical report leaves `editorial_review` pending.
 3. Extract `island-wide.zip` and check `source/` and `preview/preview.html`. This example packages the wide cut. Use `--portrait --render tall` and a new filename for the other one. Read the [handoff guide](skills/motion-director/references/handoff.md) before including media.
 
-## Inside eight productions
+## Inside nine productions
 
 Each example contains an edit plan, editable picture and sound design, rebuild instructions and findings from the actual cut. The projects that use other films explain the build order.
 
 | Project | Length and layout | A shot to study |
 | --- | --- | --- |
 | [Timbre 01](examples/timbre/README.md) | 26 s · both | Move from a WebGL pocket recorder through a button press into waveform editing. |
+| [Island Tides](examples/plotter/README.md) | 18 s · both | Drive a pen, counter and score with two CSV columns. Keep the time intervals and skip missing observations. Simulated data. |
 | [A Different Base](examples/basis/README.md) | 24 s · both | Explain 100 → 80 → 96 with discrete units and verify each base. Simulated data. |
 | [Solar Loom](examples/sculpture/README.md) | 20 s · wide | Track a lacquer bead through forty cobalt rings with changing light and focus. |
 | [Night Post](examples/night-post/README.md) | 24 s · wide | Let a passing girder carry the camera into the carriage. Tie the reflections and rhythm to the train. |
@@ -94,6 +96,7 @@ Each example contains an edit plan, editable picture and sound design, rebuild i
 | --- | --- |
 | Turn a script into actions and compare directions | [Direction](skills/motion-director/references/direction.md) · [Boards](skills/motion-director/references/studio.md#proofs) |
 | Find, extend and present moves | [Motion and style](skills/motion-director/references/library.md) · [Portable screening](skills/motion-director/references/library.md#portable-screening) |
+| Make a film from a two-column selection | [CSV, scoring and verification](skills/motion-director/references/series.md) |
 | Compose footage, cuts, typography and 3D | [Studio](skills/motion-director/references/studio.md) · [Shot list](skills/motion-director/references/sequence.md) · [Sculpture rig](skills/motion-director/references/space.md) |
 | Score, audition and align a recording to captions | [Sound](skills/motion-director/references/sound.md) · [Pause alignment](skills/motion-director/references/takes.md) · [Captions](skills/motion-director/references/captions.md) |
 | Study movement in a permitted reference | [Measure and reconstruct](skills/motion-director/references/study.md) |

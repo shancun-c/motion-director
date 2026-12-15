@@ -46,6 +46,10 @@ s.use("cut.crossing",{start:116,frames:21,angle:Math.PI+.1,width:280,
 
 第 126 帧前景中心经过画幅中央。把掠过的声音对在这一刻。遮切结束前不要安排需要完整读出的句子。遮挡覆盖率和画面衔接仍应查看连续帧。该组件只负责两幅实景之间的揭露，若露出的边缘需要真实散焦，使用景深渲染或额外的图层采样。
 
+## Irregular sampling
+
+For a [CSV selection](series.md) or custom time axis, use `chart.trace` with an optional `times` array. Supply one strictly increasing finite number for every value, including each `null`. The first and last times map to the outermost positions. The reveal progress is a fraction of the elapsed domain. With `values:[7,2,null,9]` and `times:[0,1,3,10]`, the second observation falls at 10% of the width and no line bridges the third. Omit `times` to keep equal spacing.
+
 ## Candlesticks · K 线
 
 Use `chart.candles` with a fixed `domain:[low,high]`, the plot rectangle `x,y,w,h`, and closed `values:[{open,high,low,close}]`. With closed bars alone, `p` reveals complete bars in time order. Add `current:[100,103,99,102]` for a forming last bar. History stays visible and the last bar uses the first sample through index `floor(p*(current.length-1))` for progress from 0 to 1. Pass only observations already available and set `p:1` when your project owns the clock. You may then use `values:[]`. The component validates all supplied data before drawing. See `library.py show chart.candles --code` for a three-second example.

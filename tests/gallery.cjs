@@ -175,7 +175,22 @@ async function mechanics(page){
       }
       if(new Set(s.boxes.map(b=>b.id)).size!==6)throw Error("Ambiguous picker bounds");
     });
+    // Distinct time gaps. The clipping edge at 37% does not sit on an observation.
+    const plot={x:120,y:180,w:1500,h:600,values:[0,1,null,0,1],times:[4,6,9,16,24],
+      color:"#102030",width:20,dot:15};
+    for(const p of [.37,1,.05,.37]){
+      stage.draw(20,s=>{
+        s.fill("#ffffff");
+        const pts=s.use("chart.trace",{...plot,p});
+        if(pts[1][0]!==270 || pts[2]!==null || pts[3][0]!==1020)throw Error("Nonuniform positions");
+        const ink=(x,y)=>s.c.getImageData(x/2,y/2,1,1).data[0]<100;
+        if(!ink(158,630) || ink(270,180)!==(p>=.1) || ink(1020,780)!==(p===1) ||
+          ink(645,480) || ink(1620,180)!==(p===1))throw Error("Wrong trace at "+p);
+      });
+    }
     const invalid=[
+      ...[[0,1],[0,1,1],[0,2,1],[0,Infinity,2],[0,,2],[-1e308,0,1e308]].map(times=>
+        ["chart.trace",{...plot,times,values:[0,1,2],p:.3}]),
       ["fx.gather",{targets:[[10,Infinity]]}],["fx.gather",{targets,origin:[NaN,10]}],
       ["audio.pulse",{peaks:env,frame:9.5}],["audio.pulse",{}],
       ["ui.waveform",{x:100,y:100,w:40,h:100}],["audio.reeds",{x:100,y:100,w:40,h:100}],

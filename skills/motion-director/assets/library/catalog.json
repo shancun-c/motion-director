@@ -210,10 +210,10 @@
       "source": "studio/charts.js",
       "example": "library/demos/chart.trace.js",
       "required": ["values", "x", "y", "w", "h"],
-      "optional": ["domain", "color", "width", "dot", "mark"],
-      "description": "Trace observations on a fixed scale. Leave null observations as real gaps.",
-      "detail": "保持数值坐标轴不动，逐渐揭示折线。缺失值留空，避免误导。",
-      "tags": "数据 行情 趋势 图表 line trend graph missing data"
+      "optional": ["domain", "times", "color", "width", "dot", "mark"],
+      "description": "Trace evenly or irregularly timed observations on a fixed scale. Leave null observations as real gaps.",
+      "detail": "按实际时距或等间隔揭示折线。缺失值留空，数值坐标轴固定。",
+      "tags": "数据 行情 趋势 图表 时间 不等间隔 CSV line trend graph missing data timestamps"
     },
     {
       "id": "chart.waterfall",

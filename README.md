@@ -1,6 +1,6 @@
 # Motion Director
 
-[English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看八个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看九个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
 
 把一句创意、一段文案或已有素材交给 Codex，做成可修改的动态设计短片。你可以先选方向，也可以委托它完成分镜、画面、声音、横竖版和带时间码的审片记录。
 
@@ -20,6 +20,7 @@
 
 **只处理一个环节**
 
+- `$motion-director 用 readings.csv 里的日期、读数两列制作数据短片。数据为教学模拟，单位摄氏度。按时间间距绘图，缺失值保留断线，对照原表检查横竖成片。`
 - `$motion-director 只做一个双指裁切波形的镜头。手指抬起后留半秒看选区。给可拖动的预览和可复用参数。`
 - `$motion-director 分析我有权使用的转场，量出主体的运动轨迹，用原创图形重演。把实测、推断和未知项分开。`
 - `$motion-director 把现有工程的标题改成两行。保留剪辑和声音，比较两版画面与音轨，另存新版。`
@@ -73,13 +74,14 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 2. 打开各自的 `review/index.html`，逐镜检查首、中、末帧和切口附近的连续帧。听完声音，在 `review/notes.md` 记录判断。程序只检查可观测的信号，`editorial_review` 始终留待审阅。
 3. 解压 `island-wide.zip`，检查 `source/` 和 `preview/preview.html`。示例命令只打包横版。竖版打包加 `--portrait --render tall`，另取文件名。带素材工程先读[交接规则](skills/motion-director/references/handoff.md)。
 
-## 拆开看八个工程
+## 拆开看九个工程
 
 每个示例都有分镜、可编辑的画面与声音设计、重建方法和实际审片记录。需要上游影片的工程注明了制作顺序。
 
 | 工程 | 时长与画幅 | 值得拆开的镜头 |
 | --- | --- | --- |
 | [Timbre 01](examples/timbre/README.md) | 26 秒 · 横竖 | 用 WebGL 画一台录音器，跟着按键进入波形和裁切动作。 |
+| [青屿潮高](examples/plotter/README.md) | 18 秒 · 横竖 | 从两列 CSV 驱动绘图笔、音高和读数。时间间隔真实反映表格，遇到缺测就提笔。教学模拟。 |
 | [涨跌之间](examples/basis/README.md) | 24 秒 · 横竖 | 用方格解释 100 → 80 → 96，验证每一步的基数。教学模拟。 |
 | [日织](examples/sculpture/README.md) | 20 秒 · 横 | 沿着一颗朱红漆珠穿过 40 枚蓝色瓷环，观察光影和景深。 |
 | [夜邮](examples/night-post/README.md) | 24 秒 · 横 | 用一根桥梁把镜头带进车厢，水面倒影和铁轨节拍跟随列车。 |
@@ -94,6 +96,7 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 | --- | --- |
 | 把文案变成可检验的镜头，比较三套方案 | [导演方法](skills/motion-director/references/direction.md) · [分镜与风格板](skills/motion-director/references/studio.md#proofs) |
 | 找动作、扩展组件、做离线展厅 | [动效和风格](skills/motion-director/references/library.md) · [便携放映](skills/motion-director/references/library.md#portable-screening) |
+| 做一条 CSV 数据短片 | [读表、配乐、反查实际成片](skills/motion-director/references/series.md) |
 | 处理素材、片段、三维和字体 | [Studio](skills/motion-director/references/studio.md) · [剪辑表](skills/motion-director/references/sequence.md) · [三维装置](skills/motion-director/references/space.md) |
 | 编曲、调分轨、对录音和字幕 | [声音](skills/motion-director/references/sound.md) · [停顿对稿](skills/motion-director/references/takes.md) · [字幕](skills/motion-director/references/captions.md) |
 | 分析有权使用的参考片、重演运动 | [测量与重演](skills/motion-director/references/study.md) |

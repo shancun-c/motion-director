@@ -16,7 +16,7 @@ TOP = {".gitignore", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md"}
 FOLDERS = ("docs/", "examples/", "tests/", "tools/", SKILL)
 EXTENSIONS = {".md", ".py", ".txt", ".json", ".html", ".js", ".cjs", ".css", ".yaml",
               ".mm", ".metal"}
-BINARY = {"docs/study.jpg", "docs/screening.jpg", "examples/night-post/night-post.ttf"}
+FIXTURES = {SKILL+"assets/series/station.csv", "docs/study.jpg", "docs/screening.jpg", "examples/night-post/night-post.ttf"}
 REQUIRED = {"LICENSE", "SKILL.md", "agents/openai.yaml", "scripts/gallery.py", "scripts/studio.py",
             "scripts/review.py", "assets/toolchain/package-lock.json"}
 
@@ -36,7 +36,7 @@ def validate_path(name):
 
 def source_path(name):
     validate_path(name)
-    if name in TOP or name == SKILL+"LICENSE" or name in BINARY:
+    if name in TOP or name == SKILL+"LICENSE" or name in FIXTURES:
         return
     if not name.startswith(FOLDERS) or (Path(name).suffix not in EXTENSIONS and
                                         name != "examples/field-notes/.gitignore"):
