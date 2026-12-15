@@ -76,9 +76,11 @@ def ffmpeg(*args, data=None):
 
 
 def decode(path, rate, channels, seconds, offset=0):
+    # Trim on the audio clock. Study adds the audio/video start difference separately.
     check(path.is_file(), f"Missing local audio file: {path.name}")
     raw, _ = ffmpeg("-v", "error", "-protocol_whitelist", "file", "-i", str(path.resolve()),
-                    "-map", "0:a:0", "-ss", str(float(offset)), "-t", str(float(seconds)),
+                    "-map", "0:a:0", "-af", "asetpts=PTS-STARTPTS",
+                    "-ss", str(float(offset)), "-t", str(float(seconds)),
                     "-ac", str(channels), "-ar", str(rate), "-f", "f32le", "pipe:1")
     samples = array("f", raw)
     if sys.byteorder != "little":
