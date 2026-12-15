@@ -66,6 +66,29 @@ Use only authorized, trusted media. Put the recording inside the score directory
 
 The track reads the [first audio stream](https://ffmpeg.org/ffmpeg.html#Stream-selection) into a 48 kHz stereo mix. `from` skips source material in project frames. Both `from` and `at` default to zero. Without `frames`, playback stops at source end or the picture cut. An explicit length needs enough source audio. Multiple tracks sum. Keep speech clear by reducing the music beneath it. Preserve a dry version before editing.
 
+## Lower music under narration · 口播自动压低背景
+
+Use a separate, authorized dry voice recording. A score with no `ducking` object keeps a fixed mix, even with role labels. Add `"ducking": {}` to enable the defaults shown below. This example uses two edits from the same file on a 120-frame plan.
+
+```json
+{
+  "version": 1,
+  "ducking": {"depthDb": 10, "attack": 2, "hold": 6, "release": 12, "thresholdDb": -36},
+  "tracks": [
+    {"file": "music.wav", "role": "music", "gainDb": -6},
+    {"file": "reader.wav", "role": "voice", "at": 12, "frames": 33},
+    {"file": "reader.wav", "role": "voice", "from": 50, "at": 75, "frames": 30}
+  ],
+  "events": [{"at": 20, "sound": "click", "role": "effect", "gainDb": -12}]
+}
+```
+
+The mixer reads 10 ms stereo RMS windows on the combined `voice` tracks after individual trims, fades and gains. It lowers `music` and its room tails by a positive `depthDb` amount (0–96 dB). The offline fade begins `attack` frames **before** an active window. Music stays low for `hold` frames after activity and recovers over `release` frames. Use nonnegative whole frames. Short gaps keep the stronger reduction. `mix.json` lists half-open `ducking.fullReductionSeconds` intervals including the hold.
+
+Imported files default to `music`. Synth instruments and rhythms default to `music`, other synth voices to `effect`. Override with either role. Only a local recording can be labeled `voice`. Dry voices and effects bypass ducking. Final master fades, ceiling and loudness gain still apply to the whole mix.
+
+口播需单独成轨。检测依靠能量，背景噪声也可能触发。若音乐不回升，先听原始干声，再适当提高 `thresholdDb`，如从 −36 调至 −30 dBFS。若轻声段落漏检，反向调整。缺少口播、没有配乐来源或整段口播都低于门限时，脚本会报错。试听每句开头、句中短停顿和长留白，核对音效是否盖住人声。
+
 ## Check levels and timing
 
 The WAV is 16-bit stereo at 48 kHz. Without a loudness target the master only attenuates above the sample ceiling. With a target, [FFmpeg loudnorm](https://ffmpeg.org/ffmpeg-filters.html#loudnorm) measures the mix, the script applies a single gain with peak protection, then measures the quantized PCM. Read `integratedLufs` and `truePeakDbtp` in `mix.json`. A `peakLimited` result may fall below the target. Rebalance the strongest transient if needed. For very short or quiet cues that cannot be metered, omit `targetLufs`.

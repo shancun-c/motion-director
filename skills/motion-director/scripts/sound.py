@@ -149,9 +149,28 @@ def fades(data, settings, rate, head=0, tail=240):
             data[j + 1] *= factor
 
 
+def source_groups(tracks, events):
+    """Validate routing, retaining the original source order inside each role."""
+    files = {"music": [], "voice": [], "effect": []}
+    notes = {"music": [], "effect": []}
+    for track in tracks:
+        fields(track, "file at from frames gainDb fadeIn fadeOut credit role", "track")
+        role = track.get("role", "music")
+        check(role in ("music", "voice", "effect"), "Use track role music, voice or effect")
+        files[role].append(track)
+    for event in events:
+        fields(event, "id at sound pitch frames pan toPan gainDb room seed reverse role", "event")
+        sound = event.get("sound")
+        check(isinstance(sound, str) and sound in BANK, f"Unknown sound {sound!r}")
+        group = BANK[sound].group
+        role = event.get("role", "music" if group in ("instrument", "rhythm") else "effect")
+        check(role in ("music", "effect"), "Use event role music or effect")
+        notes[role].append(event)
+    return files, notes
+
+
 def add_tracks(mix, tracks, directory, rate, total, report):
     for track in tracks:
-        fields(track, "file at from frames gainDb fadeIn fadeOut credit", "track")
         name = track.get("file")
         check(isinstance(name, str) and name and not Path(name).is_absolute(),
               "track.file must be relative to the score")
@@ -169,33 +188,23 @@ def add_tracks(mix, tracks, directory, rate, total, report):
         level = gain(track)
         for i, value in enumerate(raw):
             mix[2 * start + i] += level * value
-        report.append(dict(file=path.name, frame=at, sample=start, samples=len(raw) // 2))
+        mark = dict(file=path.name, frame=at, sample=start, samples=len(raw) // 2)
+        if "role" in track:
+            mark["role"] = track["role"]
+        report.append(mark)
 
 
-def compose(plan, score, directory):
-    rate, total, _ = timeline(plan)
-    check(plan["audio"] != "none", "Plan audio policy is none")
-    check(total / rate <= 300, "Mix short pieces of up to five minutes at a time")
-    fields(score, "version title notes events tracks fadeIn fadeOut targetLufs ceilingDb room seed", "score")
-    number(score.get("version"), 1, 1, "version", True)
-    events, tracks = score.get("events", []), score.get("tracks", [])
-    check(isinstance(events, list) and isinstance(tracks, list) and (events or tracks),
-          "Provide one or more events or tracks")
-    seed = number(score.get("seed", 0), 0, 2**32 - 1, "seed", True)
-    room = number(score.get("room", .18), 0, 1, "room")
-    length = round(total * RATE / rate)
-    mix, send = array("f", [0]) * (2 * length), array("f", [0]) * length
-    report = dict(sampleRate=RATE, channels=2, samples=length, fps=str(rate), frames=total,
-                  events=[], tracks=[])
-    add_tracks(mix, tracks, directory, rate, total, report["tracks"])
+def add_events(mix, events, rate, total, seed, room, report):
+    if not events:
+        return
+    length = len(mix) // 2
+    send = array("f", [0]) * length
     for event in events:
-        fields(event, "id at sound pitch frames pan toPan gainDb room seed reverse", "event")
         if "id" in event:
             check(isinstance(event["id"], str) and event["id"].strip(), "Provide a nonempty cue ID")
         reverse = event.get("reverse", False)
         check(type(reverse) is bool, "reverse must be a boolean")
-        sound = event.get("sound")
-        check(isinstance(sound, str) and sound in BANK, f"Unknown sound {sound!r}")
+        sound = event["sound"]
         voice = BANK[sound]
         pan = number(event.get("pan", 0), -1, 1, "pan")
         end_pan = number(event.get("toPan", pan), -1, 1, "toPan")
@@ -226,9 +235,92 @@ def compose(plan, score, directory):
                         truncated=start + count > length)
             if "id" in event:
                 mark["id"] = event["id"]
-            report["events"].append(mark)
+            if "role" in event:
+                mark["role"] = event["role"]
+            report.append(mark)
     if any(send):
         ambience(mix, send)
+
+
+def duck_music(mix, voice, rate, settings):
+    """Look ahead on an offline narration bus. Both music channels share one curve."""
+    fields(settings, "depthDb thresholdDb attack hold release", "ducking")
+    depth = number(settings.get("depthDb", 10), 0, 96, "ducking.depthDb")
+    threshold = number(settings.get("thresholdDb", -36), -96, 0, "ducking.thresholdDb")
+    times = {key: number(settings.get(key, default), 0, round(300 * rate), f"ducking.{key}", True)
+             for key, default in (("attack", 2), ("hold", 6), ("release", 12))}
+    attack, hold, release = (round(frames * RATE / rate) for frames in times.values())
+    length = len(mix) // 2
+    floor, gate = 10 ** (-depth / 20), 10 ** (threshold / 10)
+
+    # Ten-millisecond stereo energy windows avoid cancellation in the detector.
+    regions = []
+    hop = RATE // 100
+    for start in range(0, length, hop):
+        block = voice[2 * start:2 * (start + hop)]
+        if sum(x * x for x in block) < gate * len(block):
+            continue
+        end = min(length, start + hop + hold)
+        if regions and start <= regions[-1][1]:
+            regions[-1][1] = end
+        else:
+            regions.append([start, end])
+    check(regions, "No voice above ducking.thresholdDb. Check the voice track, gain and threshold.")
+
+    # In a short pause, use the stronger of the release and the next attack.
+    cursor, last = 0, -release
+    for i in range(length):
+        if cursor < len(regions) and i >= regions[cursor][1]:
+            last = regions[cursor][1]
+            cursor += 1
+        ahead = regions[cursor][0] - i if cursor < len(regions) else attack
+        if ahead <= 0 and cursor < len(regions):
+            level = floor
+        elif ahead < attack or i - last < release:
+            u = min(ahead / attack if attack else 1, (i - last) / release if release else 1)
+            level = floor + (1 - floor) * (.5 - .5 * cos(pi * u))
+        else:
+            level = 1
+        j = i * 2
+        mix[j] = mix[j] * level + voice[j]
+        mix[j + 1] = mix[j + 1] * level + voice[j + 1]
+    return dict(times, depthDb=depth, thresholdDb=threshold, windowMs=10,
+                fullReductionSeconds=[[start / RATE, end / RATE] for start, end in regions])
+
+
+def compose(plan, score, directory):
+    rate, total, _ = timeline(plan)
+    check(plan["audio"] != "none", "Plan audio policy is none")
+    check(total / rate <= 300, "Mix short pieces of up to five minutes at a time")
+    fields(score, "version title notes events tracks fadeIn fadeOut targetLufs ceilingDb room seed ducking", "score")
+    number(score.get("version"), 1, 1, "version", True)
+    events, tracks = score.get("events", []), score.get("tracks", [])
+    check(isinstance(events, list) and isinstance(tracks, list) and (events or tracks),
+          "Provide one or more events or tracks")
+    seed = number(score.get("seed", 0), 0, 2**32 - 1, "seed", True)
+    room = number(score.get("room", .18), 0, 1, "room")
+    length = round(total * RATE / rate)
+    mix = array("f", [0]) * (2 * length)
+    report = dict(sampleRate=RATE, channels=2, samples=length, fps=str(rate), frames=total,
+                  events=[], tracks=[])
+
+    def layer(files, notes):
+        add_tracks(mix, files, directory, rate, total, report["tracks"])
+        add_events(mix, notes, rate, total, seed, room, report["events"])
+
+    files, notes = source_groups(tracks, events)
+    if "ducking" not in score:
+        layer(tracks, events)
+    else:
+        check(files["voice"], "Ducking needs a local track with role voice")
+        check(files["music"] or notes["music"], "Ducking needs a music track or event")
+        layer(files["music"], notes["music"])
+        voice = array("f", [0]) * (2 * length)
+        add_tracks(voice, files["voice"], directory, rate, total, report["tracks"])
+        report["ducking"] = duck_music(mix, voice, rate, score["ducking"])
+        del voice
+        # Add effects, including their room tails, after the music gain change.
+        layer(files["effect"], notes["effect"])
     fades(mix, score, rate)
     return mix, report
 
