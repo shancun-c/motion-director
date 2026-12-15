@@ -7,7 +7,7 @@
     {
       "id": "glaze",
       "frames": 120,
-      "expect": "Macro view of cobalt glaze and vermilion bead. The first rotation starts at frame 30, reaching its neighbours by frame 90."
+      "expect": "The vermilion bead taps the first cobalt plate at frame 30 and lifts away. Neighbouring plates turn by frame 90."
     },
     {
       "id": "relay",
@@ -22,12 +22,23 @@
     {
       "id": "eye",
       "frames": 150,
-      "expect": "Fly through the apertures. The bead passes the lens around frame 450. No camera intersection with solid plates."
+      "expect": "Fly through the apertures. The bead passes the lens around frame 450. Leave by the far end, then turn back without intersecting any plates."
     },
     {
       "id": "solar",
       "frames": 90,
       "expect": "Axial view. The rings align as a rosette. One last ceramic accent at frame 555, with room for the resonance to decay."
     }
-  ]
+  ],
+  "qc": {
+    "loudness_lufs": [-20, -17],
+    "max_true_peak_dbtp": -1.5,
+    "cues": [
+      {"id": "bead", "frame": 30, "tolerance": 2},
+      {"id": "relay", "frame": 120, "tolerance": 2},
+      {"id": "tide", "frame": 240, "tolerance": 2},
+      {"id": "solar", "frame": 510, "tolerance": 2},
+      {"id": "rest", "frame": 555, "tolerance": 2}
+    ]
+  }
 }

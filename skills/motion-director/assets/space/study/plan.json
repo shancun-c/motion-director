@@ -1,0 +1,13 @@
+{
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "audio": "none",
+  "shots": [
+    {
+      "id": "seed",
+      "frames": 120,
+      "expect": "Thirteen green discs twist apart into a tapered fan, then close around an amber seed. Keep the silhouette and the seed in view."
+    }
+  ]
+}
