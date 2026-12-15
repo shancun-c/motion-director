@@ -216,15 +216,26 @@ async function ui(page){
   await page.click('[data-filter="cut"]');
   await wait("#clear");
   await page.click("#clear");
-  await page.click('[data-filter="chart"]');
-  assert.equal((await page.$$(".tile")).length,4);
+  const catalog=await page.evaluate(()=>MD_LIBRARY.catalog.components.map(entry=>entry.id));
+  assert.ok(catalog.includes("chart.candles"));
+  const categories=await page.$$eval("[data-filter]",nodes=>nodes.map(n=>n.dataset.filter));
+  assert.deepEqual([...categories].sort(),["",...new Set(catalog.map(id=>id.split(".")[0]))].sort());
+  for(const group of categories){
+    await page.click(`[data-filter="${group}"]`);
+    const expected=catalog.filter(id=>!group||id.startsWith(group+"."));
+    const actual=await page.$$eval(".tile",tiles=>tiles.map(link=>link.hash.slice("#library/".length)));
+    assert.deepEqual(actual,expected);
+    assert.equal(await page.$eval('[data-filter][aria-pressed="true"]',n=>n.dataset.filter),group);
+  }
   await page.click("#language");
   await wait("#search");
   assert.equal(await page.evaluate(()=>document.documentElement.lang),"en");
   await checkSize();
   await page.click('a[href="#sounds"]');
   await wait(".cue");
-  assert.ok((await page.$$(".cue")).length>=17);
+  const soundCount=await page.evaluate(()=>MD_LIBRARY.sounds.length);
+  assert.ok(soundCount>=20);
+  assert.equal((await page.$$(".cue")).length,soundCount);
   await page.click(".audition");
   await wait(".playing");
   await page.click('[data-filter="instrument"]');
