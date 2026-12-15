@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Motion Director · Study 01</title>
+<style>
+  body { margin: 0; background: #101019; }
+  canvas { display: block; }
+</style>
+<script src="gsap.min.js"></script>
+</head>
+<body>
+<main id="study" data-composition-id="study" data-start="0" data-duration="6"
+      data-width="1280" data-height="720" data-fps="30">
+  <canvas width="1280" height="720"></canvas>
+  <audio id="score" src="score.wav" data-start="0" data-duration="6" data-track-index="1"></audio>
+</main>
+<script>
+const canvas = document.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+const {width: w, height: h} = canvas;
+const portrait = w < h;
+const TAU = 2 * Math.PI;
+const {sin, cos, min, max} = Math;
+const paper = "#fff6e7", accent = "#ff906f";
+
+function ease(t) {
+  t = max(0, min(t, 1));
+  return t*t*(3-2*t);
+}
+
+// A bundle of closed filaments. Interpolate the winding, then rotate in 3D.
+function orbit(t) {
+  const twist = ease((t-1.35)/1.3);
+  const knot = ease((t-3.32)/1.27);
+  const turn = t*.31 + twist*.73 + knot*1.42;
+  ctx.save();
+  ctx.translate(w*(portrait ? .5 : .709), h*(portrait ? .567 : .46));
+  const scale = (portrait ? .835 : .705) * (1 + .05*sin(t*2.1));
+  ctx.scale(scale, scale);
+  ctx.rotate(-.48);
+  ctx.globalCompositeOperation = "lighter";
+  for (let strand = 0; strand < 96; strand++) {
+    const phase = TAU * strand/96;
+    const r = 46*cos(phase), zOffset = 46*sin(phase);
+    ctx.beginPath();
+    for (let i = 0; i <= 360; i++) {
+      const a = i * TAU/360;
+      const b = a + turn;
+      const bend = 3*a + t*1.6;
+      const radius = 202 + r + (26 + 55*twist)*cos(bend);
+      const x = radius*((1-knot)*cos(b) + knot*cos(2*a+turn));
+      const y = radius*((1-knot)*sin(b) + knot*sin(2*a+turn));
+      const z = (42 + 74*twist)*sin(bend) + zOffset;
+      const tilt = .84 + .35*sin(t*1.45);
+      const depth = y*sin(tilt) + z*cos(tilt);
+      const perspective = 1100/(1100-depth);
+      ctx.lineTo(x*perspective, (y*cos(tilt) - z*sin(tilt))*perspective);
+    }
+    ctx.lineWidth = 1.22;
+    ctx.strokeStyle = "hsla(" + (9 + 31*cos(phase+turn)) + ",95%,58%,.52)";
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function label(text, x, y, size, color=paper, align="left") {
+  ctx.font = size + "px monospace";
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function paint(t) {
+  const margin = portrait ? 56 : 72;
+  ctx.fillStyle = "#101019";
+  ctx.fillRect(0, 0, w, h);
+  orbit(t);
+  label("MD   /   MOTION STUDY", margin, 68, 18);
+  label("01 — 03", w-margin, 68, 18, accent, "right");
+  ctx.fillStyle = "#47444e";
+  ctx.fillRect(margin, h-82, w-2*margin, 2);
+  ctx.fillStyle = accent;
+  ctx.fillRect(margin, h-82, (w-2*margin)*min(1,t*30/179), 2);
+  const i = min(2, Math.floor(t/2));
+  const local = t-i*2;
+  const entry = i === 0 ? 1 : ease(local/.38);
+  const exit = i === 2 ? 0 : ease((local-1.74)/.26);
+  const top = portrait ? 220 : 330;
+  ctx.save();
+  ctx.translate(margin, top + (1-entry-exit)*36);
+  ctx.globalAlpha = entry-exit;
+  ctx.textAlign = "left";
+  ctx.font = "bold 112px Arial, sans-serif";
+  ctx.letterSpacing = "-6px";
+  ctx.fillStyle = paper;
+  ctx.fillText(["Orbit", "Twist", "Motion"][i], -5, 0);
+  if (i === 2) ctx.fillText("Director", -5, 109);
+  ctx.restore();
+  label(["01    CIRCLE", "02    DEFORM", "03    KNOT"][i], margin, h-110, 18, accent);
+  label("STUDY IN FORM", w-margin, h-110, 18, paper, "right");
+}
+
+paint(0);
+let playhead = 0;
+const clock = {
+  get time() { return playhead; },
+  set time(t) { playhead = t; paint(t); }
+};
+const tl = gsap.timeline({paused: true});
+tl.to(clock, {time: 6, duration: 6, ease: "none"});
+window.__timelines = window.__timelines || {};
+window.__timelines.study = tl;
+</script>
+</body>
+</html>

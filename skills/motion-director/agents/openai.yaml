@@ -1,0 +1,4 @@
+interface:
+  display_name: "Motion Director"
+  short_description: "Direct, render and review editable motion graphics"
+  default_prompt: "Use $motion-director to turn my brief into a storyboard and an editable, reviewed short video."
