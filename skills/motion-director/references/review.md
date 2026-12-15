@@ -28,7 +28,7 @@ python3 "$SKILL/scripts/review.py" composition/plan.json master.mp4 --out review
 | `--step 15` | Also sample every 15 frames, restarting at each shot. This is half a second at 30 fps. |
 | `--handles 4` | Include four consecutive frames on each side of a cut. A cut at 75 includes 71–74 and 75–78 when available. |
 | `--deep` | Scan the decoded picture and first audio track. Compare source grids and active regions when supplied. Keep the requested still count. |
-| `--evidence` | Include the deep scan, extra stills at findings, cue positions and nearby frames, plus an offline viewer and editable review log. |
+| `--evidence` | Include the deep scan, extra stills at findings, cue positions, required text boundaries and nearby frames, plus an offline viewer and editable review log. |
 
 The 2,000-still limit protects disk space. Increase the step, reduce handles or review shorter sections if the plan exceeds it. Diagnostic frames use the remaining slots. `evidence.omitted_samples` counts skipped additions. All findings remain in the report.
 
@@ -85,6 +85,38 @@ Use an integer fps or a rational string such as `"30000/1001"`, between 1 and 24
 - Optional `shot` is compared with the plan at that frame. Optional `text` helps a reader. `size` is the effective font size in output pixels. `layout` in the report counts frames, boxes, supplied sizes and shot IDs so coverage is explicit.
 - `qc.safe` uses fractional left, top, right and bottom margins. The default is 5% on each side. `qc.min_text_px` defaults to the shorter edge divided by 45. Adjust for captions and target-platform controls.
 - `safe: false` exempts a box from the margin check. `allow_overlap: true` exempts it from pairwise intersection checks, which flag more than one pixel on both axes. Off-canvas bounds and `clipped: true` still trigger a candidate. Flag unintended clipping by masks in the renderer. Check glyphs, masks, opacity and contrast on the actual PNGs.
+
+### Check required text · 核对指定文案
+
+在 `qc.reads` 填写已确认的文字和应显示的时间窗。按登记的文字框 ID 逐帧比对，保留全部空格与符号。只抽到部分帧时，未采样的区间单独列出。即使文字全部匹配，也要查看成片里的字形和遮挡。
+
+Take the expected wording and timing from the approved script. For a title or a data label that changes, add the following field inside the plan's `qc` object.
+
+```json
+{
+  "reads": [
+    {"id": "caption", "text": "Mean", "start": 75, "end": 105},
+    {"id": "caption", "text": "Mean = 7", "start": 105, "end": 195}
+  ]
+}
+```
+
+Each rule needs a stable box ID, a nonblank string and an integer interval inside the edit. Windows for the same ID may touch but cannot overlap. The first rule covers frames 75 through 104. Match the complete `text` of that box, including punctuation, spaces, case and Unicode characters. A different ID with the same words cannot substitute. For separate lines, give each box its own ID and rule. Outside a window the text is unrestricted.
+
+Plan-only checks validate these rules. With `--layout`, the CLI shows each window's counts. The board's `audit.json` stores `coverage.reads`. A movie's `report.json` stores `reads` even when the layout was omitted. Every entry records the rule, `checked`, `matched`, `missing`, `mismatched` and `unchecked` ranges with exclusive ends.
+
+| Status | Meaning |
+| --- | --- |
+| `matched` | Every frame in the window has the exact registered string. |
+| `failed` | At least one recorded frame is missing the text or has different wording. Check `unchecked` for any additional gaps. |
+| `partial` | All observed frames match, with gaps in the layout. |
+| `unchecked` | No layout frames cover this window. |
+
+The sample layout above covers one of the first 30 requested frames and none of the next 90. It gives `partial` and `unchecked`. A board only flags observed defects. A movie review also issues one `read_coverage` warning per incomplete window at its first gap.
+
+In a recorded frame, an absent box, blank text or a missing string triggers `read_missing`. Other differences trigger `read_mismatch`. Adjacent faults of the same kind form one warning with the expected value and the first observed string in `first_text`. A missing string gives `null`. Gaps break a run. The first difference uses a one-based Unicode code point position. For example, `25%` turning into `28%` differs at character 2 (`U+0035 → U+0038`).
+
+These are source records. The checker does no OCR and cannot verify the factual claim, reading comfort or visibility in the encoded movie. The media gate can pass while required text still needs correction. With `--evidence`, open **Registered text** and compare the PNGs at the first and last required frames. [Studio ink checks](visibility.md) separately sample source contrast. `layout.ink_boxes` counts measurable boxes and `layout.ink_unknown_boxes` counts attempts with no measurable core pixels. Missing ink data leaves the text counts unchanged.
 
 ### Optional source comparison
 

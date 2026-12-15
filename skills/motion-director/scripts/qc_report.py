@@ -14,6 +14,8 @@ def prepare(movie, points, audit, picture, sound):
     if picture:
         for issue in audit.warnings:
             focus_on(issue["frame"], issue["end_frame"])
+        for rule in audit.qc.get("reads", []):
+            context.update((rule["start"], rule["end"] - 1))
         for region in picture["regions"]:
             for span in region["holds"]:
                 focus_on(*span)
@@ -64,6 +66,12 @@ def write(output, report, layout=None):
         "| Review | Status | Evidence |", "| --- | --- | --- |",
         "| Technical gate | " + ("pass" if report["technical_pass"] else "fail")
         + " | [report.json](report.json) |",
+    ]
+    reads = report.get("reads", [])
+    if reads:
+        matched = sum(row["status"] == "matched" for row in reads)
+        notes.append(f"| Registered text | {matched}/{len(reads)} windows fully matched | [report.json](report.json) |")
+    notes.extend([
         "| Stills, claims and layout | pending | |",
         "| Cut continuity and real-time playback | pending | |",
         "| Listening and action timing | pending | |", "",
@@ -72,7 +80,7 @@ def write(output, report, layout=None):
         "Record the revised master's hash and retest the changed shot, its neighbours and the whole film.",
         "", "| Frames [start, end) | Flag | Severity | Observation | Change | Recheck |",
         "| --- | --- | --- | --- | --- | --- |",
-    ]
+    ])
     for item in report["warnings"]:
         frame = item["frame"]
         span = f"{frame}–{item['end_frame']}"
@@ -125,11 +133,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(315px,32%);gap:clam
 output{margin-right:auto;color:var(--accent)}
 p{margin:10px 0}
 aside{overflow:auto;max-height:calc(61vh + 104px);padding-right:6px;scrollbar-color:var(--line) transparent}
+#viewer[hidden]+aside{grid-column:1/-1;max-height:none;max-width:90ch}
 summary{padding:13px 0;font-weight:600}
 details{border-top:1px solid var(--line)}
+#reads code,#reads small{display:block}
+#reads code,#flags .row span{white-space:pre-wrap}
+#reads button{color:var(--accent)}
 .row{display:grid;width:100%;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:baseline;
   padding:10px 0;border-bottom:1px solid #2b2d2c;font-size:14px}
-.row:hover,.row:focus-visible{background:#202322}
+button.row:hover,.row:focus-visible{background:#202322}
 time{color:var(--accent)}
 .muted,time.minor{color:var(--dim)}
 #status{font:12px/1.5 var(--mono);color:#b9e2c4;padding-bottom:14px}
@@ -178,6 +190,7 @@ h2{margin:28px 0 14px;font-size:16px;border-top:1px solid var(--line);padding-to
 <aside>
 <div id="status"></div><div id="errors"></div>
 <details id="flags"><summary></summary></details>
+<details id="reads"><summary>Registered text</summary></details>
 <details id="shots"><summary>Shot plan</summary></details>
 <details id="sound"><summary>First audio track</summary></details>
 <details id="layout"><summary>Layout coverage</summary></details>
@@ -257,12 +270,12 @@ function select(i) {
   }
 }
 function row(group, frame, description, severity='') {
-  const button = text($(group),'button','');
-  button.className = 'row';
-  text(button,'time',label(frame)).className = severity;
-  text(button,'span',description);
-  button.disabled = !samples.some(s => s.frame === frame);
-  button.onclick = () => jump(frame);
+  const linked = samples.some(s => s.frame === frame);
+  const item = text($(group),linked ? 'button' : 'div','');
+  item.className = 'row';
+  text(item,'time',label(frame)).className = severity;
+  text(item,'span',description);
+  if (linked) item.onclick = () => jump(frame);
 }
 $('title').textContent = document.title = r.video;
 $('specs').textContent = [r.width + ' × ' + r.height, r.frames + ' fr', (den === 1 ? num : r.fps) + ' fps', r.seconds.toFixed(3) + ' s'].join('   /   ');
@@ -274,10 +287,40 @@ $('flags').open = !!r.warnings.length;
 $('flags').querySelector('summary').textContent = 'Review candidates   /   ' + r.warnings.length;
 for (const w of r.warnings) {
   const span = w.end_frame > w.frame + 1 ? ' through ' + label(w.end_frame-1) : '';
-  row('flags',w.frame,w.severity + span + ' · ' + w.message,w.severity);
+  const ink = w.first_ink;
+  const counts = ink?.pixels ? ' First sample · ' + ink.faint + ' faint, ' + ink.weak +
+    ' weak out of ' + ink.pixels + ' core pixels.' : '';
+  row('flags',w.frame,w.severity + span + ' · ' + w.message + counts,w.severity);
 }
 if (!r.warnings.length) $('flags').hidden = true;
 if (r.evidence.omitted_samples) text($('errors'),'p',r.evidence.omitted_samples + ' diagnostic frames omitted by sample cap.');
+const reads = r.reads || [];
+$('reads').hidden = !reads.length;
+if (reads.length) {
+  const matched = reads.filter(c => c.status === 'matched').length;
+  $('status').textContent = (r.technical_pass ? 'Media checks passed' : 'Media checks failed') +
+    ' · Text windows fully matched ' + matched + '/' + reads.length;
+  $('reads').open = matched < reads.length;
+  text($('reads'),'small',samples.length
+    ? 'Exact strings in the source layout. Check the actual glyphs and visibility in the PNGs.'
+    : 'Source layout only. Check the actual glyphs and visibility after fixing the media errors.');
+  for (const c of reads) {
+    const item = text($('reads'),'p','');
+    for (const frame of new Set([c.start, c.end-1])) {
+      if (frame !== c.start) text(item,'span','–');
+      if (samples.some(s => s.frame === frame)) {
+        text(item,'button',label(frame)).onclick = () => jump(frame);
+      } else {
+        text(item,'strong',label(frame));
+      }
+    }
+    text(item,'span',' · ' + c.id + ' · ' + c.status).className = c.status === 'matched' ? '' : 'alert';
+    text(item,'code',c.text);
+    text(item,'small',c.checked + '/' + (c.end-c.start) + ' checked · ' + c.matched + ' matched · ' +
+      c.missing + ' missing · ' + c.mismatched + ' different');
+    if (c.unchecked.length) text(item,'small','Layout gaps · ' + c.unchecked.length + '. See report.json for all ranges.');
+  }
+}
 $('sound').hidden = !sound;
 if (sound) {
   text($('sound'),'p',value(sound.integrated_lufs) + ' LUFS   /   ' + value(sound.true_peak_dbtp) + ' dBTP');
@@ -285,7 +328,10 @@ if (sound) {
   for (const c of sound.cues) row('sound',c.frame,c.id + ' · ' + c.status + (c.delta_frames === null ? '' : ' · Δ ' + c.delta_frames + ' fr'));
 }
 $('layout').hidden = !geometry;
-if (geometry) text($('layout'),'p',geometry.boxes + ' supplied boxes over ' + geometry.frames + '/' + geometry.total_frames + ' frames. Inspect type and masks in the PNGs.');
+if (geometry) text($('layout'),'p',geometry.boxes + ' supplied boxes over ' + geometry.frames + '/' + geometry.total_frames + ' frames. Inspect type and masks on the final picture.');
+if (geometry?.ink_boxes !== undefined) text($('layout'),'p',geometry.ink_boxes +
+  ' source boxes measured for contrast · ' + geometry.ink_unknown_boxes +
+  ' unmeasurable. Check the encoded picture separately.');
 const ref = r.video_analysis?.reference;
 if (ref) text($('layout'),'p',ref.frames + ' source grids compared · ' + ref.outliers.length +
   ' whole-frame differences · ' + ref.box_outliers.length + ' local box differences · largest mean channel error ' +

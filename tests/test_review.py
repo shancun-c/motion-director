@@ -44,6 +44,109 @@ def region(name, start, end, maximum=1):
 
 
 class ReviewPlanTests(unittest.TestCase):
+    def test_text_rules_require_exact_nonempty_words_and_disjoint_windows_per_id(self):
+        first = dict(id="price", text="100", start=1, end=3)
+        second = dict(first, start=3, end=5, text="80")
+        for reads in (True, {}, None, [None], [dict(first, id=" ")], [dict(first, text="")],
+                      [dict(first, text=False)], [dict(first, text=100)], [dict(first, text="  ")],
+                      [dict(first, start=False)], [dict(first, end=4.0)], [dict(first, end=7)],
+                      [dict(first, start=-1)], [dict(first, end=1)], [dict(first, end=0)],
+                      [first, first], [dict(second, start=2), first], [dict(first, end=6), second]):
+            with self.subTest(reads=reads), self.assertRaisesRegex(ValueError, "qc.reads"):
+                review.timeline(plan(6, qc={"reads": reads}))
+        rules = [second, dict(first, id="unit", text="元"), first]
+        p = plan(6, qc={"reads": rules})
+        audit = Audit(p, review.timeline(p)[0])
+        doc = layout(frame(0), frame(1, box("price", text="100"), box("unit", x=80, text="元")),
+                     frame(2, box("unit", x=80, text="元"), box("price", text="100")),
+                     frame(3, box("price", text="80")), frame(4, box("price", text="80")), frame(5))
+        results = check_layout(doc, audit)["reads"]
+        self.assertEqual(audit.warnings, [])
+        self.assertEqual([r["start"] for r in results], [3, 1, 1])
+        self.assertTrue(all(r["status"] == "matched" and r["matched"] == r["checked"] == 2
+                            and not r["unchecked"] for r in results))
+        for qc in ({}, {"reads": []}):
+            self.assertNotIn("reads", check_layout(doc, Audit(plan(6, qc=qc), Fraction(30))))
+
+    def test_text_mismatches_group_across_cuts_without_bridging_gaps(self):
+        wanted = "教学模拟   /   初始值 100"
+        rule = dict(id="source", text=wanted, start=1, end=15)
+        p = plan(3, 12, fps="30000/1001", qc={"reads": [rule]})
+        audit = Audit(p, review.timeline(p)[0])
+        correct = box("source", text=wanted)
+        spacing = "教学模拟 / 初始值 100"
+        doc = layout(frame(0), frame(1, correct), frame(2, box("source", text=spacing)),
+                     frame(3, box("source", text="初始值 99")), frame(4, box("other", text=wanted)),
+                     frame(5, box("source")), frame(6, box("source", text="")), frame(7, correct),
+                     frame(9, box("source", text=wanted+" ")), frame(10, box("source", text=wanted+"元")),
+                     frame(13, box("source", text=100)), frame(14, correct))
+        result, = check_layout(doc, audit)["reads"]
+        self.assertEqual(result, dict(rule, checked=11, matched=3, missing=4, mismatched=4,
+                                      unchecked=[[8, 9], [11, 13]], status="failed"))
+        self.assertEqual([(w["code"], w["frame"], w["end_frame"]) for w in audit.warnings], [
+            ("read_mismatch", 2, 4), ("read_missing", 4, 7), ("read_mismatch", 9, 11),
+            ("read_missing", 13, 14)])
+        first = audit.warnings[0]
+        self.assertEqual((first["expected"], first["first_text"]), (wanted, spacing))
+        self.assertIn("character 6 (U+0020 → U+002F)", first["message"])
+        self.assertIn("end of text → U+0020", audit.warnings[2]["message"])
+        self.assertEqual((first["seconds"], first["end_seconds"]), (.066733, .133467))
+        self.assertTrue(all(w["severity"] == "major" and w["subjects"] == ["source"]
+                            for w in audit.warnings))
+
+    def test_sparse_board_checks_only_the_observed_frames_and_reports_unknown_ranges(self):
+        from boards import evaluate
+        n = 10**9
+        first = dict(id="title", text="A", start=0, end=n)
+        second = dict(id="unit", text="元", start=4, end=9)
+        p = plan(n, qc={"reads": [first, second]})
+        seen = box("title", text="A")
+        doc = layout(frame(1, seen), frame(2, seen), frame(n-2, seen))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "layout.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            board = evaluate(p, path)
+        partial, unseen = board["coverage"]["reads"]
+        self.assertEqual(partial, dict(first, status="partial", checked=3, matched=3,
+                                       missing=0, mismatched=0, unchecked=[[0, 1], [3, n-2], [n-1, n]]))
+        self.assertEqual(unseen, dict(second, status="unchecked", checked=0, matched=0,
+                                      missing=0, mismatched=0, unchecked=[[4, 9]]))
+        self.assertEqual(board["warnings"], [])
+
+    def test_ink_boundaries_and_missing_measurements_are_independent_of_registered_text(self):
+        rule = dict(id="source", text="模拟", start=0, end=10)
+        p = plan(10, qc={"reads": [rule]})
+        audit = Audit(p, review.timeline(p)[0])
+        counts = [(0, 0, 0), (100, 24, 49), (100, 24, 50), (100, 25, 50), (101, 26, 100),
+                  (101, 25, 50), (101, 25, 51), None, (4, 1, 1), (3, 0, 1)]
+        records = []
+        for n, values in enumerate(counts):
+            label = box("source", text="模拟")
+            if values is not None:
+                label["ink"] = dict(zip(("pixels", "faint", "weak"), values))
+            records.append(frame(n, label))
+        data = check_layout(layout(*records), audit)
+        self.assertEqual((data["ink_boxes"], data["ink_unknown_boxes"]), (8, 1))
+        self.assertEqual(data["reads"][0]["status"], "matched")
+        self.assertEqual([(w["code"], w["frame"], w["end_frame"], w["severity"])
+                          for w in audit.warnings], [
+            ("ink_unknown", 0, 1, "minor"), ("ink_contrast", 2, 3, "minor"),
+            ("ink_obscured", 3, 5, "major"), ("ink_contrast", 6, 7, "minor"),
+            ("ink_obscured", 8, 9, "major")])
+        self.assertEqual(audit.warnings[2]["first_ink"], dict(pixels=100, faint=25, weak=50))
+        self.assertTrue(all(w["subjects"] == ["source"] for w in audit.warnings))
+        without = check_layout(layout(frame(0, box("source", text="模拟"))), Audit(p, Fraction(30)))
+        self.assertNotIn("ink_boxes", without)
+        self.assertNotIn("ink_unknown_boxes", without)
+
+    def test_ink_rejects_partial_invalid_or_inconsistent_counts(self):
+        good = dict(pixels=10, faint=2, weak=4)
+        for ink in (None, [], {}, {"pixels": 10}, dict(good, faint=True), dict(good, pixels=10.0),
+                    dict(good, weak="4"), dict(good, faint=-1), dict(good, pixels=0),
+                    dict(good, faint=5), dict(good, weak=11)):
+            with self.subTest(ink=ink), self.assertRaisesRegex(ValueError, "ink counts"):
+                check_layout(layout(frame(0, box("title", ink=ink))), Audit(plan(1), Fraction(30)))
+
     def test_handles_both_sides_of_every_cut_with_a_one_frame_insert(self):
         rate, count, points = review.timeline(plan(12, 1, 12, fps="30000/1001"), handles=3)
         self.assertEqual((rate, count), (Fraction(30000, 1001), 25))
@@ -160,6 +263,75 @@ class MasterTests(unittest.TestCase):
         self.root = Path(tmp.name) / "100% 实测"
         self.root.mkdir()
         self.out = self.root / "review"
+
+    def test_read_plan_layout_and_master_report_distinguish_gaps_from_missing_text(self):
+        rule = dict(id="label", text="批准  100", start=3, end=9)
+        p = plan(15, qc={"reads": [rule]})
+        doc = layout(frame(0), frame(4, box("label", text=rule["text"])), frame(7), frame(9))
+        project, sidecar = self.root / "plan.json", self.root / "layout.json"
+        project.write_text(json.dumps(p), encoding="utf-8")
+        sidecar.write_text(json.dumps(doc), encoding="utf-8")
+        movie = self.root / "test.mp4"
+        ffmpeg("-f", "lavfi", "-i", "testsrc2=size=160x90:rate=30:duration=0.5", "-c:v", "mpeg4", movie)
+
+        def run(*args):
+            result = subprocess.run([sys.executable, SCRIPTS / "review.py", project, *args],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        self.assertIn("Supply --layout", run())
+        preview = run("--layout", sidecar)
+        self.assertIn("2/6 frames checked", preview)
+        self.assertIn("read_missing", preview)
+        self.assertNotIn("read_coverage", preview)
+        output = run(movie, "--layout", sidecar, "--out", self.out, "--evidence")
+        self.assertIn("read_coverage", output)
+        result = json.loads((self.out / "report.json").read_text(encoding="utf-8"))
+        self.assertTrue(result["technical_pass"])
+        self.assertEqual(result["editorial_review"], "pending")
+        self.assertEqual(result["reads"], [dict(rule, status="failed", checked=2, matched=1,
+                                                missing=1, mismatched=0, unchecked=[[3,4], [5,7], [8,9]])])
+        self.assertEqual([(w["code"], w["frame"], w["end_frame"]) for w in result["warnings"]],
+                         [("read_coverage", 3, 4), ("read_missing", 7, 8)])
+        self.assertTrue({3, 7, 8} <= {s["frame"] for s in result["samples"]})
+        absent = review.inspect(movie, p, self.root / "absent")
+        self.assertIsNone(absent["layout"])
+        self.assertEqual(absent["reads"], [dict(rule, status="unchecked", checked=0, matched=0,
+                                                missing=0, mismatched=0, unchecked=[[3, 9]])])
+        warning, = absent["warnings"]
+        self.assertEqual((warning["code"], warning["frame"], warning["end_frame"]),
+                         ("read_coverage", 3, 9))
+        self.assertNotIn("reads", review.inspect(movie, plan(15), self.root / "old"))
+
+    def test_read_evidence_adds_endpoints_and_escapes_both_registered_and_approved_copy(self):
+        movie = self.root / "test.mp4"
+        ffmpeg("-f", "lavfi", "-i", "testsrc2=size=160x90:rate=30:duration=1", "-c:v", "mpeg4", movie)
+        approved = "</script><script>approved()</script>"
+        incorrect = "</script><script>wrong()</script>"
+        rules = [dict(id="title", text=approved, start=2, end=7),
+                 dict(id="title", text=approved, start=12, end=19)]
+        data = []
+        for n in range(30):
+            label = box("title", text=incorrect if n in (13, 14) else approved)
+            if n == 4:
+                label["ink"] = dict(pixels=100, faint=25, weak=50)
+            data.append(frame(n, label))
+        p = plan(30, qc={"reads": rules})
+        report = review.inspect(movie, p, self.out, layout=layout(*data), evidence=True)
+        self.assertEqual([r["status"] for r in report["reads"]], ["matched", "failed"])
+        self.assertEqual(report["layout"]["ink_boxes"], 1)
+        self.assertEqual([(w["code"], w["frame"]) for w in report["warnings"]],
+                         [("ink_obscured", 4), ("read_mismatch", 13)])
+        self.assertEqual(report["warnings"][1]["first_text"], incorrect)
+        self.assertTrue({2, 4, 6, 12, 13, 14, 18} <= {s["frame"] for s in report["samples"]})
+        html = (self.out / "index.html").read_text(encoding="utf-8")
+        log = (self.out / "notes.md").read_text(encoding="utf-8")
+        self.assertIn('id="reads"', html)
+        self.assertIn("1/2 windows fully matched", log)
+        for content in (html, log):
+            self.assertNotIn(approved, content)
+            self.assertNotIn(incorrect, content)
 
     def test_plan_only_layout_cli_and_exit_codes(self):
         project = self.root / "plan.json"

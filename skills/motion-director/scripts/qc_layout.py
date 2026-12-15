@@ -1,8 +1,9 @@
 """Frame-relative findings, optional plan rules and renderer-supplied geometry."""
 from base64 import b64decode
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from itertools import accumulate, combinations
 from math import isfinite
+from operator import itemgetter
 
 
 def require(condition, message):
@@ -42,6 +43,22 @@ def validate_qc(plan, total):
             require(isinstance(span, list) and len(span) == 2
                     and all(type(n) is int for n in span) and 0 <= span[0] < span[1] <= total,
                     f"Expected [start, exclusive end] within the edit in qc.{key}")
+    reads = qc.get("reads", [])
+    require(isinstance(reads, list), "qc.reads must be a list")
+    windows = {}
+    for rule in reads:
+        require(isinstance(rule, dict) and valid_id(rule.get("id"))
+                and isinstance(rule.get("text"), str) and rule["text"].strip(),
+                "Give each qc.reads entry a nonempty id and text")
+        start, end = rule.get("start"), rule.get("end")
+        require(type(start) is int and type(end) is int and 0 <= start < end <= total,
+                f"Invalid qc.reads frame window for {rule['id']}")
+        windows.setdefault(rule["id"], []).append((start, end))
+    for name, ranges in windows.items():
+        previous = 0
+        for start, end in sorted(ranges):
+            require(start >= previous, f"Overlapping qc.reads windows for {name}")
+            previous = end
     cues = qc.get("cues", [])
     require(isinstance(cues, list), "qc.cues must be a list")
     require(not cues or plan["audio"] != "none", "Audio cues require an audio-enabled plan")
@@ -107,10 +124,34 @@ class Audit:
         else:
             end = max(end, item["end_frame"])
         item.update(end_frame=end, end_seconds=round(float(end / self.rate), 6))
+        return item
+
+
+def check_ink(audit, frame, name, ink):
+    """Review a renderer's sampled stroke counts independently of the registered string."""
+    require(isinstance(ink, dict) and all(type(ink.get(k)) is int for k in ("pixels", "faint", "weak"))
+            and 0 <= ink["faint"] <= ink["weak"] <= ink["pixels"],
+            f"Invalid ink counts for {name} at frame {frame}. Use integers 0 ≤ faint ≤ weak ≤ pixels")
+    pixels = ink["pixels"]
+    if not pixels:
+        code, severity = "ink_unknown", "minor"
+        message = "has no measurable core stroke pixels. Inspect the source frame manually."
+    elif 4 * ink["faint"] >= pixels:
+        code, severity = "ink_obscured", "major"
+        message = "has at least 25% very faint core pixels. Check for obstruction or low contrast."
+    elif 2 * ink["weak"] >= pixels:
+        code, severity = "ink_contrast", "minor"
+        message = "has at least 50% weak core pixels. Check for obstruction or low contrast."
+    else:
+        return True
+    issue = audit.add(code, frame, frame + 1, f"{name} {message}", severity, (name,))
+    issue.setdefault("first_ink", dict(pixels=pixels, faint=ink["faint"], weak=ink["weak"]))
+    return pixels > 0
 
 
 def check_boxes(audit, frame, boxes, bounds, minimum):
     seen, solid = set(), []
+    measured = unknown = 0
     width, height = audit.plan["width"], audit.plan["height"]
     left, top, right, bottom = bounds
     for box in boxes:
@@ -125,6 +166,11 @@ def check_boxes(audit, frame, boxes, bounds, minimum):
                 f"Invalid size for {name} at frame {frame}")
         require(all(type(box.get(k, False)) is bool for k in ("safe", "allow_overlap", "clipped")),
                 f"Use boolean box flags for {name} at frame {frame}")
+        if "ink" in box:
+            if check_ink(audit, frame, name, box["ink"]):
+                measured += 1
+            else:
+                unknown += 1
         x, y = box["x"], box["y"]
         r, b = x + box["w"], y + box["h"]
         if not box.get("allow_overlap", False):
@@ -145,6 +191,68 @@ def check_boxes(audit, frame, boxes, bounds, minimum):
             one, two = sorted((a[0], b[0]))
             audit.add("overlap", frame, frame + 1, f"{one} and {two} boxes intersect",
                       subjects=(one, two))
+    return measured, unknown
+
+
+def text_difference(expected, actual):
+    """Name the first divergent code point, including invisible spaces and unequal lengths."""
+    offset = next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b),
+                  min(len(expected), len(actual)))
+
+    def point(text):
+        return f"U+{ord(text[offset]):04X}" if offset < len(text) else "end of text"
+
+    return f"character {offset + 1} ({point(expected)} → {point(actual)})"
+
+
+def check_reads(audit, records=()):
+    """Compare exact strings only on recorded frames. Keep gaps distinct from missing boxes."""
+    results = []
+    for rule in audit.qc.get("reads", []):
+        name, expected = rule["id"], rule["text"]
+        start, end = rule["start"], rule["end"]
+        # Seek into sparse layouts without expanding a potentially long edit into frame numbers.
+        first = bisect_left(records, start, key=itemgetter("frame"))
+        stop = bisect_left(records, end, lo=first, key=itemgetter("frame"))
+        cursor, missing, mismatched = start, 0, 0
+        gaps, faults = [], []
+        for index in range(first, stop):
+            row = records[index]
+            frame = row["frame"]
+            if cursor < frame:
+                gaps.append([cursor, frame])
+            cursor = frame + 1
+            value = next((b.get("text") for b in row["boxes"] if b["id"] == name), None)
+            if value == expected:
+                continue
+            if not isinstance(value, str) or not value.strip():
+                code = "read_missing"
+                missing += 1
+            else:
+                code = "read_mismatch"
+                mismatched += 1
+            # A changing counter can disagree on every frame of a single uninterrupted run.
+            if faults and faults[-1][0] == code and faults[-1][2] == frame:
+                faults[-1][2] = cursor
+            else:
+                faults.append([code, frame, cursor, value])
+        if cursor < end:
+            gaps.append([cursor, end])
+        for code, first_bad, limit, value in faults:
+            if code == "read_missing":
+                message = f"{name} has no registered text at F{first_bad}. Expected {expected!r}."
+            else:
+                message = (f"{name} differs at {text_difference(expected, value)}. "
+                           f"Expected {expected!r}, found {value!r} at F{first_bad}.")
+            issue = audit.add(code, first_bad, limit, message, subjects=(name,))
+            issue.update(expected=expected, first_text=value if isinstance(value, str) else None)
+        checked = stop - first
+        status = "unchecked" if not checked else "partial" if gaps else "matched"
+        results.append(dict(id=name, text=expected, start=start, end=end,
+                            status="failed" if faults else status, checked=checked,
+                            matched=checked - missing - mismatched, missing=missing,
+                            mismatched=mismatched, unchecked=gaps))
+    return results
 
 
 def check_layout(layout, audit):
@@ -167,6 +275,7 @@ def check_layout(layout, audit):
     bounds = (width * safe[0], height * safe[1], width * (1 - safe[2]), height * (1 - safe[3]))
     minimum = audit.qc.get("min_text_px", min(width, height) / 45)
     last, count, sizes, identified = -1, 0, 0, 0
+    measured = unknown = 0
     shots = {shot["id"]: 0 for shot in audit.plan["shots"]}
     for record in records:
         require(isinstance(record, dict) and type(record.get("frame")) is int
@@ -191,10 +300,18 @@ def check_layout(layout, audit):
                 audit.add("shot_mismatch", last, last + 1,
                           f"Layout reports {record['shot']}, expected {expected}")
         boxes = record["boxes"]
-        check_boxes(audit, last, boxes, bounds, minimum)
+        samples, skipped = check_boxes(audit, last, boxes, bounds, minimum)
+        measured += samples
+        unknown += skipped
         count += len(boxes)
         sizes += sum("size" in box for box in boxes)
     require(not audit.grid or audit.references, "A declared grid needs at least one rgb sample")
-    return dict(frames=len(records), total_frames=audit.total, boxes=count,
-                sized_boxes=sizes, identified_frames=identified, shot_samples=shots,
-                safe=safe, min_text_px=minimum, reference_frames=len(audit.references))
+    coverage = dict(frames=len(records), total_frames=audit.total, boxes=count,
+                    sized_boxes=sizes, identified_frames=identified, shot_samples=shots,
+                    safe=safe, min_text_px=minimum, reference_frames=len(audit.references))
+    if measured or unknown:
+        coverage.update(ink_boxes=measured, ink_unknown_boxes=unknown)
+    if audit.qc.get("reads"):
+        coverage["reads"] = check_reads(audit, records)
+        audit.warnings.sort(key=itemgetter("frame"))
+    return coverage

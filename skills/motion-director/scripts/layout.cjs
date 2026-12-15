@@ -1,5 +1,6 @@
 /* Probe trusted local builds in a new Chrome profile. No playback timer is used. */
 const fs = require("node:fs");
+const installInkProbe = require("./ink.cjs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {createRequire} = require("node:module");
@@ -22,6 +23,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
     });
     await page.goto(pathToFileURL(path.resolve(entry)).href, {waitUntil:"load"});
     if (errors.length) throw Error(errors.join("\n"));
+    await page.evaluate(installInkProbe);
     if (selections) {
       const frames = [];
       const indices = JSON.parse(fs.readFileSync(selections,"utf8"));
@@ -34,7 +36,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
       for(const index of indices){
         if(!Number.isSafeInteger(index) || index<0) throw Error("Invalid proof frame");
         const result=await page.evaluate(async n=>{
-          const audit=await motion.seek(n);
+          const audit=window.measureInk(await motion.seek(n));
           return {audit,png:motion.stage.canvas.toDataURL("image/png").split(",")[1]};
         },index);
         frames.push(result.audit);
@@ -88,7 +90,7 @@ async function inspect(entry, destination, tools, executablePath, selections) {
       for (const cue of stage.plan.qc?.cues || []) samples.add(cue.frame);
       // Avoid the nearest-neighbour artifacts of a single large drawImage downscale.
       window.sourceFrame = async frame => {
-        const audit=await seek(frame);
+        const audit=window.measureInk(await seek(frame));
         if (!samples.has(frame)) return audit;
         const pixels=stage.c.getImageData(0,0,width,height).data;
         const [w,h]=grid;

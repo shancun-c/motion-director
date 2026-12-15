@@ -20,7 +20,7 @@
   };
   const playAt = seconds => seek(MD.clamp(Math.round(seconds*stage.fps),0,stage.frames-1));
   const ready = Promise.resolve(seek(0));
-  window.motion = {stage,seek,playAt,ready,idle:()=>tail};
+  window.motion = {stage,seek,playAt,ready,paint,idle:()=>tail};
   if (select) {
     const hf = (window.__hf ||= {});
     (hf.buildReady ||= {})["motion-media"] = ready;

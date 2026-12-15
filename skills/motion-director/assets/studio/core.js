@@ -234,11 +234,15 @@
       const px=Math.min(...lines.map(str=>this.measure(str,opts).size));
       return {lines,size:px};
     }
+    // The review pass can suppress ink while keeping metrics and box registration intact.
+    paintText(text, x, y, opts) {
+      this.c.fillText(text, x, y);
+    }
     text(text, x, y, opts = {}) {
       const c = this.c;
       const {size, metrics} = this.measure(text, opts);
       c.fillStyle = opts.color ?? this.theme.ink;
-      c.fillText(String(text), x, y);
+      this.paintText(String(text), x, y, opts);
       const box = bounds(c, x, y, metrics, size);
       this.record(text, box, opts);
       return box;

@@ -8,7 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from qc_layout import Audit, check_layout, require, validate_qc
+from qc_layout import Audit, check_layout, check_reads, require, validate_qc
 from qc_media import audio_analysis, video_analysis
 
 
@@ -113,6 +113,16 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     initial = movie_state(movie)
     audit = Audit(plan, rate)
     geometry = check_layout(layout, audit) if layout is not None else None
+    # Board proofs intentionally sample. A master review must account for every requested frame.
+    reads = geometry.pop("reads", []) if geometry is not None else check_reads(audit)
+    for read in reads:
+        if read["unchecked"]:
+            first, end = read["unchecked"][0]
+            audit.add("read_coverage", first, end,
+                      f"Layout covers {read['checked']}/{read['end'] - read['start']} frames "
+                      f"for {read['id']} in [{read['start']}, {read['end']}). "
+                      "The first gap is shown. Supply a complete layout to verify the text.",
+                      subjects=(read["id"],))
     path = str(movie.resolve())
     data = json.loads(run("ffprobe", "-v", "error", "-show_streams", "-show_format",
                           "-of", "json", path).stdout)
@@ -182,6 +192,8 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
                   layout=geometry, evidence=details,
                   warnings=sorted(audit.warnings, key=lambda w: w["frame"]),
                   editorial_review="pending")
+    if reads:
+        report["reads"] = reads
     # Keep failed extractions out of the delivery directory. The probes, media
     # scans, digest and PNGs must all describe one stable version of the movie.
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -200,11 +212,28 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     return report
 
 
+def show_reads(reads, layout):
+    if layout and "ink_boxes" in layout:
+        print(f"Source contrast sampled in {layout['ink_boxes']} boxes, "
+              f"{layout['ink_unknown_boxes']} unmeasurable. Verify the encoded picture separately.")
+    if not reads:
+        return
+    matched = sum(row["status"] == "matched" for row in reads)
+    print(f"{matched}/{len(reads)} registered text windows fully matched. Check the pixels separately.")
+    for row in reads:
+        print(f"{row['id']!r} [{row['start']}, {row['end']}) {row['status']} — "
+              f"{row['checked']}/{row['end'] - row['start']} frames checked, "
+              f"{row['matched']} matched, {row['missing']} missing, {row['mismatched']} different")
+
+
 def show_warnings(warnings):
     if warnings:
         print(f"{len(warnings)} review candidate(s). Check each against the intended edit.")
         for item in warnings[:12]:
-            print(f"{item['seconds']:.3f}s / {item['frame']} [{item['severity']}] "
+            span = str(item["frame"])
+            if item["code"].startswith(("read_", "ink_")) and item["end_frame"] > item["frame"] + 1:
+                span += f"–{item['end_frame'] - 1}"
+            print(f"{item['seconds']:.3f}s / {span} [{item['severity']}] "
                   f"{item['code']} — {item['message']}")
         if len(warnings) > 12:
             print("Showing the first 12 candidates.")
@@ -245,16 +274,23 @@ def main():
                 print(args.out / "index.html", f"({len(report['samples'])} frames extracted)")
                 if report["evidence"]["omitted_samples"]:
                     print("Diagnostic stills limited to 2000. See report.json for all findings.")
+            show_reads(report.get("reads"), report["layout"])
             show_warnings(report["warnings"])
             if report["errors"]:
                 print("\n".join(report["errors"]), file=sys.stderr)
                 return 1
-            print("Technical checks passed. Editorial review pending.")
+            if any(row["status"] != "matched" for row in report.get("reads", [])):
+                print("Media checks passed. Registered text needs review. Editorial review pending.")
+            else:
+                print("Technical checks passed. Editorial review pending.")
         elif layout is not None:
             audit = Audit(plan, rate)
             data = check_layout(layout, audit)
             print(f"Layout covers {data['frames']}/{length} frames and {data['boxes']} boxes")
+            show_reads(data.get("reads"), data)
             show_warnings(audit.warnings)
+        elif plan.get("qc", {}).get("reads"):
+            print(f"{len(plan['qc']['reads'])} text window(s) planned. Supply --layout to check the text.")
     except (OSError, ValueError, KeyError, ZeroDivisionError, TypeError, OverflowError) as exc:
         print(f"Review failed: {exc}", file=sys.stderr)
         return 2
