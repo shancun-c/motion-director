@@ -1,0 +1,265 @@
+/* Motion Director · seekable Canvas stage. No clock, network or renderer dependency. */
+(() => {
+  "use strict";
+  const clamp = (x, low = 0, high = 1) => Math.max(low, Math.min(high, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = {
+    linear: t => t,
+    smooth: t => t*t*(3 - 2*t),
+    glide: t => t*t*t*(t*(6*t - 15) + 10),
+    release: t => 1 - (1 - t)**4,
+    gather: t => t**3,
+    sine: t => .5 - .5 * Math.cos(Math.PI*t),
+    settle: t => 1 - Math.exp(-7*t) * Math.cos(8*t) * (1-t),
+  };
+  function progress(frame, start, frames, curve = "linear") {
+    if (!Number.isFinite(frames) || frames < 1) throw Error("Use a positive duration in frames");
+    const f = typeof curve === "function" ? curve : ease[curve];
+    if (!f) throw Error("Unknown ease: " + curve);
+    if (frame < start) return 0;
+    return frames === 1 || frame >= start+frames-1 ? 1 : f((frame-start)/(frames-1));
+  }
+  // Stateless, addressable noise. A seek never depends on which frames have played.
+  function noise(index, seed = 0) {
+    let n = Math.imul(index ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed, 0x27d4eb2f);
+    n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+    n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+  const registry = new Map();
+  const styles = new Map();
+  const looks = new Map();
+  function register(id, draw) {
+    if (registry.has(id) || typeof draw !== "function") throw Error("Invalid or duplicate component: " + id);
+    registry.set(id, draw);
+  }
+  function style(id, theme) {
+    if (styles.has(id)) throw Error("Duplicate style: " + id);
+    styles.set(id, Object.freeze(theme));
+  }
+  function look(id, paint) {
+    if(!styles.has(id) || looks.has(id) || typeof paint!=="function")
+      throw Error("Unknown style or duplicate scene: "+id);
+    looks.set(id,paint);
+  }
+
+  // Right-handed camera. The eye looks at aim from +Z, Y is up in world space.
+  // height is the vertical span at aim. lens is the focal distance in spans.
+  function perspective(stage,{aim=[0,0,0],pose=[0,0,0],offset=[0,0],viewHeight,lens=2}) {
+    if(!(lens>0 && viewHeight>0)) throw Error("Camera needs a positive lens and viewHeight");
+    const [a,b,r]=pose, {sin,cos}=Math;
+    const axis=[sin(a)*cos(b),sin(b),cos(a)*cos(b)];
+    const side=[cos(a),0,-sin(a)];
+    const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+    const normal=cross(axis,side);
+    const right=side.map((v,i)=>v*cos(r)+normal[i]*sin(r));
+    const up=cross(axis,right);
+    const eye=axis.map((v,i)=>aim[i]+v*viewHeight*lens);
+    return point=>{
+      const delta=point.map((v,i)=>v-eye[i]);
+      const dot=unit=>unit.reduce((sum,v,i)=>sum+v*delta[i],0);
+      const distance=-dot(axis);
+      if (!(distance>0)) return null;
+      const scale=stage.h*lens/distance;
+      return {x:stage.w*(.5+offset[0])+dot(right)*scale,
+              y:stage.h*(.5-offset[1])-dot(up)*scale,scale,distance};
+    };
+  }
+
+  function bounds(c, x, baseline, metrics, size) {
+    const m = c.getTransform();
+    const xs = [x - metrics.actualBoundingBoxLeft, x + metrics.actualBoundingBoxRight];
+    const ys = [baseline - metrics.actualBoundingBoxAscent, baseline + metrics.actualBoundingBoxDescent];
+    const left = Math.min(...xs.map(v => m.a*v)) + Math.min(...ys.map(v => m.c*v)) + m.e;
+    const top = Math.min(...xs.map(v => m.b*v)) + Math.min(...ys.map(v => m.d*v)) + m.f;
+    const width = Math.abs(m.a*(xs[1]-xs[0])) + Math.abs(m.c*(ys[1]-ys[0]));
+    const height = Math.abs(m.b*(xs[1]-xs[0])) + Math.abs(m.d*(ys[1]-ys[0]));
+    const round = v => Math.round(v * 100) / 100;
+    return {x:round(left), y:round(top), w:round(width), h:round(height),
+            size:round(size * Math.hypot(m.c, m.d))};
+  }
+
+  class Stage {
+    constructor(canvas, plan, peaks = []) {
+      this.canvas = canvas;
+      this.c = canvas.getContext("2d");
+      this.plan = plan;
+      this.assets = new Map();
+      this.peaks = peaks;
+      this.fps = Number(plan.fps);
+      if (!Number.isFinite(this.fps) || this.fps <= 0) throw Error("Stage expects a positive numeric fps");
+      this.theme = styles.get(plan.style);
+      if (!this.theme) throw Error("Unknown style: " + plan.style);
+      this.scale = Math.min(canvas.width, canvas.height) / 1080;
+      this.w = canvas.width / this.scale;
+      this.h = canvas.height / this.scale;
+      this.tall = this.w < this.h;
+      this.frames = plan.shots.reduce((n, shot) => n + shot.frames, 0);
+      this.boxes = [];
+    }
+
+    draw(frame, paint) {
+      const c = this.c;
+      if (!Number.isInteger(frame) || frame < 0 || frame >= this.frames) throw Error("Frame out of range: " + frame);
+      this.frame = frame;
+      this.time = frame / this.fps;
+      this.local = frame;
+      for (const shot of this.plan.shots) {
+        if (this.local < shot.frames) {
+          this.shot = shot;
+          break;
+        }
+        this.local -= shot.frames;
+      }
+      this.boxes = [];
+      c.save();
+      try {
+        c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+        c.clearRect(0, 0, this.w, this.h);
+        this.fill(this.theme.paper);
+        paint(this);
+      } finally {
+        c.restore();
+        c.beginPath();
+      }
+      return {frame, shot:this.shot.id, boxes:this.boxes};
+    }
+    at(start, frames, curve) { return progress(this.frame, start, frames, curve); }
+    scope(fn) {
+      this.c.save();
+      try { return fn(this.c); }
+      finally { this.c.restore(); this.c.beginPath(); }
+    }
+    use(id, options = {}) {
+      const draw = registry.get(id);
+      if (!draw) throw Error("Unknown component: " + id);
+      const {start = 0, frames = this.frames, curve = "linear", hold = true} = options;
+      if (options.p === undefined && (this.frame < start || (!hold && this.frame >= start + frames))) return;
+      const p = options.p ?? this.at(start, frames, curve);
+      if (!Number.isFinite(p)) throw Error("Invalid progress for " + id);
+      return this.scope(() => draw(this, options, p));
+    }
+    asset(id) {
+      if (!this.assets.has(id)) throw Error("Undeclared asset: " + id);
+      return this.assets.get(id);
+    }
+    // Focus aligns the same normalized point in the picture and the destination.
+    image(id, {x=0,y=0,w=this.w,h=this.h,fit="cover",focus=[.5,.5],radius=0}={}) {
+      const bitmap = this.asset(id);
+      if (!bitmap) return null;
+      if (![x,y,w,h,radius].every(Number.isFinite) || w<=0 || h<=0 || radius<0 ||
+          !Array.isArray(focus) || focus.length!==2 ||
+          !focus.every(v=>Number.isFinite(v) && v>=0 && v<=1) || !["cover","contain"].includes(fit))
+        throw Error("Invalid picture fit or bounds: " + id);
+      const {naturalWidth:iw,naturalHeight:ih} = bitmap;
+      const scale = (fit==="cover" ? Math.max : Math.min)(w/iw,h/ih);
+      const dw=iw*scale, dh=ih*scale, dx=x+(w-dw)*focus[0], dy=y+(h-dh)*focus[1];
+      this.scope(c=>{
+        c.beginPath();
+        c.roundRect(x,y,w,h,radius);
+        c.clip();
+        c.drawImage(bitmap,dx,dy,dw,dh);
+      });
+      return fit==="cover" ? {x,y,w,h} : {x:dx,y:dy,w:dw,h:dh};
+    }
+    fill(color) {
+      this.c.fillStyle = color;
+      this.c.fillRect(0, 0, this.w, this.h);
+    }
+    rect(x, y, w, h, color, radius = 0) {
+      const c = this.c;
+      c.fillStyle = color;
+      if (!radius) return c.fillRect(x, y, w, h);
+      c.beginPath();
+      c.roundRect(x, y, w, h, radius);
+      c.fill();
+    }
+    circle(x, y, radius, color) {
+      if (radius <= 0) return;
+      const c = this.c;
+      c.beginPath();
+      c.arc(x, y, radius, 0, Math.PI*2);
+      c.fillStyle = color;
+      c.fill();
+    }
+    line(x1, y1, x2, y2, color, width = 2) {
+      const c = this.c;
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    }
+    // x is the text alignment anchor. y always means the alphabetic baseline.
+    measure(text, opts = {}) {
+      const c = this.c;
+      const {size = 64, weight = 500, align = "left", font = this.theme.sans,
+             italic = false, tracking = 0, maxWidth = Infinity} = opts;
+      if (!(size > 0 && maxWidth > 0)) throw Error("Use positive size and maxWidth");
+      c.textAlign = align;
+      c.textBaseline = "alphabetic";
+      const metric = sz => {
+        c.font = (italic ? "italic " : "") + weight + " " + sz + "px " + font;
+        c.letterSpacing = (tracking * sz) + "px";
+        return c.measureText(String(text));
+      };
+      let px = size, m = metric(size);
+      if (m.width > maxWidth) {
+        px = size * maxWidth / m.width;
+        m = metric(px);
+      }
+      return {width:m.width, size:px, metrics:m};
+    }
+    // A forced line break takes priority. Otherwise try one typographic break before shrinking.
+    titleLines(text, opts) {
+      const {size,maxWidth,wrapAt=.72}=opts;
+      if(!(size>0 && maxWidth>0)) throw Error("A title needs a size and line measure");
+      let lines=String(text).trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+      if(!lines.length || lines.length>2) throw Error("Set a title with one or two lines");
+      const natural=str=>this.measure(str,{...opts,maxWidth:Infinity}).width;
+      const firstWidth=natural(lines[0]);
+      if(lines.length===1 && firstWidth*wrapAt>maxWidth) {
+        const spans=Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(lines[0]));
+        let best=firstWidth;
+        const source=lines[0];
+        for(const {index} of spans.slice(1)) {
+          const a=source.slice(0,index).trim(), b=source.slice(index).trim();
+          if(!a || !b || /^[，。；：！？、…）》”’.,!?:;–-]/u.test(b) || /[（《“‘(]$/u.test(a)) continue;
+          const len=Math.max(natural(a),natural(b));
+          if(len<best){lines=[a,b];best=len;}
+        }
+      }
+      const px=Math.min(...lines.map(str=>this.measure(str,opts).size));
+      return {lines,size:px};
+    }
+    text(text, x, y, opts = {}) {
+      const c = this.c;
+      const {size, metrics} = this.measure(text, opts);
+      c.fillStyle = opts.color ?? this.theme.ink;
+      c.fillText(String(text), x, y);
+      const box = bounds(c, x, y, metrics, size);
+      this.record(text, box, opts);
+      return box;
+    }
+    record(text, box, opts = {}) {
+      if (opts.audit !== false && this.c.globalAlpha > .01 && box.w > 0 && box.h > 0) {
+        const {id = "text-" + this.boxes.length, safe, allow_overlap, clipped} = opts;
+        this.boxes.push({id, text:String(text), ...box, safe, allow_overlap, clipped});
+      }
+    }
+    // Include artwork or a protected clear space in the same overlap checks as type.
+    reserve(id, x, y, w, h, opts = {}) {
+      if (!id || ![x,y,w,h].every(Number.isFinite) || w<=0 || h<=0)
+        throw Error("Use a named rectangle with positive dimensions");
+      const box = bounds(this.c,x,y,{actualBoundingBoxLeft:0,actualBoundingBoxRight:w,
+        actualBoundingBoxAscent:0,actualBoundingBoxDescent:h},1);
+      delete box.size;
+      this.record("",box,{...opts,id});
+      return box;
+    }
+  }
+
+  globalThis.MD = Object.freeze({Stage, register, style, styles, look, looks, registry, progress, perspective, mix, clamp,
+                                  ease, noise, TAU:Math.PI*2});
+})();

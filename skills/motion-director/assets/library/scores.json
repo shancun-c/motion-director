@@ -1,0 +1,66 @@
+{
+  "type": {
+    "version": 1, "fadeOut": 10,
+    "events": [
+      {"at":0,"sound":"swipe","frames":36,"gainDb":-8,"pan":-0.45,"toPan":0.45},
+      {"at":18,"sound":"felt","pitch":["A3","C#4"],"frames":49,"gainDb":1},
+      {"at":37,"sound":"ceramic","pitch":"E5","frames":49,"gainDb":-6}
+    ]
+  },
+  "wipe": {
+    "version": 1, "fadeOut": 9,
+    "events": [
+      {"at":0,"sound":"pad","pitch":["G2","D3"],"frames":48,"gainDb":-4},
+      {"at":12,"sound":"swipe","frames":55,"gainDb":-7,"pan":-0.7,"toPan":0.62},
+      {"at":55,"sound":"mallet","pitch":"B3","frames":29,"gainDb":2},
+      {"at":60,"sound":"felt","pitch":"A4","frames":28,"gainDb":-2}
+    ]
+  },
+  "units": {
+    "version": 1, "fadeOut": 9,
+    "events": [
+      {"at":9,"sound":"ink","pitch":180,"frames":6,"gainDb":-4},
+      {"at":20,"sound":"mallet","pitch":"D4","frames":20},
+      {"at":34,"sound":"mallet","pitch":"F#4","frames":24},
+      {"at":47,"sound":"mallet","pitch":"A4","frames":27},
+      {"at":60,"sound":"felt","pitch":["D3","E4"],"frames":30,"gainDb":2}
+    ]
+  },
+  "click": {
+    "version": 1, "fadeOut": 9,
+    "events": [
+      {"at":3,"sound":"pad","pitch":"D3","frames":38,"gainDb":-6},
+      {"at":41,"sound":"click","id":"contact","pitch":1300,"frames":5,"gainDb":3},
+      {"at":43,"sound":"felt","pitch":["A3","D4"],"frames":46,"gainDb":3}
+    ]
+  },
+  "fold": {
+    "version": 1, "fadeOut": 10,
+    "events": [
+      {"at":4,"sound":"paper","pitch":137,"frames":14,"gainDb":-9},
+      {"at":15,"sound":"pluck","pitch":"D4","frames":24,"gainDb":0},
+      {"at":30,"sound":"pluck","pitch":"A3","frames":30,"gainDb":1},
+      {"at":42,"sound":"paper","pitch":173,"frames":15,"gainDb":-11},
+      {"at":55,"sound":"pluck","pitch":"F#4","frames":33,"gainDb":2}
+    ]
+  },
+  "travel": {
+    "version": 1, "room": 0.45, "fadeOut": 12,
+    "events": [
+      {"at":0,"sound":"pad","pitch":["D3","A3"],"frames":87,"gainDb":0},
+      {"at":8,"sound":"bow","pitch":"C#4","frames":65,"gainDb":-5},
+      {"at":29,"sound":"ceramic","pitch":"A5","frames":57,"gainDb":-3}
+    ]
+  },
+  "pulse": {
+    "version": 1, "room": 0.08, "fadeOut": 7,
+    "events": [
+      {"at":3,"sound":"mallet","pitch":"D3","frames":17,"gainDb":0},
+      {"at":20,"sound":"mallet","pitch":"F#4","frames":12,"gainDb":-2},
+      {"at":30,"sound":"mallet","pitch":"E4","frames":16,"gainDb":2},
+      {"at":46,"sound":"mallet","pitch":"A3","frames":9,"gainDb":-2},
+      {"at":53,"sound":"mallet","pitch":"B3","frames":12,"gainDb":1},
+      {"at":66,"sound":"mallet","pitch":"D4","frames":21,"gainDb":3}
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Motion Director</title>
+  <link rel="stylesheet" href="gallery.css">
+  <script src="program.js" defer></script>
+  <script src="player.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M21 12H4m7 7-7-7 7-7"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M4 16H3V3h12v1"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-6-6 6 6 6-6M4 15v5h16v-5"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q6 7 0 14"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+      <symbol id="i-step" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM19 4v16"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 3v7h7"/></symbol>
+    </defs>
+  </svg>
+  <header class="mast">
+    <div class="inner">
+      <a class="brand" href="#" aria-label="Motion Director">
+        <svg width="40" height="29" viewBox="0 0 40 29" aria-hidden="true">
+          <path d="M0 28 9.5 1h8.7L9 28Zm13 0L22.5 1h8.7L22 28Z" fill="currentColor"/>
+          <path d="M26 28 35 2A14.5 14.5 0 0 1 26 28Z" fill="#ee4a24"/>
+        </svg>
+        <span>Motion Director</span>
+      </a>
+      <nav id="tabs"></nav>
+      <button id="language" type="button" lang="en">EN</button>
+    </div>
+  </header>
+  <main id="page" class="inner">
+    <noscript>请启用 JavaScript 查看本地动效。 Enable JavaScript to preview the local library.</noscript>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  <div id="status" role="status" aria-live="polite"></div>
+  <footer class="inner">
+    <b>Motion Director</b>
+    <span>MIT</span>
+  </footer>
+</body>
+</html>

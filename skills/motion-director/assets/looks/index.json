@@ -1,0 +1,122 @@
+{
+  "alloy": {
+    "title": "Forma", "subtitle": "Precision in motion",
+    "expect": "A dial seats, ticks into position, then leaves room for the title.",
+    "score": {
+      "version": 1, "room": 0.26, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"pad","pitch":["D2","A3"],"frames":73,"gainDb":-4.9},
+        {"at":1,"sound":"swipe","pitch":130,"frames":38,"gainDb":-7.9,"pan":-0.5,"toPan":0.45},
+        {"at":24,"sound":"felt","pitch":"E4","frames":52,"gainDb":1.1},
+        {"at":35,"sound":"pivot","pitch":289,"frames":27,"gainDb":-9.9,"pan":0.22},
+        {"at":55,"sound":"latch","pitch":422,"frames":5,"gainDb":2.1,"id":"lock","room":0.13},
+        {"at":55,"sound":"bass","pitch":"A2","frames":22,"gainDb":-2.9},
+        {"at":[62,66,71,77],"sound":"click","pitch":1103,"frames":3,"gainDb":-9.9,"pan":0.4},
+        {"at":79,"sound":"felt","pitch":["D3","A3","E4"],"frames":39,"gainDb":4.1},
+        {"at":83,"sound":"ceramic","pitch":"A5","frames":34,"gainDb":-7.9}
+      ]
+    }
+  },
+  "ledger": {
+    "title": "钱的时间", "subtitle": "复利的第一课",
+    "expect": "An engraved column illustration grows behind a fixed baseline. No data values are asserted.",
+    "holds": [[85,120]],
+    "score": {
+      "version": 1, "room": 0.15, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"paper","pitch":137,"frames":15,"gainDb":-6.4,"pan":0.1},
+        {"at":12,"sound":"ink","pitch":280,"frames":6,"gainDb":1.6,"id":"rule"},
+        {"at":15,"sound":"felt","pitch":["C3","G3"],"frames":52,"gainDb":2.6},
+        {"at":30,"sound":"mallet","pitch":"C4","frames":12,"gainDb":-2.4},
+        {"at":44,"sound":"mallet","pitch":"E4","frames":15,"gainDb":-3.4},
+        {"at":57,"sound":"mallet","pitch":"G4","frames":18,"gainDb":-1.4},
+        {"at":71,"sound":"felt","pitch":"G3","frames":43,"gainDb":0.6},
+        {"at":85,"sound":"ink","pitch":320,"frames":5,"gainDb":-0.4},
+        {"at":88,"sound":"felt","pitch":["D4","G4"],"frames":28,"gainDb":4.6}
+      ]
+    }
+  },
+  "press": {
+    "title": "AMPLIFY", "subtitle": "SOUND IN PRINT",
+    "expect": "Colored print passes settle around a complete black title. Only echoes bleed off the paper.",
+    "score": {
+      "version": 1, "room": 0.1, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"kick","pitch":"B1","frames":12,"gainDb":3.3},
+        {"at":3,"sound":"room","pitch":1734,"frames":40,"gainDb":-10.7},
+        {"at":8,"sound":"brush","pitch":970,"frames":5,"gainDb":-3.7},
+        {"at":14,"sound":"latch","pitch":277,"frames":7,"gainDb":0.3,"pan":-0.38},
+        {"at":18,"sound":"swipe","pitch":170,"frames":34,"gainDb":-3.7,"pan":0.9,"toPan":-0.6},
+        {"at":25,"sound":"bass","pitch":"B2","frames":14,"gainDb":1.3},
+        {"at":39,"sound":"kick","pitch":"F#2","frames":13,"gainDb":4.3,"id":"strike"},
+        {"at":39,"sound":"ink","pitch":460,"frames":7,"gainDb":1.3},
+        {"at":[45,53],"sound":"brush","pitch":1822,"frames":4,"gainDb":-2.7},
+        {"at":63,"sound":"latch","pitch":354,"frames":6,"gainDb":0.3},
+        {"at":65,"sound":"bass","pitch":"B1","frames":23,"gainDb":2.3},
+        {"at":66,"sound":"paper","pitch":130,"frames":8,"gainDb":-0.7},
+        {"at":81,"sound":"ink","pitch":536,"frames":6,"gainDb":-4,"pan":-0.22},
+        {"at":93,"sound":"latch","pitch":422,"frames":7,"gainDb":-2,"pan":0.16},
+        {"at":93,"sound":"kick","pitch":"B1","frames":16,"gainDb":0}
+      ]
+    }
+  },
+  "nocturne": {
+    "title": "西岸来信", "subtitle": "LETTERS FROM THE CAPE",
+    "expect": "A lantern lights the foreground water while a quiet title resolves above the horizon.",
+    "score": {
+      "version": 1, "room": 0.67, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"room","pitch":275,"frames":118,"gainDb":-12.2,"pan":-0.3,"toPan":0.2},
+        {"at":0,"sound":"pad","pitch":["A2","E3"],"frames":119,"gainDb":-5.2},
+        {"at":9,"sound":"bow","pitch":"B3","frames":73,"gainDb":-8.2},
+        {"at":24,"sound":"felt","pitch":"C4","frames":80,"gainDb":-5.2,"pan":-0.16},
+        {"at":43,"sound":"ceramic","pitch":"E5","frames":69,"gainDb":-4.2,"pan":0.3},
+        {"at":58,"sound":"felt","pitch":["G3","D4"],"frames":58,"gainDb":-5.2},
+        {"at":72,"sound":"bow","pitch":"A3","frames":46,"gainDb":-12.2}
+      ]
+    }
+  },
+  "cutout": {
+    "title": "橘子熟了", "subtitle": "果园里的四季",
+    "expect": "The vein unfolds into an orchard. Three fruits follow the leaves and the title.",
+    "score": {
+      "version": 1, "room": 0.3, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"paper","pitch":96,"frames":11,"gainDb":-7.55},
+        {"at":6,"sound":"pluck","pitch":"G3","frames":23,"gainDb":1.45},
+        {"at":14,"sound":"paper","pitch":127,"frames":13,"gainDb":-8.55,"pan":-0.18},
+        {"at":19,"sound":"pluck","pitch":"D4","frames":31,"gainDb":1.45},
+        {"at":25,"sound":"ink","pitch":180,"frames":6,"gainDb":-3.55},
+        {"at":33,"sound":"pluck","pitch":"B3","frames":28,"gainDb":2.45},
+        {"at":44,"sound":"paper","pitch":123,"frames":12,"gainDb":-4.55,"id":"fold"},
+        {"at":45,"sound":"mallet","pitch":"G4","frames":23,"gainDb":0.45},
+        {"at":[51,57,63],"sound":"click","pitch":950,"frames":3,"gainDb":-14.55},
+        {"at":64,"sound":"pluck","pitch":"A4","frames":26,"gainDb":1.45},
+        {"at":79,"sound":"felt","pitch":["G3","B3","D4"],"frames":37,"gainDb":4.45},
+        {"at":87,"sound":"paper","pitch":148,"frames":15,"gainDb":-13.55}
+      ]
+    }
+  },
+  "phase": {
+    "title": "VECTRA", "subtitle": "Study in oscillation",
+    "expect": "An orbit opens a quiet center. Curves must leave the whole name visible.",
+    "score": {
+      "version": 1, "room": 0.42, "fadeOut": 13,
+      "events": [
+        {"at":0,"sound":"pad","pitch":["F#2","C#3"],"frames":116,"gainDb":-4.9},
+        {"at":[0,24,48,72],"sound":"kick","pitch":"F#2","frames":12,"gainDb":-3.9},
+        {"at":6,"sound":"rise","pitch":151,"frames":27,"gainDb":-10.9,"pan":-0.55,"toPan":0.45},
+        {"at":12,"sound":"mallet","pitch":"C#4","frames":23,"gainDb":-6.9},
+        {"at":24,"sound":"bass","pitch":"F#2","frames":23,"gainDb":-1.9},
+        {"at":30,"sound":"felt","pitch":"F#4","frames":35,"gainDb":-4.9},
+        {"at":36,"sound":"ceramic","pitch":"C#5","frames":33,"gainDb":-7.9},
+        {"at":48,"sound":"latch","pitch":441,"frames":6,"gainDb":-1.9,"id":"turn"},
+        {"at":54,"sound":"mallet","pitch":"G#4","frames":28,"gainDb":-4.9},
+        {"at":60,"sound":"bass","pitch":"B2","frames":23,"gainDb":-2.9},
+        {"at":72,"sound":"felt","pitch":["F#3","C#4","G#4"],"frames":44,"gainDb":0.1},
+        {"at":84,"sound":"brush","pitch":1890,"frames":6,"gainDb":-11.9},
+        {"at":90,"sound":"ceramic","pitch":"F#5","frames":26,"gainDb":-7.9}
+      ]
+    }
+  }
+}

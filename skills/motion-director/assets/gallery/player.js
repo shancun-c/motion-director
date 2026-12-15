@@ -1,0 +1,155 @@
+/* All previews run the same drawing functions as the export. No remote requests or eval. */
+(() => {
+  "use strict";
+  const {catalog,tracks}=MD_LIBRARY;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  const stamp=(n,fps=30)=>{
+    const pair=k=>String(k).padStart(2,"0");
+    return [Math.floor(n/(fps*60)),Math.floor(n/fps)%60,n%fps].map(pair).join(":");
+  };
+  function scene(canvas,item,tall,short=540){
+    const look=item.kind==="looks";
+    const width=tall?short:short*16/9,height=tall?short*16/9:short;
+    canvas.width=width;canvas.height=height;
+    const frames=look?120:catalog.timing.frames;
+    const plan={width,height,fps:30,style:look?item.id:item.style,
+      title:item.title,subtitle:item.subtitle,shots:[{id:item.id,frames}]};
+    const score=tracks[look?"look-"+item.id:item.score];
+    const stage=new MD.Stage(canvas,plan,score.peaks);
+    const paint=(look?MD.looks:MD_DEMOS).get(item.id);
+    const draw=n=>stage.draw(MD.clamp(Math.round(n),0,frames-1),paint);
+    return {draw,stage,score,frames};
+  }
+
+  let rollover=()=>{};
+  function haltPreview(){rollover();rollover=()=>{};}
+  function card(button,item,tall){
+    const canvas=button.querySelector("canvas");
+    const player=scene(canvas,item,tall,tall?252:324);
+    const poster=item.poster??(item.kind==="looks"?86:46);
+    player.draw(poster);
+    let request=0;
+    const stop=()=>{
+      if(request){
+        cancelAnimationFrame(request);
+        request=0;
+        player.draw(poster);
+      }
+    };
+    button.addEventListener("pointerenter",event=>{
+      if(event.pointerType==="touch" || reduce.matches)return;
+      haltPreview();rollover=stop;
+      const start=performance.now();
+      let last=-1;
+      const frame=now=>{
+        if(!button.isConnected)return stop();
+        const n=Math.floor((now-start)*.03);
+        if(n>=player.frames)return stop();
+        if(n!==last)player.draw(n);
+        last=n;
+        request=requestAnimationFrame(frame);
+      };
+      request=requestAnimationFrame(frame);
+    });
+    button.addEventListener("pointerleave",stop);
+    return player;
+  }
+
+  function inspect(root,item,tall,ui){
+    const canvas=root.querySelector(".viewer canvas");
+    const player=scene(canvas,item,tall,720);
+    const score=new Audio(player.score.src);
+    score.preload="auto";
+    const bar=root.querySelector(".position"),counter=root.querySelector(".timecode");
+    const go=root.querySelector(".go"),sound=root.querySelector(".volume");
+    const {text,icon,notice}=ui;
+    let muted=true,playing=false,request=0,start=0,generation=0;
+    const last=player.frames-1;
+    bar.max=last;
+    const state=()=>{
+      const playLabel=playing?text("暂停","Pause"):text("播放","Play");
+      go.setAttribute("aria-label",playLabel);go.title=playLabel;
+      go.innerHTML=icon(playing?"pause":"play");
+      const label=muted?text("打开声音","Enable audio"):text("静音","Mute");
+      sound.setAttribute("aria-label",label);sound.title=label;
+      sound.innerHTML=icon(muted?"mute":"sound");
+      sound.setAttribute("aria-pressed",String(!muted));
+    };
+    const show=n=>{
+      n=MD.clamp(Math.round(n),0,last);
+      if(player.stage.frame!==n)player.draw(n);
+      counter.textContent=stamp(n)+" / "+stamp(last);
+      bar.value=String(n);
+      bar.setAttribute("aria-valuetext",stamp(n));
+      bar.style.setProperty("--played",100*n/last+"%");
+    };
+    const pause=()=>{
+      playing=false;generation++;
+      cancelAnimationFrame(request);score.pause();state();
+    };
+    const tick=()=>{
+      if(!playing)return;
+      const t=muted?(performance.now()-start)*.001:score.currentTime;
+      const frame=Math.floor(t*30);
+      show(frame);
+      if(frame>last || (!muted&&score.ended)){show(last);pause();return;}
+      request=requestAnimationFrame(tick);
+    };
+    const play=async ()=>{
+      if(playing){pause();return;}
+      if(player.stage.frame>=last)show(0);
+      const current=++generation;
+      playing=true;
+      state();
+      start=performance.now()-player.stage.frame*1000/30;
+      if(!muted) {
+        try{
+          score.currentTime=player.stage.frame/30;
+          await score.play();
+        }catch(error){
+          if(current!==generation)return;
+          pause();notice(error.message);return;
+        }
+      }
+      if(current===generation)tick();
+    };
+    const step=d=>{pause();show(player.stage.frame+d);};
+    go.onclick=play;
+    canvas.onclick=play;
+    bar.oninput=()=>{pause();show(Number(bar.value));};
+    root.querySelector(".back").onclick=()=>step(-1);
+    root.querySelector(".next").onclick=()=>step(1);
+    root.querySelector(".reset").onclick=()=>{pause();show(0);play();};
+    root.querySelector(".still").onclick=()=>{
+      pause();
+      const output=document.createElement("canvas");
+      const full=scene(output,item,tall,1080);
+      full.draw(player.stage.frame);
+      const a=document.createElement("a");
+      a.href=output.toDataURL("image/png");
+      a.download=item.id+"-"+player.stage.frame+".png";
+      a.click();
+    };
+    sound.onclick=()=>{
+      const wasPlaying=playing;
+      pause();muted=!muted;state();
+      if(wasPlaying || !muted)play();
+    };
+    const key=e=>{
+      if(e.target.matches("input,textarea,select") || e.ctrlKey || e.metaKey || e.altKey)return;
+      if(e.key===" " && e.target.tagName!=="BUTTON"){e.preventDefault();play();}
+      if(e.key==="ArrowLeft" || e.key==="ArrowRight"){
+        e.preventDefault();step(e.key==="ArrowLeft"?-1:1);
+      }
+    };
+    root.addEventListener("keydown",key);
+    show(reduce.matches?(item.poster??46):0);
+    state();
+    if(!reduce.matches)play();
+    return {pause,step,clear(){
+      pause();score.removeAttribute("src");score.load();
+      root.removeEventListener("keydown",key);
+    }};
+  }
+  globalThis.MDPlayer={stamp,card,inspect,scene,haltPreview};
+})();

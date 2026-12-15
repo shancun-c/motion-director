@@ -1,0 +1,199 @@
+/* Run against a freshly exported, trusted gallery. Uses the same local Chrome as the renderer. */
+const assert=require("node:assert/strict");
+const {createRequire}=require("node:module");
+const path=require("node:path");
+const {pathToFileURL}=require("node:url");
+const {spawnSync}=require("node:child_process");
+const [base,tools]=process.argv.slice(2);
+const executablePath=process.env.HYPERFRAMES_BROWSER_PATH;
+if(!base || !tools || !executablePath)
+  throw Error("Usage: set HYPERFRAMES_BROWSER_PATH, then node tests/gallery.cjs GALLERY_DIR WORKSPACE");
+const puppeteer=createRequire(path.resolve(tools,"package.json"))("puppeteer-core");
+const url=pathToFileURL(path.resolve(base,"index.html")).href;
+const scripts=path.resolve(__dirname,"../skills/motion-director/scripts");
+const brief=process.argv.includes("--ui-only");
+
+// Send measured boxes back through the same Python checks used on masters.
+function audits(rows,log){
+  const check=String.raw`
+import json,sys
+sys.path.insert(0,sys.argv[1])
+import review
+from qc_layout import Audit,check_layout
+issues=[]
+for case in json.load(sys.stdin):
+    rate,_,_=review.timeline(case["plan"])
+    audit=Audit(case["plan"],rate)
+    layout=check_layout(case["layout"],audit)
+    if audit.warnings:
+        issues.append((case["id"],[(w["frame"],w["code"],w["message"]) for w in audit.warnings][:5]))
+print(json.dumps(issues,ensure_ascii=False))
+`.replaceAll("\r","");
+  const output=spawnSync(process.env.PYTHON||"python3",["-c",check,scripts],
+    {input:JSON.stringify(rows),encoding:"utf8",maxBuffer:4*1024*1024});
+  assert.equal(output.status,0,output.stderr);
+  log.push(...JSON.parse(output.stdout));
+}
+
+async function frames(page) {
+  const jobs=await page.evaluate(()=>{
+    const data=MD_LIBRARY;
+    const ids=data.catalog.components.map(item=>item.id);
+    const api=[...MD.registry.keys()].filter(id=>id!=="surface");
+    if(JSON.stringify(ids.sort())!==JSON.stringify(api.sort()))throw Error("Catalog and registry differ");
+    const items=data.catalog.components.map(item=>({...item,kind:"library"}));
+    const out=[];
+    for(const tall of [false,true]) {
+      for(const item of items) for(const title of new Set([item.title,item.english]))
+        out.push({item:{...item,title},tall});
+      for(const [id,preset] of Object.entries(data.styles)){
+        for(const title of [preset.title,"追逐日光的旅行者","Circles of Light","Sounds in\nMotion"]){
+          out.push({item:{...preset,id,title,kind:"looks"},tall});
+        }
+      }
+    }
+    return out;
+  });
+  const log=[];
+  let drawings=0,comparisons=0;
+  for(let i=0;i<jobs.length;i+=6){
+    const results=await page.evaluate(group=>{
+      const out=[];
+      const canvas=document.createElement("canvas");
+      for(const {item,tall} of group){
+        const {stage,draw,frames}=MDPlayer.scene(canvas,item,tall,1080);
+        const id=[item.id,tall?"tall":"wide",item.title].join(" / ");
+        const {width,height}=canvas;
+        const layout={width,height,frames:[]};
+        const plan={...stage.plan,audio:"required",shots:[{...stage.plan.shots[0],expect:"Display the sample"}]};
+        const sample=document.createElement("canvas");sample.width=192;sample.height=108;
+        const ctx=sample.getContext("2d",{willReadFrequently:true});
+        const snapshot=()=>{
+          ctx.drawImage(canvas,0,0,sample.width,sample.height);
+          return sample.toDataURL();
+        };
+        const refs=new Map();
+        const sampleAt=[0,23,48,frames-1];
+        for(let n=0;n<frames;n++){
+          layout.frames.push(draw(n));
+          if(sampleAt.includes(n))refs.set(n,snapshot());
+        }
+        if(new Set(refs.values()).size<2)throw Error("No changes in "+id);
+        for(const n of [23,0,frames-1,48]){
+          draw(n);
+          if(snapshot()!==refs.get(n))throw Error("Unstable seek "+id+" frame "+n);
+        }
+        out.push({id,layout,plan});
+      }
+      return out;
+    },jobs.slice(i,i+6));
+    drawings+=results.reduce((sum,item)=>sum+item.layout.frames.length,0);
+    comparisons+=4*results.length;
+    audits(results,log);
+  }
+  console.log({scenes:jobs.length,drawings,comparisons});
+  assert.deepEqual(log,[]);
+}
+
+async function ui(page){
+  await page.setViewport({width:390,height:844,deviceScaleFactor:1});
+  const size=async()=>page.evaluate(()=>({
+    viewport:innerWidth,content:document.body.scrollWidth,
+    dialog:!document.querySelector("dialog").open || document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1
+  }));
+  async function checkSize(){
+    const result=await size();
+    assert.equal(result.viewport,result.content);
+    assert.ok(result.dialog);
+  }
+  await page.goto(url+"#looks",{waitUntil:"load"});
+  const wait=selector=>page.waitForSelector(selector,{visible:true,timeout:3600});
+  await wait(".styles .tile");
+  const n=await page.$$eval(".styles .tile",a=>a.length);
+  assert.ok(n>=5);
+  await checkSize();
+  const old=await page.$eval(".styles canvas",c=>c.toDataURL());
+  await page.type("#copy","Test title");
+  await page.waitForFunction(before=>document.querySelector(".styles canvas").toDataURL()!==before,{},old);
+  await page.click('.on-page [data-tall="true"]');
+  assert.ok(await page.$eval(".styles canvas",c=>c.height>c.width));
+  await page.click(".styles .tile");
+  await wait("dialog[open] .viewer");
+  await checkSize();
+  assert.equal(await page.$eval(".viewer canvas",c=>c.height),1280);
+  await page.click('dialog [data-tall="false"]');
+  assert.equal(await page.$eval(".viewer canvas",c=>c.width),1280);
+  await page.$eval(".position",input=>{
+    input.value=36;input.dispatchEvent(new Event("input"));
+  });
+  await page.click(".next");
+  assert.equal(await page.$eval(".position",el=>el.value),"37");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.$eval(".position",el=>el.value),"36");
+  await page.click(".still");
+  assert.deepEqual(await page.evaluate(()=>window.exportSize),[1920,1080]);
+  await page.click("#prompt");
+  assert.match(await page.evaluate(()=>window.copied),/Test title/);
+  assert.ok(await page.$("dialog #status.show"));
+  await page.click(".volume");
+  await page.waitForFunction(()=>+document.querySelector(".position").value>37);
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("dialog[open]",{hidden:true,timeout:3000});
+  await page.click('a[href="#library"]');
+  await wait("#search");
+  assert.equal(await page.$$eval(".filters button",nodes=>new Set(nodes.map(n=>n.offsetTop)).size),1);
+  await page.type("#search","waveform");
+  assert.ok((await page.$$(".tile")).length>=1);
+  await page.click('[data-filter="cut"]');
+  await wait("#clear");
+  await page.click("#clear");
+  await page.click('[data-filter="chart"]');
+  assert.equal((await page.$$(".tile")).length,4);
+  await page.click("#language");
+  await wait("#search");
+  assert.equal(await page.evaluate(()=>document.documentElement.lang),"en");
+  await checkSize();
+  await page.click('a[href="#sounds"]');
+  await wait(".cue");
+  assert.ok((await page.$$(".cue")).length>=17);
+  await page.click(".audition");
+  await wait(".playing");
+  await page.click('[data-filter="instrument"]');
+  assert.equal((await page.$$(".playing")).length,0);
+  await page.click(".event");
+  assert.ok(JSON.parse(await page.evaluate(()=>window.copied)).sound);
+  await checkSize();
+  console.log("Mobile preview, draw, seek, audio, prompt, still dimensions, filters and English UI passed.");
+}
+
+(async()=>{
+  const browser=await puppeteer.launch({headless:true,executablePath});
+  try{
+    const page=await browser.newPage(),errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    page.on("requestfailed",r=>{if(r.failure()?.errorText!=="net::ERR_ABORTED")errors.push(r.url());});
+    await page.setRequestInterception(true);
+    page.on("request",r=>{
+      if(/^(file:|blob:|data:)/.test(r.url()))return r.continue();
+      errors.push("External request "+r.url());return r.abort();
+    });
+    // Intercept clipboard and download in this test page. Never touch a user's system clipboard.
+    await page.evaluateOnNewDocument(()=>{
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async str=>{window.copied=str;}}});
+      const click=HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click=function(){
+        if(!this.href.startsWith("data:image/png"))return click.call(this);
+        const header=atob(this.href.split(",")[1].slice(0,40));
+        const pixels=i=>header.charCodeAt(i)*256+header.charCodeAt(i+1);
+        window.exportSize=[pixels(18),pixels(22)];
+      };
+    });
+    page.setDefaultTimeout(7000);
+    await page.goto(url+"#library");
+    assert.deepEqual(errors,[]);
+    await ui(page);
+    assert.deepEqual(errors,[]);
+    if(!brief)await frames(page);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

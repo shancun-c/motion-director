@@ -1,0 +1,371 @@
+"""Build, preview and review an editable Motion Director Canvas project."""
+import argparse
+from html import escape
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+import captions
+import media
+import review
+
+HERE = Path(__file__).resolve().parent
+STUDIO = HERE.parent / "assets" / "studio"
+LOOKS = STUDIO.parent / "looks"
+RUNTIME = ("core.js", "styles.js", "audio.js", "charts.js", "effects.js", "moves.js",
+           "shapes.js", "surface.js", "type.js", "ui.js")
+BROWSER_ENV = "HYPERFRAMES_BROWSER_PATH"
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write(path, content):
+    with path.open("x", encoding="utf-8") as dst:
+        dst.write(content.rstrip() + "\n")
+
+
+def dump(data):
+    return json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False)
+
+
+def tool(cmd, **options):
+    print("+", *map(str, cmd), flush=True)
+    subprocess.run(cmd, check=True, **options)
+
+
+def browser():
+    if os.environ.get(BROWSER_ENV):
+        return Path(os.environ[BROWSER_ENV]).expanduser().resolve()
+    for value in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                  "google-chrome", "chromium", "chromium-browser", "chrome"):
+        found = shutil.which(value)
+        if found:
+            return Path(found)
+    return None
+
+
+def plan_for(source, portrait=False, short_side=None, silent=False):
+    plan = read(source/"plan.json")
+    rate, count, _ = review.timeline(plan)
+    if rate.denominator != 1 or type(plan["fps"]) is not int:
+        raise ValueError("Canvas studio uses integer fps. review.py also accepts rational rates.")
+    if not isinstance(plan.get("style"), str):
+        raise ValueError("Set plan.style to a library style ID")
+    if plan["style"] not in read(LOOKS/"index.json"):
+        raise ValueError("Unknown studio style "+plan["style"])
+    w, h = plan["width"], plan["height"]
+    qc = plan.get("qc", {})
+    if portrait and w > h:
+        if qc.get("regions"):
+            raise ValueError("Recompose qc.regions for the new orientation in its own plan first")
+        w, h = h, w
+    if short_side is not None:
+        if short_side < 2 or short_side % 2:
+            raise ValueError("--short-side requires a positive even number")
+        scale = short_side / min(w,h)
+        old_w, old_h = w,h
+        w, h = round(w*scale/2)*2, round(h*scale/2)*2
+        if "min_text_px" in qc:
+            qc["min_text_px"] *= scale
+        for region in qc.get("regions", []):
+            for pos, span, extent, old in (("x","w",w,old_w), ("y","h",h,old_h)):
+                start = min(extent-2, round(region[pos]*extent/old))
+                stop = round((region[pos]+region[span])*extent/old)
+                region[pos], region[span] = start, max(2,stop-start)
+    plan.update(width=w, height=h)
+    if w % 2 or h % 2:
+        raise ValueError("Use even video dimensions")
+    if silent:
+        plan["audio"] = "none"
+        qc.pop("cues", None)
+    review.timeline(plan)
+    return plan, count
+
+
+def page(plan, count, scripts, scored, render):
+    w, h, fps = plan["width"], plan["height"], plan["fps"]
+    duration = f"{count/fps:.10f}".rstrip("0").rstrip(".")
+    title = escape(str(plan.get("title", "Motion Director")))
+    tags = "\n".join(f'<script src="{escape(src)}"></script>' for src in scripts)
+    canvas = f'<canvas id="frame" width="{w}" height="{h}"></canvas>'
+    track = (f'<audio id="score" src="score.wav" data-start="0" data-duration="{duration}" '
+             'data-track-index="1"></audio>') if scored else ""
+    head = f'<!doctype html>\n<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>{title}</title>'
+    if render:
+        return f'''{head}
+<style>body {{margin:0}} canvas {{display:block}}</style>
+<script src="gsap.min.js"></script>
+</head><body>
+<main id="film" data-composition-id="film" data-fps="{fps}" data-start="0"
+      data-duration="{duration}" data-width="{w}" data-height="{h}">
+{canvas}
+{track}
+</main>
+{tags}
+<script>
+let playhead = 0;
+const clock = {{
+  get position() {{ return playhead; }},
+  set position(t) {{ playhead = t; motion.playAt(t); }}
+}};
+const timeline = gsap.timeline({{paused:true}});
+timeline.to(clock, {{position:{duration}, duration:{duration}, ease:"none"}});
+window.__timelines = window.__timelines || {{}};
+window.__timelines.film = timeline;
+</script>
+</body></html>'''
+    return f'''{head}
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+* {{box-sizing:border-box}} body {{margin:0;background:#181818;color:#fff;font:14px system-ui}}
+main {{display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);height:100dvh;max-width:{w}px;margin:auto}}
+canvas {{align-self:center;justify-self:center;max-width:100%;max-height:100%;min-width:0;min-height:0}}
+nav {{display:flex;min-width:0;flex-wrap:wrap;gap:14px;padding:12px;align-items:center;min-height:68px}}
+input {{flex:1;min-width:30px;accent-color:#fc642b}} output {{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace}}
+button {{border:0;padding:11px 16px;min-width:76px;border-radius:2px;cursor:pointer}}
+@media(max-width:440px){{nav{{gap:4px 8px;padding:8px 12px}} output{{flex-basis:100%;font-size:11px}}}}
+</style></head><body>
+<main>{canvas}{track}
+<nav><button>Play</button><input type="range" aria-label="Frame" min="0" step="1" value="0"><output></output></nav>
+</main>
+{tags}
+<script src="motion/monitor.js"></script>
+</body></html>'''
+
+
+def build(source, root, tools, *, portrait=False, short_side=None, silent=False, render=False):
+    """Keep the user's source outside the generated directory. Never reuse an old build."""
+    if root.exists() or root.is_symlink():
+        raise ValueError("Use a fresh output folder")
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".motion-", dir=root.parent) as temp:
+        folder = Path(temp)/"prepared"
+        plan = _prepare(source, folder, tools, portrait, short_side, silent, render)
+        if root.exists() or root.is_symlink():
+            raise ValueError("The output path is in use")
+        folder.rename(root)
+    print(root/"preview.html", flush=True)
+    return plan
+
+
+def _prepare(source, root, tools, portrait, short_side, silent, render):
+    def local(name):
+        path = (source/name).resolve()
+        return path.is_relative_to(source.resolve()) and path.is_file()
+
+    if not local("scene.js") or not local("plan.json"):
+        raise ValueError("Expected local scene.js alongside plan.json")
+    plan, count = plan_for(source, portrait, short_side, silent)
+    modules = plan.get("modules", [])
+    if not isinstance(modules, list) or not all(
+            isinstance(m, str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]*\.js", m)
+            and m.lower() not in ("scene.js", "plan.js", "peaks.js", "cues.js", "media-info.js")
+            and local(m) for m in modules):
+        raise ValueError("plan.modules must list local JS filenames such as product.js")
+    if len(modules) != len({m.lower() for m in modules}):
+        raise ValueError("Remove duplicate project modules")
+    score = source/"score.json"
+    scored = plan["audio"] != "none" and score.is_file()
+    if scored and not local("score.json"):
+        raise ValueError("Keep score.json inside your project")
+    if not scored and plan["audio"] == "required":
+        raise ValueError("Expected score.json. For a silent proof only, pass --silent.")
+    gsap = tools/"node_modules/gsap/dist/gsap.min.js"
+    if render and not gsap.is_file():
+        raise ValueError("Missing local GSAP. Run doctor and set --tools to its workspace.")
+    root.mkdir(parents=True, exist_ok=False)
+    write(root/"plan.json", dump(plan))
+    write(root/"plan.js", "globalThis.MD_PLAN = " + dump(plan) + ";")
+    libraries = list(RUNTIME)
+    tracks = []
+    text = captions.prepare(plan,source,root)
+    if text:
+        for warning in text["warnings"]:
+            print(f'F{warning["frame"]} {warning["code"]} — {warning["message"]}', file=sys.stderr)
+        if text["mode"] != "sidecar":
+            write(root/"cues.js", "globalThis.MD_CAPTIONS = " + dump(text) + ";")
+            tracks.append("cues.js")
+            libraries.append("captions.js")
+    pictures = media.prepare(plan,source,root)
+    if pictures:
+        for warning in pictures["warnings"]:
+            print(f"Media — {warning}", file=sys.stderr)
+        write(root/"media-info.js", "globalThis.MD_MEDIA = " + dump(pictures) + ";")
+        tracks.append("media-info.js")
+        libraries.append("media.js")
+    (root/"motion").mkdir()
+    for filename in [*libraries, "monitor.js", "player.js"]:
+        shutil.copyfile(STUDIO/filename, root/"motion"/filename)
+    for filename in [*modules, "scene.js"]:
+        shutil.copyfile(source/filename, root/filename)
+    if scored:
+        tool([sys.executable, HERE/"sound.py", "render", root/"plan.json", score,
+              "--out", root/"score.wav", "--report", root/"mix.json"])
+        peaks = read(root/"mix.json")["framePeaks"]
+        if len(peaks) != count:
+            raise ValueError("Score envelope does not cover the whole timeline")
+        write(root/"peaks.js", "globalThis.MD_PEAKS = " + json.dumps(peaks, allow_nan=False) + ";")
+    scripts = ["plan.js", *tracks, *("motion/"+name for name in libraries), *modules, "scene.js", "motion/player.js"]
+    if scored:
+        scripts.insert(1, "peaks.js")
+    write(root/"preview.html", page(plan, count, scripts, scored, False))
+    if render:
+        shutil.copyfile(gsap, root/"gsap.min.js")
+        write(root/"index.html", page(plan, count, scripts, scored, True))
+    return plan
+
+
+def doctor(workspace):
+    """Report the capabilities separately. A plan-only user does not need a renderer."""
+    print(f"Python {sys.version.split()[0]} · plan validation")
+    ready = sys.version_info >= (3,10)
+    if not ready:
+        print("Use Python 3.10 or newer")
+    for name in ("ffmpeg", "ffprobe", "node"):
+        binary = shutil.which(name)
+        if binary:
+            flag = "--version" if name == "node" else "-version"
+            result = subprocess.run([binary, flag], capture_output=True, text=True)
+            print(name, result.stdout.splitlines()[0] if result.stdout else "version unavailable")
+            ready &= result.returncode == 0
+            if name == "node":
+                match = re.match(r"v(\d+)\.(\d+)", result.stdout)
+                if not match or tuple(map(int,match.groups())) < (22,19):
+                    print("Use Node.js 22.19 or newer for the tested HyperFrames CLI")
+                    ready = False
+        else:
+            print(f"Missing {name} on PATH")
+            ready = False
+    versions = {"hyperframes":("0.10.46","bin/hyperframes.mjs"),
+                "gsap":("3.15.1","dist/gsap.min.js"),
+                "puppeteer-core":("25.19.0",None)}
+    for name,(tested,entry) in versions.items():
+        manifest = workspace/"node_modules"/name/"package.json"
+        if manifest.is_file() and (not entry or (manifest.parent/entry).is_file()):
+            version = read(manifest).get("version")
+            print(name, version, "" if version == tested else f"(tested with {tested})")
+        else:
+            print(f"Missing {name} in {workspace}/node_modules")
+            ready = False
+    chrome = browser()
+    if chrome and chrome.is_file() and os.access(chrome,os.X_OK):
+        print("Chromium executable found")
+    else:
+        print(f"Set {BROWSER_ENV} to a Chrome or Chromium executable")
+        ready = False
+    print("Run a small render to verify the full workflow." if ready else
+          "Canvas render prerequisites incomplete. Planning and silent preview remain independent.")
+    return 0 if ready else 1
+
+
+def render_project(args):
+    tools = args.tools.resolve()
+    chrome = browser()
+    if not chrome or not chrome.is_file() or not os.access(chrome,os.X_OK):
+        raise ValueError(f"Set {BROWSER_ENV} to your Chrome or Chromium executable")
+    cli = tools/"node_modules/hyperframes/bin/hyperframes.mjs"
+    if not cli.is_file():
+        raise ValueError("Missing local HyperFrames CLI. Check --tools with doctor.")
+    out = args.out.absolute()
+    if out.exists() or out.is_symlink():
+        raise ValueError("Use a fresh output folder for each render")
+    folder = out/"composition"
+    plan = build(args.source, folder, tools, portrait=args.portrait,
+                 short_side=args.short_side, silent=args.silent, render=True)
+    local = dict(os.environ, HYPERFRAMES_NO_TELEMETRY="1", HYPERFRAMES_BROWSER_PATH=str(chrome))
+    tool(["node", cli, "lint", folder], env=local)
+    tool(["node", HERE/"layout.cjs", folder/"index.html", out/"layout.json", tools, chrome], env=local)
+    tool([sys.executable, HERE/"review.py", folder/"plan.json", "--layout", out/"layout.json"])
+    movie = out/"master.mp4"
+    tool(["node", cli, "render", folder, "--strict", "--no-best-effort",
+          "--workers", str(args.workers), "--quality", "delivery", "-o", movie], env=local)
+    tool([sys.executable, HERE/"review.py", folder/"plan.json", movie, "--out", out/"review",
+          "--layout", out/"layout.json", "--step", str(max(1,plan["fps"]//2)),
+          "--evidence", "--handles", "4"])
+    print(movie)
+
+
+def new_project(args):
+    """Copy the actual animated style into the project so it can be edited in place."""
+    look = read(LOOKS/"index.json")[args.style]
+    title = args.title if args.title is not None else look["title"]
+    subtitle = args.subtitle if args.subtitle is not None else (
+        look["subtitle"] if args.title is None else "")
+    if not title.strip() or len(title.strip().splitlines()) > 2:
+        raise ValueError("Give --title one or two nonempty lines")
+    if len(subtitle.strip().splitlines()) > 1:
+        raise ValueError("Give --subtitle one line")
+    cues = [{"id":e["id"], "frame":e["at"], "tolerance":3}
+            for e in look["score"]["events"] if e.get("id")]
+    plan = {
+        "title": title.strip(), "subtitle": subtitle.strip(), "style": args.style,
+        "width":1080 if args.portrait else 1920, "height":1920 if args.portrait else 1080,
+        "fps":30, "audio":"required",
+        "shots":[{"id":"mark", "frames":120, "expect":look["expect"]}],
+        "qc":{"min_text_px":28, "cues":cues},
+    }
+    if look.get("holds"):
+        plan["qc"]["holds"] = look["holds"]
+    review.timeline(plan)
+    scene = (LOOKS/(args.style+".js")).read_text(encoding="utf-8")
+    scene += f'\nglobalThis.drawFrame=MD.looks.get("{args.style}");\n'
+    args.source.mkdir(parents=True, exist_ok=False)
+    write(args.source/"plan.json", dump(plan))
+    write(args.source/"score.json", dump(look["score"]))
+    write(args.source/"scene.js", scene)
+    print(args.source)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    new = commands.add_parser("new", help="Create one editable four-second title")
+    new.add_argument("source", type=Path)
+    new.add_argument("--title", help="Custom name. Without a title the built-in example is used.")
+    new.add_argument("--subtitle", help="Optional second line")
+    new.add_argument("--style", default="alloy",
+                     choices=list(read(LOOKS/"index.json")))
+    new.add_argument("--portrait", action="store_true")
+    for command, description in (("doctor","Check local renderer prerequisites"),
+                                 ("preview","Build a standalone player without Node.js"),
+                                 ("build","Build a HyperFrames project with a standalone player"),
+                                 ("render","Build, lint, probe, render and review a local film")):
+        sub = commands.add_parser(command, help=description)
+        sub.add_argument("--tools", type=Path, default=Path.cwd(),
+                         help="Workspace containing node_modules (default: current directory)")
+        if command != "doctor":
+            sub.add_argument("source", type=Path)
+            sub.add_argument("--out", type=Path, required=True, help="New folder")
+            sub.add_argument("--portrait", action="store_true", help="Run the scene's portrait layout")
+            sub.add_argument("--short-side", type=int, help="Even pixel count for a proof")
+            sub.add_argument("--silent", action="store_true", help="Make a silent proof and remove audio cues")
+        if command == "render":
+            sub.add_argument("--workers", type=int, default=2)
+    args = parser.parse_args()
+    try:
+        if args.command == "doctor":
+            return doctor(args.tools)
+        if args.command == "new":
+            new_project(args)
+        elif args.command == "render":
+            if args.workers < 1:
+                raise ValueError("Use a positive number of workers")
+            render_project(args)
+        else:
+            build(args.source, args.out, args.tools, portrait=args.portrait, short_side=args.short_side,
+                  silent=args.silent, render=args.command == "build")
+    except (OSError, ValueError, TypeError, ZeroDivisionError, OverflowError, KeyError, subprocess.CalledProcessError) as exc:
+        print(f"Studio failed: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
