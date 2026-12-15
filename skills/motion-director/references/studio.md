@@ -56,6 +56,7 @@ The CLI assembles a local composition, runs HyperFrames lint, probes registered 
 | --- | --- |
 | `master.mp4` | Check actual playback and sound. |
 | `composition/preview.html` | Seek the assembled scene. |
+| `receipt.json` | Match the composition, layout, report, master and evidence stills in an [editable handoff](handoff.md). |
 | `composition/plan.json` | The resolved edit, including proof size and orientation. |
 | `composition/mix.json` and `score.wav` | Sample positions, envelope and master levels when scored. |
 | `layout.json` | All registered boxes and a sparse reference grid for encoded-picture comparisons. |

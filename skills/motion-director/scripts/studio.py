@@ -302,6 +302,13 @@ def doctor(workspace):
     return 0 if ready else 1
 
 
+def render_files(folder):
+    """Only the prepared film files. Leave the renderer's own caches out."""
+    return {file.relative_to(folder).as_posix(): media.digest(file)
+            for file in sorted(folder.rglob("*"))
+            if file.is_file() and not any(p.startswith(".") for p in file.relative_to(folder).parts)}
+
+
 def render_project(args):
     tools = args.tools.resolve()
     chrome = browser()
@@ -316,6 +323,7 @@ def render_project(args):
     folder = out/"composition"
     plan = build(args.source, folder, tools, portrait=args.portrait,
                  short_side=args.short_side, silent=args.silent, render=True)
+    inputs = render_files(folder)
     local = dict(os.environ, HYPERFRAMES_NO_TELEMETRY="1", HYPERFRAMES_BROWSER_PATH=str(chrome))
     tool(["node", cli, "lint", folder], env=local)
     tool(["node", HERE/"layout.cjs", folder/"index.html", out/"layout.json", tools, chrome], env=local)
@@ -326,6 +334,15 @@ def render_project(args):
     tool([sys.executable, HERE/"review.py", folder/"plan.json", movie, "--out", out/"review",
           "--layout", out/"layout.json", "--step", str(max(1,plan["fps"]//2)),
           "--evidence", "--handles", "4"])
+    if inputs != render_files(folder):
+        raise ValueError("Composition changed during the export. Rebuild before handing it off.")
+    report = out/"review"/"report.json"
+    result = read(report)
+    stills = {sample["file"]: media.digest(report.parent/sample["file"]) for sample in result["samples"]}
+    receipt = {"format":"motion-director-render/1", "composition":inputs,
+               "layout":media.digest(out/"layout.json"), "report":media.digest(report),
+               "master":result["evidence"]["sha256"], "stills":stills}
+    write(out/"receipt.json", dump(receipt))
     print(movie)
 
 
