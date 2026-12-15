@@ -206,7 +206,8 @@
       section(text("选填","Optional"),item.optional.join(", ")),
       section(text("组件实现","Source"),item.source),
     ].join("");
-    const movie=look&&!copy.title&&!copy.subtitle&&media.looks[id]?.[tall?"tall":"wide"];
+    const proof=look&&!copy.title&&!copy.subtitle&&media.looks[id]?.[tall?"tall":"wide"];
+    const movie=proof?.movie||proof;
     focus={id,tall};
     if(!dialog.open)currentCard=document.activeElement;
     dialog.className=tall?"vertical":"";
@@ -224,6 +225,8 @@
       '<button id="prompt" class="dark">'+icon("copy")+help+'</button>'+
       '<button class="still bare">'+icon("save")+'PNG</button>'+
       (movie?'<a href="'+h(movie)+'" target="_blank" rel="noopener">'+icon("link")+'MP4</a>':"")+
+      (proof?.source?'<a href="'+h(proof.source)+'" download>'+icon("save")+text("源码包","Source ZIP")+'</a>':"")+
+      (proof?.review?'<a href="'+h(proof.review)+'" target="_blank" rel="noopener">'+icon("link")+text("审片台","Review")+'</a>':"")+
       '</div><details><summary>'+text("工程命令与示例","Project command and example")+'</summary>'+
       '<pre>'+h(cmd)+'</pre><button id="command" class="bare">'+icon("copy")+code+'</button>'+
       (item.code?'<pre class="source" tabindex="0">'+h(item.code)+'</pre><button id="source" class="bare">'+icon("copy")+
@@ -318,18 +321,43 @@
     connectFilters(soundRows);soundRows();
   }
 
-  function screen(){
+  function resources(){
+    if(!media.resources?.length)return "";
+    return '<section class="extras">'+media.resources.map(item=>
+      '<a target="_blank" rel="noopener" href="'+h(item.file)+'"><strong>'+h(name(item))+icon("link")+
+      '</strong><span>'+h(short(item))+'</span></a>').join("")+'</section>';
+  }
+
+  function notebook(film,view){
+    const links=(film.components||[]).map(id=>{
+      const effect=catalog.components.find(item=>item.id===id);
+      return '<a href="#library/'+id+'">'+h(name(effect))+icon("right")+'</a>';
+    });
+    if(!view.notes?.length && !links.length)return "";
+    const entries=(view.notes||[]).map(item=>
+      '<button type="button" data-note="'+item.frame+'"><span class="slice"><img src="'+h(item.image)+
+      '" alt=""><small>F'+String(item.frame).padStart(3,"0")+'</small></span><strong>'+h(name(item))+
+      '</strong><span>'+h(short(item))+'</span></button>');
+    return '<section class="notebook"><div class="film-label"><h2>'+text("导演手记","Director’s notes")+'</h2>'+
+      (entries.length?'<span>'+text("点选下图，暂停到对应时刻","Select an image to cue the film")+'</span>':"")+
+      '</div><div class="entries'+(view.height>view.width?' upright':'')+'">'+entries.join("")+'</div>'+
+      (links.length?'<div class="film-links"><b>'+text("片中动效","Moves in this film")+'</b>'+links.join("")+'</div>':"")+
+      '</section>';
+  }
+
+  function screen(resume){
     const list=media.films,film=list[filmIndex];
     const view=film.versions[version];
     const isTall=view.width<view.height;
     const secs=view.frames/view.fps;
-    const ratio=v=>shape(v.width<v.height);
+    const gcd=(a,b)=>b===0?a:gcd(b,a%b);
+    const ratio=v=>name(v)||[v.width,v.height].map(n=>n/gcd(v.width,v.height)).join(":");
     const metrics=view.width+" × "+view.height+" &nbsp;·&nbsp; "+view.fps+" fps &nbsp;·&nbsp; "+secs+" s";
     const choices=film.versions.length===1?"":
       '<div class="switch" role="group" aria-label="'+text("版本","Version")+'">'+film.versions.map((v,i)=>
-        '<button data-version="'+i+'" aria-pressed="'+(i===version)+'">'+ratio(v)+'</button>').join("")+'</div>';
-    const titles={review:text("审片台","Review"),sheet:text("关键帧","Stills"),
-      source:text("工程","Source"),log:text("修正记录","Log")};
+        '<button data-version="'+i+'" aria-pressed="'+(i===version)+'">'+h(ratio(v))+'</button>').join("")+'</div>';
+    const titles={review:text("审片台","Review"),sheet:text("关键帧","Stills"),compare:text("对照","Compare"),
+      preview:text("预览工程","Preview"),source:text("源码包","Source ZIP"),log:text("修正记录","Log")};
     const nav='<div class="film-switches">'+button("earlier",text("上一部","Previous film"),"left")+
       button("later",text("下一部","Next film"),"right")+'</div>';
     page.innerHTML='<section class="cinema"><div class="screenbox">'+
@@ -352,7 +380,8 @@
       '<div class="film-label"><h2>'+text("作品","Films")+'</h2>'+nav+'</div>'+
       '<div class="film-index">'+list.map((entry,i)=>'<a href="#films/'+entry.id+'"'+(filmIndex===i?' aria-current="true"':'')+
         '><img src="'+h(entry.versions[0].poster)+'" alt=""><div><span>'+count(i+1)+'</span><strong>'+h(name(entry))+
-        '</strong><small>'+h(text(entry.category,entry.genre))+'</small></div></a>').join("")+'</div>';
+        '</strong><small>'+h(text(entry.category,entry.genre))+'</small></div></a>').join("")+'</div>'+
+      notebook(film,view)+resources();
     const video=page.querySelector("video");
     const trigger=page.querySelector(".start-film");
     function play(){
@@ -362,10 +391,22 @@
     }
     trigger.onclick=play;
     video.onended=()=>{trigger.hidden=false;video.controls=false;};
+    video.onerror=()=>{trigger.hidden=false;notice(text("无法打开本地影片，请核对路径和格式","Check local video path and format"));};
     const parts=Array.from(page.querySelectorAll("[data-frame]"));
-    parts.forEach(node=>node.onclick=()=>{
-      video.currentTime=Number(node.dataset.frame)/view.fps;
-      play();
+    function cue(seconds,running){
+      const when=MD.clamp(seconds,0,(view.frames-.5)/view.fps);
+      trigger.hidden=true;video.controls=true;
+      if(!running)video.pause();
+      if(video.readyState===0)video.preload="auto";
+      video.currentTime=when;
+      if(running)play();
+    }
+    parts.forEach(node=>node.onclick=()=>cue(Number(node.dataset.frame)/view.fps,true));
+    page.querySelectorAll("[data-note]").forEach(node=>node.onclick=()=>{
+      // Seek inside the desired frame, never to the rounding boundary of two frames.
+      cue((Number(node.dataset.note)+.5)/view.fps,false);
+      video.scrollIntoView({block:"center"});
+      video.focus({preventScroll:true});
     });
     function progress(){
       const n=video.currentTime*view.fps;
@@ -373,36 +414,47 @@
         const end=Number(parts[i+1]?.dataset.frame??view.frames);
         const start=Number(node.dataset.frame);
         node.style.setProperty("--seen",MD.clamp((n-start)/(end-start))*100+"%");
-        node.classList.toggle("current",n>=start && n<end);
+        const current=n>=start && n<end;
+        node.classList.toggle("current",current);
+        if(current)node.setAttribute("aria-current","step");
+        else node.removeAttribute("aria-current");
       });
     }
-    progress();video.ontimeupdate=progress;
+    progress();video.ontimeupdate=video.onseeked=progress;
     page.querySelectorAll("[data-version]").forEach(btn=>btn.onclick=()=>{
-      if(version!==Number(btn.dataset.version)){video.pause();version=Number(btn.dataset.version);screen();}
+      const index=Number(btn.dataset.version);
+      if(version!==index)location.hash="films/"+film.id+(index?"/"+(index+1):"");
     });
+    if(resume)cue(resume.time,resume.playing);
     const visit=step=>{location.hash="films/"+list[(filmIndex+step+list.length)%list.length].id;};
     page.querySelector(".earlier").onclick=()=>visit(-1);
     page.querySelector(".later").onclick=()=>visit(1);
   }
 
   function route(force=false){
-    const [current,sub]=location.hash.slice(1).split("/");
+    const [current,sub,variant]=location.hash.slice(1).split("/");
     const next=menu().some(([k])=>k===current)?current:first;
     const changed=tab!==next;
     const selected=Math.max(0,media.films.findIndex(item=>item.id===sub));
     const filmChanged=next==="films" && filmIndex!==selected;
+    const index=Number(variant)-1;
+    const requested=next==="films" && Number.isInteger(index) && media.films[selected].versions[index]?index:0;
+    const versionChanged=next==="films" && version!==requested;
     const detailId=(next==="looks"||next==="library")?sub:"";
     if(!detailId || changed || force)closeDetail();
-    if(changed || force || filmChanged){
+    if(changed || force || filmChanged || versionChanged){
+      const previous=page.querySelector("video");
+      const resume=!changed && !filmChanged && previous?.controls && !previous.ended
+        ? {time:previous.currentTime,playing:!previous.paused}:null;
       stopMedia();
       tab=next;
-      if(filmChanged){filmIndex=selected;version=0;}
+      if(tab==="films"){filmIndex=selected;version=requested;}
       document.title="Motion Director · "+menu().find(([k])=>k===tab)[1];
       header();
-      if(tab==="films")screen();
+      if(tab==="films")screen(resume);
       else if(tab==="sounds")soundBank();
       else browse();
-      if(!force)scrollTo(0,0);
+      if(changed || filmChanged)scrollTo(0,0);
     }
     if(detailId)showDetail(detailId);
   }

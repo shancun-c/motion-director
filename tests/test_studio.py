@@ -216,6 +216,45 @@ class LibraryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Missing screening asset"):
                 gallery.prepare_media(manifest,root)
 
+    def test_screening_cues(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for file in ("片段.mp4","a #.jpg","reader.html"):
+                (root/file).touch()
+            manifest = root/"collection.json"
+            def prepare(**patch):
+                data = {"films":[film], **patch}
+                manifest.write_text(studio.dump(data), encoding="utf-8")
+                return gallery.prepare_media(manifest,root/"watch")
+            title = dict(zh="入画",name="Arrival")
+            line = dict(**title,description="Draw a line",detail="画一条线")
+            one = dict(**title,frame=0)
+            two = dict(**title,frame=20)
+            note = dict(**line,image="a #.jpg",frame=30)
+            view = dict(movie="片段.mp4",poster="a #.jpg",width=400,height=400,frames=60,
+                        fps=30,chapters=[one,two],notes=[note])
+            film = dict(**line,id="anchor",genre="Essay",category="随笔",
+                        components=["shape.pen"],versions=[view])
+            resource = dict(**line,file="reader.html")
+            result = prepare(resources=[resource])
+            self.assertEqual(result["films"][0]["versions"][0]["notes"][0]["image"],"../a%20%23.jpg")
+            self.assertEqual(result["resources"][0]["file"],"../reader.html")
+            look = prepare(looks={"press":{"wide":{"movie":"片段.mp4","review":"reader.html"}}})
+            self.assertEqual(look["looks"]["press"]["wide"]["review"],"../reader.html")
+            for bad in [dict(films=[film,film]),dict(films=[None]),dict(films=[{**film,"id":None}]),
+                        dict(films=[{**film,"components":["unknown"]}]),dict(resources=[title]),
+                        dict(looks={"press":{"square":"a #.jpg"}}),dict(looks={"typo":{}}),
+                        dict(looks={"press":{"wide":{"source":"a #.jpg"}}})]:
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    prepare(**bad)
+            for bad in [dict(chapters=[two,one]),dict(chapters=[one,one]),dict(chapters=[None]),
+                        dict(chapters=[{**one,"frame":True}]),dict(notes=[{**note,"frame":60}]),
+                        dict(notes=[{**note,"image":"missing.jpg"}]),dict(notes=[one]),
+                        dict(notes=[{**note,"zh":""}]),dict(notes=None),dict(name="custom"),
+                        dict(movie=None),dict(poster="https://example.org/film.jpg")]:
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    prepare(films=[{**film,"versions":[{**view,**bad}]}])
+
 
 if __name__=="__main__":
     unittest.main()

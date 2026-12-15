@@ -45,7 +45,7 @@ def add_track(root, name, score, frames):
 def prepare_media(path, dest):
     """Validate a local screening list and link media in place, relative to index.html."""
     if path is None:
-        return {"films":[], "looks":{}}
+        return {"films":[], "looks":{}, "resources":[]}
     data = studio.read(path)
     if not isinstance(data, dict):
         raise ValueError("A screening list must be an object")
@@ -58,38 +58,77 @@ def prepare_media(path, dest):
             raise ValueError(f"Missing screening asset {filename}")
         return quote(Path(os.path.relpath(source, dest.resolve())).as_posix(), safe="/-._~")
 
+    def bilingual(record, fields=("name","zh")):
+        if not isinstance(record,dict) or not all(isinstance(record.get(k),str) and record[k].strip()
+                                                  for k in fields):
+            raise ValueError(f"Supply bilingual text for {', '.join(fields)}")
+
+    def sequence(view, key):
+        entries = view.get(key, [])
+        if not isinstance(entries, list):
+            raise ValueError(f"{key} must be a list")
+        previous = -1
+        for item in entries:
+            bilingual(item)
+            frame = item.get("frame")
+            if type(frame) is not int or not previous < frame < view["frames"]:
+                raise ValueError(f"Use increasing {key} frame numbers inside the film")
+            previous = frame
+            if key == "notes":
+                bilingual(item, ("detail","description"))
+                item["image"] = local(item.get("image"))
+
     ids = set()
+    components = {entry["id"] for entry in library.catalog()["components"]}
     films = data.get("films", [])
     if not isinstance(films, list):
         raise ValueError("films must be a list")
     for film in films:
-        key = film["id"]
-        if not re.fullmatch("[a-z][a-z0-9_-]*", key) or key in ids:
+        bilingual(film, ("name","zh","description","detail","genre","category"))
+        key = film.get("id")
+        if not isinstance(key,str) or not re.fullmatch("[a-z][a-z0-9_-]*", key) or key in ids:
             raise ValueError(f"Invalid or duplicate screening ID {key}")
         ids.add(key)
-        if not all(isinstance(film.get(name), str) and film[name].strip()
-                   for name in ("name","zh","description","detail","genre","category")):
-            raise ValueError("Give every film bilingual titles, descriptions and categories")
-        variants = film["versions"]
+        used = film.get("components", [])
+        if not isinstance(used, list) or not all(isinstance(k,str) and k in components for k in used):
+            raise ValueError("Use a list of installed component IDs in components")
+        variants = film.get("versions")
         if not isinstance(variants, list) or not variants:
             raise ValueError("Provide at least one version of each film")
         for view in variants:
+            if not isinstance(view, dict):
+                raise ValueError("Each version must be an object")
             for field in ("width","height","frames","fps"):
                 if type(view.get(field)) is not int or view[field]<1:
                     raise ValueError(f"Invalid film {field}")
-            for field in ("movie","poster","review","sheet","source","log"):
+            if "zh" in view or "name" in view:
+                bilingual(view)
+            for field in ("movie","poster","review","sheet","source","log","preview","compare"):
                 if field in view or field in ("movie","poster"):
-                    view[field] = local(view[field])
-            for chapter in view.get("chapters", []):
-                if type(chapter["frame"]) is not int or not 0 <= chapter["frame"] < view["frames"]:
-                    raise ValueError("Chapter starts outside film")
-                if not all(isinstance(chapter[k], str) for k in ("zh","name")):
-                    raise ValueError("Provide bilingual chapter names")
+                    view[field] = local(view.get(field))
+            sequence(view, "chapters")
+            sequence(view, "notes")
     looks = data.get("looks", {})
     if not isinstance(looks, dict):
         raise ValueError("looks must be an object")
-    return {"films":films, "looks":{k:{shape:local(link) for shape,link in clips.items()}
-                                    for k,clips in looks.items()}}
+    presets = studio.read(studio.LOOKS/"index.json")
+    for key, clips in looks.items():
+        if key not in presets or not isinstance(clips,dict) or not clips or set(clips)-{"wide","tall"}:
+            raise ValueError("Use a style ID and wide or tall clips in looks")
+        for shape, clip in clips.items():
+            if isinstance(clip,dict):
+                if "movie" not in clip or set(clip) - {"movie","source","review"}:
+                    raise ValueError("Give a style its movie and optional source and review files")
+                clips[shape] = {k:local(v) for k,v in clip.items()}
+            else:
+                clips[shape] = local(clip)
+    resources = data.get("resources", [])
+    if not isinstance(resources, list):
+        raise ValueError("resources must be a list")
+    for item in resources:
+        bilingual(item, ("name","zh","description","detail"))
+        item["file"] = local(item.get("file"))
+    return {"films":films, "resources":resources, "looks":looks}
 
 
 def program(root, media):
@@ -119,6 +158,14 @@ def program(root, media):
     studio.write(root/"program.js", "\n".join(runtime))
 
 
+def write_site(root, media):
+    """Write the browser front end inside a newly staged collection."""
+    program(root, media)
+    for filename in ("index.html", "gallery.css", "site.js", "player.js"):
+        shutil.copyfile(FRONT/filename, root/filename)
+    shutil.copyfile(studio.HERE.parent/"LICENSE",root/"LICENSE.txt")
+
+
 def build(dest, collection=None):
     if dest.exists() or dest.is_symlink():
         raise ValueError("Use a new output directory")
@@ -127,9 +174,7 @@ def build(dest, collection=None):
     with TemporaryDirectory(prefix=".motion-gallery-", dir=dest.parent) as temp:
         root = Path(temp)/"gallery"
         root.mkdir()
-        program(root, media)
-        for filename in ("index.html", "gallery.css", "site.js", "player.js"):
-            shutil.copyfile(FRONT/filename, root/filename)
+        write_site(root, media)
         if dest.exists() or dest.is_symlink():
             raise ValueError("The output path is in use")
         root.rename(dest)
