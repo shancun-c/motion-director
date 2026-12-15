@@ -27,6 +27,8 @@ BANK = {
     "room": Voice("Studio air", "室内底噪", "foley", 1.7, 810, "A quiet moving air bed for recorded material."),
     "paper": Voice("Paper turn", "翻纸", "foley", .55, 235, "Overlapping fibres and a page settling."),
     "ink": Voice("Ink stamp", "落印", "foley", .23, 195, "A padded knock against a desk and a dry lift."),
+    "rail": Voice("Rail joint", "轮轨", "foley", .7, 98, "Two axles crossing a joint. Shorten the event for a faster pair."),
+    "wind": Voice("Winter wind", "风声", "foley", 3.2, 185, "A low gust with a wavering, higher band of air."),
     "kick": Voice("Low impact", "低频落点", "rhythm", .54, 55, "A compact downward pressure wave."),
     "brush": Voice("Wire brush", "刷奏", "rhythm", .22, 2800, "A brushed backbeat with a soft double edge."),
     "mallet": Voice("Rosewood", "木琴", "instrument", .83, 329.63, "A tuned bar over a short wooden resonator."),
@@ -36,6 +38,7 @@ BANK = {
     "pluck": Voice("Pizzicato", "木弦拨奏", "instrument", 1.26, 146.83, "A damped string with a short wooden body."),
     "pad": Voice("Cloud", "柔和铺底", "instrument", 2.95, 220, "A slow breath of drifting harmonics."),
     "bow": Voice("Rosin", "弓弦", "instrument", 3.4, 98, "A swelling bowed string with grain and vibrato."),
+    "reed": Voice("Bellows", "簧风琴", "instrument", 2.1, 277.18, "Two gently detuned free reeds under changing bellows pressure."),
 }
 
 
@@ -201,12 +204,71 @@ def strings(out, sound, hz, rng):
         grain(out, rng, 0, 725, .37, 2900)
 
 
+def rail(out, hz, rng):
+    """Two wheel strikes excite both the carriage and the steel."""
+    n = len(out)
+    grain(out, rng, 0, n, 1.04, min(1400, hz * 1.6))
+    body = [(1, .75, .024), (.52, .91, .081), (1.76, .27, .047), (2.72, .39, .017)]
+    steel = [(5.82, .21, .069), (9.71, .22, .048), (14.3, .35, .025),
+             (24.7, .27, .021), (36.1, .17, .037), (57.8, .095, .044)]
+    for offset, force in [(0, 1), (round(n * rng.uniform(.185, .208)), rng.uniform(.6, .92))]:
+        ring(out, offset, hz * rng.uniform(.93, 1.06), body, force)
+        ring(out, offset, hz * rng.uniform(.985, 1.014), steel, force)
+        grain(out, rng, offset, round(.014 * RATE), force * 2.5, 8650)
+        grain(out, rng, offset, round(.059 * RATE), force * 3.4, 760)
+        ring(out, offset + round(.023 * RATE), hz * .85, body, force * .72, 1.1)
+
+
+def wind(out, hz, rng):
+    """Take the band-pass outputs of two moving state-variable filters."""
+    low = edge = body = hiss = flutter = 0.
+    base = tau * hz / RATE
+    phase = rng.uniform(0, tau)
+    for i in range(len(out)):
+        u, t = i / len(out), i / RATE
+        noise = rng.uniform(-1, 1)
+        flutter += .00023 * (noise - flutter)
+        gust = .68 + .22 * sin(4.2 * t + phase) + .1 * sin(8.4 * t + 1.9)
+        cutoff = base * (.7 + .39 * gust + flutter * 2.8)
+        body += cutoff * .4 * (noise - low - .83 * body)
+        low += cutoff * .4 * body
+        hiss += cutoff * (noise - edge - .29 * hiss)
+        edge += cutoff * hiss
+        out[i] = sin(pi * u) ** 1.3 * gust * (body + .14 * hiss)
+
+
+def reed(out, hz, rng):
+    """Pressure bends pitch slightly as the reed starts speaking."""
+    phase, twin, air = 0., rng.uniform(.1, .8), 0.
+    step = tau * hz / RATE
+    beat = rng.uniform(1.0022, 1.0044)
+    drift = rng.uniform(0, tau)
+    for i in range(len(out)):
+        t, u = i / RATE, i / len(out)
+        env = min(1, u * 6, t * 12) * min(1, (1 - u) * 4)
+        pressure = (.72 + .28 * sin(pi * u)) * (.95 + .05 * sin(t * 17 + drift))
+        air += .23 * (rng.uniform(-1, 1) - air)
+        bend = 1 - .011 * exp(-t * 28) + .0016 * sin(31 * t + drift) * env + .001 * air
+        phase += step * bend
+        twin += step * bend * beat
+        tone = sin(phase) + .52 * sin(twin) + .41 * sin(2 * phase - .48) + .14 * sin(3 * twin)
+        edge = (.28 * sin(3 * phase) + .23 * sin(4 * phase - .6)
+                + .17 * sin(5 * twin) + .12 * sin(6 * phase))
+        out[i] = env * pressure * (tone + pressure * edge + .093 * air)
+
+
 def synth(sound, hz, samples, seed):
     """Make a mono, peak-normalized voice with an attack and a clean tail."""
     out = array("f", [0]) * samples
     rng = Random(seed)
     if sound == "pluck":
         pluck(out, hz, rng)
+    elif sound == "rail":
+        rail(out, hz, rng)
+    elif sound == "wind":
+        wind(out, hz, rng)
+    elif sound == "reed":
+        reed(out, hz, rng)
     elif sound in ("swipe", "rise", "room"):
         air(out, sound, hz, rng)
     elif sound in ("kick", "bass", "pad", "bow"):

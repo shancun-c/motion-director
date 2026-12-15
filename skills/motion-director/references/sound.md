@@ -49,9 +49,26 @@ All frame numbers are zero-based and absolute within the movie. Durations and fa
 | --- | --- |
 | Interface · 操作 | `click` selection, `latch` physical lock |
 | Travel · 转场 | `swipe` peaks near halfway, `rise` peaks near the end |
-| Material · 拟音 | `pivot` decelerating axle, `room` studio air, `paper` page turn, `ink` stamp |
+| Material · 拟音 | `pivot` decelerating axle, `room` studio air, `paper` page turn, `ink` stamp, `rail` wheel pair, `wind` gust |
 | Rhythm · 节奏 | `kick` pressure drop, `brush` brushed backbeat |
-| Pitch · 乐器 | `mallet` wood, `ceramic` ringing porcelain, `felt` keys, `bass` rounded low notes, `pluck` damped string, `pad` sustained harmonics, `bow` bowed texture |
+| Pitch · 乐器 | `mallet` wood, `ceramic` ringing porcelain, `felt` keys, `bass` rounded low notes, `pluck` damped string, `pad` sustained harmonics, `bow` bowed texture, `reed` bellows |
+
+### A passing train · 夜邮
+
+One `rail` event plays two wheel contacts. Place the first on the joint. The second follows about a fifth of the way through the event. Shorten both `frames` and the time between starts for a faster train. Change `seed` between passes to vary the steel resonance. `wind` swells through the middle of its event. Start it ahead of a crossing and move it with `pan` and `toPan`. A `reed` note takes time to bloom. Let it start a few frames before the felt keys release.
+
+在《夜邮》里，一次 `rail` 会发出前后两次轮轨声。车轮接缝对齐第一声，桥梁遮挡对齐风声最强的位置。片尾让低音 `reed` 提前进入，承接毡槌琴的余音。可沿用前面 120 帧、30 fps 的计划，单独试听下面三条事件。
+
+```json
+{
+  "version": 1, "room": 0.36, "fadeOut": 9,
+  "events": [
+    {"at": 0, "sound": "wind", "pitch": 245, "frames": 58, "pan": -0.9, "toPan": 0.9, "gainDb": -9},
+    {"at": 15, "sound": "rail", "pitch": 102, "frames": 22, "pan": -0.4, "toPan": 0.2, "seed": 24},
+    {"at": 29, "sound": "reed", "pitch": "Db4", "frames": 57, "gainDb": -7}
+  ]
+}
+```
 
 ## Mix local recordings
 

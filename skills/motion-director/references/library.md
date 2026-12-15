@@ -17,7 +17,7 @@ python3 "$SKILL/scripts/studio.py" preview trim --out trim-proof
 python3 "$SKILL/scripts/gallery.py" --out gallery
 ```
 
-Open `gallery/index.html` in a local browser. Search in Chinese or English. Compare the same custom copy across six treatments, play individual examples with sound, drag or step the timeline, export a real PNG and copy a prompt or shell command. The 3-second component examples and 4-second title scenes use the same drawing code as [Studio](studio.md). The gallery includes 17 synthesized sound sources and previews of the soundtracks. It needs no web server or installed npm packages.
+Open `gallery/index.html` in a local browser. Search in Chinese or English. Compare the same custom copy across six treatments, play individual examples with sound, drag or step the timeline, export a real PNG and copy a prompt or shell command. The 3-second component examples and 4-second title scenes use the same drawing code as [Studio](studio.md). The gallery includes 20 synthesized sound sources and previews of the soundtracks. It needs no web server or installed npm packages.
 
 Search terms are combined. The [index](../assets/library/catalog.json) provides `id`, group prefix, tags, required and optional inputs, drawing source, demo filename, style and score key. Prefer `show ID --code` to loading the entire index. Group names and examples are stable integration points.
 

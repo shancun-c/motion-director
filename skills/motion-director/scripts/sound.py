@@ -370,7 +370,7 @@ def library(directory):
     sounds = []
     for key, voice in BANK.items():
         # Preview the same event contract used in films with a little room for decay.
-        trim = {"room": -9, "pad": -4, "bow": -5, "brush": -3}.get(key, 0)
+        trim = {"room": -9, "pad": -4, "bow": -5, "reed": -5, "brush": -3}.get(key, 0)
         plan = dict(fps=100, width=1, height=1, audio="required",
                     shots=[dict(id=key, frames=round(voice.seconds * 100) + 45, expect=voice.name)])
         score = dict(version=1, fadeOut=12, events=[dict(sound=key, at=0, gainDb=trim)])
