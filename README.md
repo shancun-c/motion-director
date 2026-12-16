@@ -12,7 +12,15 @@
 
 [逐风](examples/upwind/README.md) · [洄游](examples/homeward/README.md) · [声迹](examples/signal/README.md)　上图剪自三条竖版成片。[看静帧](docs/premiere.jpg) · [看八款字印上同一面旗](docs/lettering.jpg) · [镜头与字体的设计取舍](docs/art-direction.md)
 
-**0.2.0 开发版** · 35 个动效，8 套视觉方向，15 款内置字体，21 种合成音色。代码包包含工具和可重建的场景，影片与审片原图单独存放。已发布的 [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) 保留了早期 6 秒习作，功能与本页不同。
+**[v0.2.0 正式版](https://github.com/shancun-c/motion-director/releases/tag/v0.2.0)** · 35 个动效，8 套视觉方向，15 款内置字体，21 种合成音色。
+
+| 想做什么 | 下载 | 解压后 |
+| --- | --- | --- |
+| 先看看效果 | [离线放映包](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-screening.zip) · 约 1.05 GB | 打开 `motion-director-screening/index.html`，看 38 条成片与片头，试字、试听。 |
+| 用 Codex 制作 | [Skill 安装包](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director.zip) | 按[安装步骤](#装进-codex)放好 `motion-director` 文件夹。 |
+| 改写示例、参与开发 | [完整源码包](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-source.zip) | 从 `motion-director-source/README.md` 开始，内含 12 个示例工程和测试。 |
+
+[SHA-256 校验清单](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/SHA256SUMS) · [更新与升级说明](CHANGELOG.md) · [v0.1.0 早期习作](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0)
 
 ## 给 Codex 的委托
 
@@ -132,6 +140,6 @@ python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out rende
 
 ## 开发与许可
 
-阅读[维护与验证说明](docs/verification.md)了解依赖、常见问题、测试与打包。[候选版实测](docs/validation.md)列出可复现的结果和四处保留的审片提示。[研发记录](docs/development.md)保留了失败样本、修正和测量限制。问题报告请提供最小复现、环境和时间码，移除客户素材与个人信息。
+阅读[维护与验证说明](docs/verification.md)了解依赖、常见问题、测试与打包。[版本实测](docs/validation.md)列出可复现的结果和四处保留的审片提示。[研发记录](docs/development.md)保留了失败样本、修正和测量限制。问题报告请提供最小复现、环境和时间码，移除客户素材与个人信息。
 
 原创代码和示例采用 [MIT](LICENSE)。外部工具、字体与素材各自适用原许可。渲染依赖在项目内安装。公开前检查原文件、字体嵌入、客户文案、画面和声音的授权。只运行可信工程的脚本。

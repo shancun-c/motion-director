@@ -1,6 +1,6 @@
 # 维护与验证 · Verification
 
-[中文入口](../README.md) · [English](../README.en.md) · [研发与制作记录](development.md) · [候选版实测 · Results](validation.md) · [Changelog](../CHANGELOG.md)
+[中文入口](../README.md) · [English](../README.en.md) · [研发与制作记录](development.md) · [版本实测 · Results](validation.md) · [Changelog](../CHANGELOG.md)
 
 先从仓库根目录执行命令。把输出放到新的 `work/` 或 `renders/` 子目录。所有素材和浏览器预览都可能包含私人信息或项目脚本，使用可信的本地文件。下面的步骤没有发布操作。
 

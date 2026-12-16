@@ -2,16 +2,18 @@
 
 [中文使用说明](README.md) · [English guide](README.en.md) · [验证与维护 · Verification](docs/verification.md) · [实测记录 · Results](docs/validation.md)
 
-## 0.2.0 · Unreleased / 开发中
+## [0.2.0](https://github.com/shancun-c/motion-director/releases/tag/v0.2.0) · 2026-12-16
 
-这一版把单个习作扩展为从选方向到交接工程的本地制作流程。影片、工作目录和渲染依赖与可安装的 Skill 分开存放。本节记录下一版的候选改动，尚未发布。
+从一条六秒习作到十二个可编辑工程。现在可以用同一份文案试构图与字体，分别制作横竖版，在成片上批注，再按帧复查改稿。
 
-This development line covers direction, production, revision and delivery. Installable tools, movies and renderer dependencies travel separately. No release date has been set.
+The release brings 12 editable productions, a bilingual screening room and a frame-by-frame review workflow. Compare type in motion, compose separate landscape and portrait cuts, then check the revision against the original.
+
+[安装包 · Skill](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director.zip) · [源码包 · Source](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-source.zip) · [离线放映包 · Screening](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-screening.zip) · [SHA256SUMS](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/SHA256SUMS)
 
 ### Added / 新增
 
 - **三部短片** · [逐风](examples/upwind/README.md)、[洄游](examples/homeward/README.md)、[声迹](examples/signal/README.md)。增加双鱼、光丝与水滴音色。A [screening room builder](tools/premiere.py) assembles six masters with shot notes and editable projects.
-- **画面试字** · [free-font](https://github.com/jaywcjlove/free-font) 离线索引、15 款内置字体、8 套双语搭配和指定帧换字。按需试排单个原件，记录文件摘要与许可。[Type in motion](skills/motion-director/references/typography.md) covers script selection, custom trials and the fixed-frame comparison.
+- **画面试字** · [free-font](https://github.com/jaywcjlove/free-font) 离线索引、15 款内置字体、8 套双语搭配和指定帧换字。分屏同步播放系统字和所选字体，主副标题分别调整字距。可按需试排单个原件，记录文件摘要与许可。[Type in motion](skills/motion-director/references/typography.md) covers script selection, custom trials and the fixed-frame comparison.
 - **导演与分镜** · 六种委托模式。可比较同一标题的多个构图，也可按镜头采样，自选帧号并叠加安全框。Six request modes, live style boards, shot samples and framing overlays. See [direction](skills/motion-director/references/direction.md) and [boards](skills/motion-director/references/studio.md#proofs).
 - **动效与风格** · 八类 35 个组件、八套可改写的横竖片头。中英文检索、参数说明、示例代码、独立工程和可离线使用的互动展厅。Searchable components, eight independently composed title treatments and a [bilingual gallery](skills/motion-director/references/library.md).
 - **制作** · 按绝对帧绘制 Canvas 和 WebGL，支持本地字体、图像、视频、字幕、镜头表、单独竖版素材和取景轨迹。A [Studio](skills/motion-director/references/studio.md) for deterministic drawing and [shot-list editing](skills/motion-director/references/sequence.md) with picture and sound handles.
@@ -27,6 +29,7 @@ This development line covers direction, production, revision and delivery. Insta
 
 ### Changed / 改进
 
+- [游墨片头](docs/art-direction.md)的竖排字距沿中轴展开。英文副题保留独立基线，避免在鱼尾转身时相碰。The vertical title stays centred as spacing changes. The caption stays clear of the turning tail.
 - [审片](skills/motion-director/references/review.md)保留原分镜必填字段。可增加帧间异常、分区运动、预期停顿、文字边界、阅读窗口、可见笔画、字幕、音量和声画落点检查。The new evidence view links frame ranges, overlays and source measurements to actual decoded frames. Technical success leaves editorial acceptance pending.
 - 修复重复定位时的缓存差异、快门曝光时的子帧读取、连续镜头的 WebGL 上下文复用、竖版取景映射与音轨偏移处理。Production fixes cover reverse seeks, subframe sampling, graphics contexts, portrait crop mapping and audio offsets. [制作日志 · Production log](docs/development.md)
 - 媒体输入使用独立本地文件。音视频列表请先整理成单个有权处理的文件。Prefer a single self-contained source for reliable timing and fingerprints. Referenced media and fonts require explicit inclusion in a source handoff.

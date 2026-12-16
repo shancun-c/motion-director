@@ -1,4 +1,4 @@
-# 0.2.0 候选版实测 · Candidate results
+# v0.2.0 版本实测 · Release test results
 
 [中文首页](../README.md) · [English](../README.en.md) · [复现与测试 · How to verify](verification.md) · [制作日志 · Production notebook](development.md)
 

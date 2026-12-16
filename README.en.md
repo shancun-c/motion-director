@@ -12,7 +12,15 @@ A Codex skill for making editable motion graphics from a brief, a script or exis
 
 [Upwind](examples/upwind/README.md) · [Homeward](examples/homeward/README.md) · [Signal](examples/signal/README.md)　Cut from the three portrait masters. [Still version](docs/premiere.jpg) · [Eight faces on one flag](docs/lettering.jpg) · [Art direction notes in Chinese](docs/art-direction.md)
 
-**0.2.0 in development** · 35 motion components, 8 visual directions, 15 included faces and 21 synthesized sounds. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
+**[Motion Director v0.2.0](https://github.com/shancun-c/motion-director/releases/tag/v0.2.0)** · 35 motion components, 8 visual directions, 15 included faces and 21 synthesized sounds.
+
+| Goal | Download | After extraction |
+| --- | --- | --- |
+| Watch first | [Offline screening](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-screening.zip) · about 1.05 GB | Open `motion-director-screening/index.html` for 38 films and titles, type comparisons and sound previews. |
+| Make a film with Codex | [Skill package](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director.zip) | Place the `motion-director` folder in your skills directory using the instructions below. |
+| Edit examples or contribute | [Complete source](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-source.zip) | Start with `motion-director-source/README.en.md`. Includes 12 example projects and the test suite. |
+
+[SHA-256 checksums](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/SHA256SUMS) · [Changes and upgrade notes](CHANGELOG.md) · [Original v0.1.0 study](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0)
 
 ## Brief Codex
 
@@ -132,6 +140,6 @@ Open `renders/screen/index.html`, jump to a director’s note and switch formats
 
 ## Development and licensing
 
-See [verification and maintenance](docs/verification.md) for dependencies, troubleshooting, tests and packaging. The [candidate results](docs/validation.md) cover reproduction and the four review flags kept for inspection. The [production notebook](docs/development.md) records failures, fixes and measurement limits in Chinese. Remove client material and personal information from issue reports. Include a small reproducer, environment and timecodes.
+See [verification and maintenance](docs/verification.md) for dependencies, troubleshooting, tests and packaging. The [release test results](docs/validation.md) cover reproduction and the four review flags kept for inspection. The [production notebook](docs/development.md) records failures, fixes and measurement limits in Chinese. Remove client material and personal information from issue reports. Include a small reproducer, environment and timecodes.
 
 [MIT](LICENSE) covers the original code and examples. External tools, fonts and media keep their own terms. Install renderer dependencies in the workspace. Confirm rights to distribute original files, embedded fonts, client copy, images and sound before sharing. Only execute trusted projects.
