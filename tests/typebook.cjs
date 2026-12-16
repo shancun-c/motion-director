@@ -51,6 +51,35 @@ print(json.dumps(results))
   console.log("Matching browser and Studio pairings",actual.length);
 }
 
+// Two upright Han glyphs have vertical advance. Their horizontal anchors must stay put.
+async function verticalSpacing(page){
+  const samples=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    return Object.entries(MD_LIBRARY.typebook.faces).filter(([,face])=>face.subset).map(([display])=>{
+      const widths=[-.08,0,.30].map(tracking=>{
+        const item={id:"current",kind:"looks",typePair:"current",overrides:{display},
+          title:"海岸",subtitle:"HOME",spacing:{display:tracking}};
+        const {draw}=MDPlayer.scene(canvas,item,true,1080);
+        return draw(91).boxes;
+      });
+      return {display,widths};
+    });
+  });
+  assert.equal(samples.length,8);
+  for(const {display,widths} of samples){
+    const [a,b]=widths[1];
+    for(const [i,tracking] of [-.08,0,.30].entries()){
+      const [top,bottom,line]=widths[i];
+      assert.deepEqual([top.text,bottom.text,line.text],["海","岸","HOME"]);
+      assert.deepEqual([top.x,bottom.x],[a.x,b.x],display);
+      assert.ok(Math.abs(top.y+bottom.y-a.y-b.y)<.03,display);
+      assert.ok(Math.abs(bottom.y-top.y-(b.y-a.y)-top.size*tracking)<.03,display);
+      assert.ok(top.y+top.h<bottom.y && bottom.y+bottom.h<line.y,display);
+    }
+  }
+  console.log("Upright title spacing verified for",samples.length,"faces at three settings");
+}
+
 async function ui(page,tmp){
   const type=s=>page.$eval(s,n=>n.textContent);
   const value=s=>page.$eval(s,n=>n.value);
@@ -204,6 +233,7 @@ async function ui(page,tmp){
     await page.goto(url+"#type/current");
     await page.evaluate(()=>MD_TYPE.ready);
     await parity(page);
+    await verticalSpacing(page);
     await ui(page,tmp);
     await page.evaluateOnNewDocument(()=>{
       const get=HTMLCanvasElement.prototype.getContext;

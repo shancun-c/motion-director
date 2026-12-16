@@ -38,9 +38,12 @@ MD.look("current",s=>{
   const split=tall&&/^\p{Script=Han}{2}$/u.test(title);
   const opts={size:split?205:212,...s.lettering("display",{font:t.display,weight:600}),color:ink,align:"center",
     maxWidth:tall?352:462};
+  // A single glyph on each row has a vertical advance. Canvas letterSpacing would move it sideways.
+  const advance=split&&opts.tracking!=null ? 1.072+opts.tracking : 1.087;
+  if(split)opts.tracking=0;
   const set=s.titleLines(split?[...title].join("\n"):title,opts);
   const size=set.lines.length===1||split?set.size:Math.min(110,set.size);
-  const leading=1.087*size,sub=!!s.plan.subtitle;
+  const leading=advance*size,sub=!!s.plan.subtitle;
   const y0=y+size*.34-(set.lines.length-1)*leading/2-(sub?39:0);
   for(let i=0;i<set.lines.length;i++)s.scope(()=>{
     const u=s.at(31+8*i,27,"sine");

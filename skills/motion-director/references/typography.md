@@ -21,7 +21,7 @@ Open `gallery/index.html` and choose **试字 / Type**. Scrub to a frame, switch
 
 | Style | Chinese title · Latin title | Chinese subtitle · Latin subtitle | What to inspect |
 | --- | --- | --- | --- |
-| `current` 游墨 | 漓雨手书 · PreTesto | 霞鹜文楷 · PreTesto | Keep ink texture clear of the tails. Two Han characters stack in portrait. |
+| `current` 游墨 | 漓雨手书 · PreTesto | 霞鹜文楷 · PreTesto | Keep ink texture clear of the tails. Two Han characters stack in portrait. Tracking changes their vertical separation around a fixed centre. |
 | `resonance` 光弦 | 寒蝉锦书宋 Regular · PreTesto | 寒蝉无机体 · Space Grotesk Regular | Test hairlines against the brightest strand. |
 | `alloy` 银盐 | 寒蝉无机体 · Space Grotesk Bold | 寒蝉无机体 · Space Grotesk Regular | Hold the name together. Give the dial its own scale. |
 | `ledger` 财刊 | 寒蝉锦书宋 Bold · PreTesto | 寒蝉无机体 · Public Sans Regular | Check the masthead baseline against the ruled columns. |
