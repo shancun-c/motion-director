@@ -10,7 +10,7 @@
   const system=t=>t("系统字体","System");
   function set(item,tall=false,frame=86){
     const {id,title,subtitle}=item;
-    Object.assign(state,{id,title,subtitle,tall,frame,typePair:id,overrides:{},spacing:{},previous:null});
+    Object.assign(state,{id,title,subtitle,tall,frame,typePair:id,overrides:{},spacing:{},previous:null,split:null});
   }
   function summary(item,t){
     const {roles:keys}=MDPlayer.types(item);
@@ -27,6 +27,7 @@
     if(!MDPlayer.available(requested))notice(glNeeded());
     const id=MDPlayer.available(requested)?requested:ids[0];
     if(id!==state.id)set({id,...styles[id]},state.tall);
+    if(["wide","tall"].includes(ui.shape))state.tall=ui.shape==="tall";
     const item=()=>({kind:"looks",id,title:state.title.trim()||styles[id].title,
       subtitle:state.subtitle.trim(),typePair:state.typePair,overrides:state.overrides,spacing:state.spacing});
     const faceField=r=>'<div class="font-field"><label for="words-'+r+'">'+roleName(r)+'</label>'+
@@ -51,13 +52,41 @@
       '<div class="film-label proof-label"><h2>'+t("同帧对照","Compare at this frame")+'</h2>'+
       '<span>'+t("切换搭配，保留画面与文案","Change the type, keep the shot and copy")+'</span></div>'+
       '<div class="pair-list"></div><section id="font-index"></section>';
+    // Keep the reference out of the export canvas. Both layers use the transport's absolute frame.
+    const viewer=$("#proof .viewer");
+    viewer.insertAdjacentHTML("beforeend",'<div class="split-layer" hidden>'+
+      '<canvas aria-hidden="true"></canvas><span aria-hidden="true"></span>'+
+      '<input id="type-slider" type="range" min="0" max="100" step="1" aria-label="'+
+      t("拖动分界线，左为系统字，右为选定字体","Drag the divider. System on the left, selection on the right")+'"></div>');
+    $("#proof .monitor").insertAdjacentHTML("beforeend",'<div class="split-tools">'+
+      '<button id="split-type" class="bare" type="button"><span aria-hidden="true">↔</span>'+
+      t("分屏对照","Split view")+'</button><span class="split-hint">'+
+      t("左侧系统字，右侧所选字体","System left · Selection right")+'</span></div>');
+    const layer=$(".split-layer"),slider=$("#type-slider"),toggle=$("#split-type");
+    const divide=value=>{
+      slider.value=value;
+      slider.setAttribute("aria-valuetext",t("系统字 ","System ")+value+"% · "+t("所选字体 ","Selection ")+(100-value)+"%");
+      layer.style.setProperty("--split",value+"%");
+      layer.querySelector("span").hidden=value===0||value===100;
+    };
+    slider.oninput=()=>{state.split=Number(slider.value);divide(state.split);};
+    toggle.onclick=()=>{
+      state.split=state.split===null?50:null;
+      update();
+    };
     let deck;
     const update=()=>{
       const shot=item(), choice=MDPlayer.types(shot), pair=state.typePair;
       const custom=roles.some(r=>shot[fields[r]]&&(state.overrides[r]||r in state.spacing));
       if(deck){state.frame=deck.frame;deck.clear();}
       $("#proof").classList.toggle("vertical",state.tall);
-      deck=MDPlayer.inspect($("#proof"),shot,state.tall,{text:t,icon,notice,frame:state.frame});
+      const canCompare=choice.fonts.length>0,split=canCompare&&state.split!==null;
+      $(".split-tools").hidden=!canCompare;
+      layer.hidden=$(".split-hint").hidden=!split;
+      toggle.setAttribute("aria-pressed",String(split));
+      if(split)divide(state.split);
+      const reference=split?MDPlayer.scene(layer.querySelector("canvas"),{...shot,typePair:"system"},state.tall,720):null;
+      deck=MDPlayer.inspect($("#proof"),shot,state.tall,{text:t,icon,notice,frame:state.frame,reference});
       $("#pair-name").textContent=pair==="system"?system(t):titleOf(pair)+(custom?t(" · 自选"," · Custom"):
         pair===id?t(" · 推荐"," · Recommended"):t(" · 对照"," · Alternative"));
       $("#compare-type").textContent=pair==="system"?t("返回选字","Show pairing"):t("对照系统字","Compare system");

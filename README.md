@@ -68,7 +68,7 @@ python3 "$SKILL/scripts/studio.py" preview island --out proof --short-side 540
 
 ### 在画面里试字
 
-在展厅点「试字」，输入自己的片名，拖到想比较的帧。主副标题可以分别换字体、调字距。按住 Shift 微调，点数值复位，随时可切回系统字对照。选定后复制建项命令。[比较八套片头的系统字与推荐搭配](docs/type-pairs.jpg)
+在展厅点「试字」，输入自己的片名，拖到想比较的帧。点「分屏对照」拖动分界线，左侧是系统字，右侧是当前选择。播放和逐帧时两边同步，保存 PNG 只导出选定画面。主副标题可以分别换字体、调字距。按住 Shift 微调，点数值复位，随时可切回系统字对照。选定后复制建项命令。[比较八套片头的系统字与推荐搭配](docs/type-pairs.jpg)
 
 新片头根据风格和文案选字，连同字重、字距和许可写进工程。内置 8 款中文子集和 7 款拉丁字体。搜索 [free-font](https://github.com/jaywcjlove/free-font) 的 1,061 条目录记录可以离线完成，其他字体可逐款试排，使用前请核对原始许可。[选字、补字和已有工程换字](skills/motion-director/references/typography.md)涵盖完整流程。
 

@@ -485,7 +485,7 @@
       if(tab==="films")screen(resume);
       else if(tab==="sounds")soundBank();
       else if(tab==="type")deck=MDTypography.open(page,sub,{text,h,q,name,notice,icon,button,copyText,
-        headline,switcher,monitor,glNeeded});
+        headline,switcher,monitor,glNeeded,shape:force?null:variant});
       else browse();
       if(changed || filmChanged)scrollTo(0,0);
     }

@@ -17,7 +17,9 @@ python3 "$SKILL/scripts/studio.py" new pool --style current --title 洄游 --sub
 python3 "$SKILL/scripts/studio.py" preview pool --out pool-preview
 ```
 
-Open `gallery/index.html` and choose **试字 / Type**. Scrub to a frame, switch the pairing or only one line, and compare with the system fonts. Click the license beside the weight to read the notice. The tracking buttons adjust each line in steps of 0.010 em. Hold Shift for 0.001 em or click the value to restore the pairing’s spacing. The local index applies included faces at the current frame. Other entries offer a command that fetches one original **when executed**. The browser never installs fonts. Use **在这一帧试字** from a style study to keep the current frame, words and orientation.
+Open `gallery/index.html` and choose **试字 / Type**. Scrub to a frame, switch the pairing or only one line, and compare with the system fonts. Choose **分屏对照 / Split view** to drag a divider across your own title. Both layers follow the same frame. Use the transport to play, pause or step. With the slider focused, use the arrow keys to move the divider. The PNG and project command keep the selection on the right. For a direct link, append `#type/current/tall` or `#type/current/wide` to the gallery URL and substitute the style ID as needed.
+
+Click the license beside the weight to read the notice. The tracking buttons adjust each line in steps of 0.010 em. Hold Shift for 0.001 em or click the value to restore the pairing’s spacing. The local index applies included faces at the current frame. Other entries offer a command that fetches one original **when executed**. The browser never installs fonts. Use **在这一帧试字** from a style study to keep the current frame, words and orientation.
 
 | Style | Chinese title · Latin title | Chinese subtitle · Latin subtitle | What to inspect |
 | --- | --- | --- | --- |

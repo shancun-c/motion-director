@@ -130,6 +130,11 @@ async function ui(page,tmp){
     });
     assert.equal(overflow,0,"Body width at "+width);
     assert.ok(skew<.02,"Canvas ratio at "+width);
+    assert.ok(await page.evaluate(()=>{
+      if(document.querySelector(".split-layer").hidden)return true;
+      const [selection,reference]=[...document.querySelectorAll("#proof canvas")].map(c=>c.getBoundingClientRect());
+      return ["left","top","width","height"].every(k=>Math.abs(selection[k]-reference[k])<.1);
+    }),"Split view alignment at "+width);
   };
   await page.waitForSelector("#words-display");
   const count=await page.evaluate(()=>Array.from(document.fonts).filter(f=>f.status==="loaded").length);
@@ -140,9 +145,43 @@ async function ui(page,tmp){
   const original=await pixels();
   await page.click("#compare-type");
   assert.equal(await frame(),"86");
-  assert.notEqual(await pixels(),original);
+  const system=await pixels();
+  assert.notEqual(system,original);
   await page.click("#compare-type");
   assert.equal(await pixels(),original);
+  await page.click("#split-type");
+  const reference=()=>page.$eval(".split-layer canvas",c=>c.toDataURL());
+  assert.ok(await reference()===system);
+  await page.focus("#type-slider");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await value("#type-slider"),"51");
+  assert.equal(await frame(),"86");
+  await page.click("#proof .next");
+  const next=await reference();
+  assert.equal(await frame(),"87");
+  assert.ok(next!==system);
+  await page.click("#compare-type");
+  assert.equal(await page.$eval(".split-layer",e=>e.hidden),true);
+  assert.ok(await pixels()===next);
+  await page.click("#compare-type");
+  await page.click("#proof .back");
+  assert.equal(await value("#type-slider"),"51");
+  assert.ok(await reference()===system && await pixels()===original);
+  const snapshot=()=>page.evaluate(()=>{
+    const saved=HTMLAnchorElement.prototype.click;
+    let data;
+    try{
+      HTMLAnchorElement.prototype.click=function(){data=this.href;};
+      document.querySelector("#proof .still").click();
+    }finally{HTMLAnchorElement.prototype.click=saved;}
+    return data;
+  });
+  const proof=await snapshot();
+  assert.match(proof,/^data:image\/png;base64,/);
+  await page.click("#split-type");
+  assert.ok(await snapshot()===proof,"The divider must stay out of the exported still");
+  await page.click("#split-type");
+  await fill("#type-slider",32);
   const adjust=(r,n)=>'#spacing-'+r+' [data-nudge="'+n+'"]';
   await page.click(adjust("display",1));
   assert.equal(await type(adjust("display",0)),"+0.025 em");
@@ -166,6 +205,7 @@ async function ui(page,tmp){
   assert.equal(await pixels(),custom);
   await page.click('[data-tall="true"]');
   await layout(375,812);
+  assert.equal(await value("#type-slider"),"32");
   assert.equal(await frame(),"91");
   await fill("#words-display","風裡的島嶼");
   assert.match(await type("#font-warning"),/缺字/);
@@ -245,7 +285,13 @@ async function ui(page,tmp){
   await page.waitForSelector("#words-display");
   assert.equal(await frame(),"102");
   assert.equal(await value("#scene-choice"),"current");
-  console.log("Proof, change of face, restore, navigation, rare glyph warning, catalogue and offline pixel match passed");
+  await page.goto(url+"#type/cutout/tall");
+  await page.waitForSelector(".proof.vertical #split-type");
+  await page.click("#split-type");
+  await layout(768,1366);
+  await page.goto(url+"#type/current/wide");
+  await page.waitForSelector(".proof:not(.vertical) #split-type");
+  console.log("Split view, PNG, orientation, editing, navigation, glyph warnings, catalogue and offline pixel match passed");
 }
 
 (async()=>{

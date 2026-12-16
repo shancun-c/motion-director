@@ -116,6 +116,7 @@
     const show=n=>{
       n=MD.clamp(Math.round(n),0,last);
       if(player.stage.frame!==n)player.draw(n);
+      ui.reference?.draw(n);
       counter.textContent=stamp(n)+" / "+stamp(last);
       bar.value=String(n);
       bar.setAttribute("aria-valuetext",stamp(n));
