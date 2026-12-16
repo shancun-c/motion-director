@@ -4,6 +4,7 @@ const {createRequire}=require("node:module");
 const {statSync}=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const path=require("node:path");
+const closeBrowser=require("../skills/motion-director/scripts/close-browser.cjs");
 
 const [base,tools]=process.argv.slice(2);
 const executablePath=process.env.HYPERFRAMES_BROWSER_PATH;
@@ -28,7 +29,7 @@ async function go(page,film,index){
   },{},film.versions[index].movie);
 }
 
-async function layout(page,films){
+async function layout(page,films,online){
   let count=0;
   for(const [width,height] of sizes){
     await page.setViewport({width,height});
@@ -38,7 +39,8 @@ async function layout(page,films){
         for(const [index,view] of film.versions.entries()){
           await go(page,film,index);
           const stats=await page.evaluate(async()=>{
-            await Promise.all(Array.from(document.images,i=>i.decode()));
+            await Promise.all(Array.from(document.images,i=>{i.loading="eager";return i.decode();}));
+            await document.fonts.ready;
             const q=sel=>document.querySelector(sel);
             const name=q(".film-info h1").textContent;
             const titles=Array.from(document.querySelectorAll(".synopsis h1, .synopsis i"),item=>{
@@ -64,7 +66,7 @@ async function layout(page,films){
             const id=film.titleFonts?.[title.lang==="en"?"en":"zh"];
             assert.equal(title.face,id);
             if(id){
-              assert.equal(title.family.replaceAll('"',''),"MD_local_"+id);
+              assert.equal(title.family.replaceAll('"',''),(online?"MD_title_":"MD_local_")+id);
               assert.ok(title.fits && title.weight>0);
             }
           }
@@ -162,8 +164,8 @@ async function transport(page,films){
       else Object.values(variant).forEach(verify);
     }
     for(const r of media.resources||[])verify(r.file);
-    await layout(page,media.films);
+    await layout(page,media.films,media.online);
     await transport(page,media.films);
     assert.deepEqual(errors,[]);
-  }finally{await browser.close();}
+  }finally{await closeBrowser(browser);}
 })().catch(e=>{console.error(e);process.exitCode=1;});

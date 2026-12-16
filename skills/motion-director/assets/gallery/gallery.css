@@ -173,6 +173,7 @@ pre{background:#e8e8e2;padding:14px;max-height:315px;overflow:auto;font:12px/1.6
 .chapters{display:flex;gap:6px;margin-top:14px;overflow-x:auto}
 .chapters button{flex-basis:0;font-size:13px;text-align:left;display:flex;flex-direction:column;gap:9px;color:var(--dim);
   justify-content:flex-start;padding-bottom:6px;overflow-wrap:anywhere;line-height:1.4;min-width:3.2em}
+html[lang=en] .chapters button{min-width:max-content;white-space:nowrap;padding-right:4px}
 .chapters button:focus-visible{outline-offset:-2px}
 .chapters button .rule{display:block;width:100%;height:3px;
   background:linear-gradient(to right,var(--accent) var(--seen),var(--rule) var(--seen))}

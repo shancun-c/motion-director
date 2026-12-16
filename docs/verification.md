@@ -159,3 +159,32 @@ node tests/downloads.cjs "$TOOLS" work/distributions work/download-check
 ```
 
 `build.json` records the source commit, byte sizes, member counts and archive hashes. Verify `SHA256SUMS` against a trusted copy. On macOS run `shasum -a 256 -c SHA256SUMS` inside the output directory. Rebuild from a reviewed commit and verify again after any changes. A digest can detect different bytes. It cannot establish authorship or permission.
+
+## 在线放映室 · GitHub Pages
+
+[中文放映室](https://shancun-c.github.io/motion-director/) · [English screening room](https://shancun-c.github.io/motion-director/?lang=en) · [原画质离线包](https://github.com/shancun-c/motion-director/releases/download/v0.2.0/motion-director-screening.zip)
+
+选择影片后点播放。切换横竖版可保留播放位置。点导演手记会暂停在所选帧。链接可以直接分享，例如[《洄游》竖版](https://shancun-c.github.io/motion-director/#films/homeward/2)和[游墨试字](https://shancun-c.github.io/motion-director/#type/current/tall)。
+
+网页使用 38 条适合在线播放的 MP4，保持原画幅、分辨率、帧率和音轨。首页只请求海报、缩略图、页面代码与片名所需的字体子集。进入试字和风格预览后按需加载内置字体。影片旁的下载链接通往正式版。工作目录中的审片文件、批注工程及本机路径不随网页发布。
+
+### Rebuild the screening room
+
+Download the v0.2.0 offline ZIP above into `work/`. The [builder](../tools/build_pages.py) checks its SHA-256 and reads only the public programme and numbered media. For a new release, review the programme, checksum, credits and expected clip counts before updating the builder and tests. Use Python 3.12, FFmpeg with libx264, and ffprobe. The extra Python packages below are only for building the website.
+
+```sh
+python3.12 -m venv work/pages-env
+work/pages-env/bin/python -m pip install fonttools==4.62.1 brotli==1.2.1 pillow==13.0.0
+work/pages-env/bin/python tools/build_pages.py work/motion-director-screening.zip --out work/pages-site
+node tests/screening.cjs work/pages-site "$TOOLS"
+```
+
+The builder writes a fresh directory and does not publish. The web edition uses H.264 with the MP4 index at the front, copied audio streams and smaller WebP stills. The renamed, title-only WOFF2 subsets retain their font notices under `type/`. Use the original screening ZIP for evaluating the masters.
+
+The [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) is the root of `codex/screening-pages`. Publish only the site contents, including `.nojekyll`. Keep the player source and tests on `main`. A single-branch clone of `main` skips the video history. Check the [site and bandwidth limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) before adding more films.
+
+To verify the live site, use the tools directory and browser from [Browser and picture tests](#browser-and-picture-tests). The test opens a fresh browser, checks requests before playback, plays a film, switches orientation, follows a portrait deep link and tries a note and a type comparison.
+
+```sh
+node tests/pages.cjs https://shancun-c.github.io/motion-director/ "$TOOLS"
+```

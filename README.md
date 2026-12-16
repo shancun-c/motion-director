@@ -1,14 +1,16 @@
 # Motion Director
 
-[English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看十二个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
+**[▶ 在线放映室](https://shancun-c.github.io/motion-director/)** · [English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看十二个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
 
 把一句创意、一段文案或已有素材交给 Codex，做成可修改的动态设计短片。你可以先选方向，也可以委托它完成分镜、画面、声音、横竖版和带时间码的审片记录。
 
-<picture>
+<a href="https://shancun-c.github.io/motion-director/"><picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/premiere.jpg">
   <source type="image/webp" srcset="docs/premiere.webp">
   <img src="docs/premiere.jpg" alt="逐风的帆旗、洄游的双鱼题字和声迹的录音器。来自三部原创竖版短片。" width="100%">
-</picture>
+</picture></a>
+
+点上图进入放映室。也可以看[《洄游》竖版](https://shancun-c.github.io/motion-director/#films/homeward/2)、[《声迹》横版](https://shancun-c.github.io/motion-director/#films/signal)，或[用自己的片名试字](https://shancun-c.github.io/motion-director/#type/current/tall)。网页版按需加载，原画质成片收在下方的离线放映包里。
 
 [逐风](examples/upwind/README.md) · [洄游](examples/homeward/README.md) · [声迹](examples/signal/README.md)　上图剪自三条竖版成片。[看静帧](docs/premiere.jpg) · [看八款字印上同一面旗](docs/lettering.jpg) · [镜头与字体的设计取舍](docs/art-direction.md)
 

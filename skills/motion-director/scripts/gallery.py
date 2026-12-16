@@ -142,7 +142,7 @@ def prepare_media(path, dest):
     return {"films":films, "resources":resources, "looks":looks}
 
 
-def font_program(root, runtime):
+def font_program(root, runtime, *, css_fonts=False):
     """Ship notices next to the local catalogue. Only the reviewed fonts include bytes."""
     folder = root/"type"
     folder.mkdir()
@@ -151,15 +151,21 @@ def font_program(root, runtime):
     for key, face in typebook.read("faces").items():
         data, notice = typebook.bundled(key)
         (folder/face["notice"]).write_bytes(notice)
-        files.append(dict(id=key, roles=[], strict=True, data=b64encode(data).decode("ascii"),
-                          **{k:face[k] for k in ("weight", "style", "ranges")}))
+        entry = dict(id=key, roles=[], strict=True,
+                     **{k:face[k] for k in ("weight", "style", "ranges")})
+        if css_fonts:
+            (folder/face["file"]).write_bytes(data)
+            entry["css"] = True
+        else:
+            entry["data"] = b64encode(data).decode("ascii")
+        files.append(entry)
         faces[key] = {k:face[k] for k in ("source", "weight", "notice", "subset")}
     runtime.append("globalThis.MD_FONT_FILES=" + json.dumps(files, separators=(",", ":")) + ";")
     runtime.append((studio.STUDIO/"fonts.js").read_text(encoding="utf-8"))
     return dict(catalog=typebook.read("catalog"), pairs=typebook.read("pairs"), faces=faces)
 
 
-def program(root, media):
+def program(root, media, *, css_fonts=False):
     """Use the exact drawing functions, score envelopes and titles used by studio.py."""
     catalog = library.catalog()
     styles = studio.read(studio.LOOKS/"index.json")
@@ -182,14 +188,14 @@ def program(root, media):
         item["src"] = "sounds/"+item["file"]
         item["peaks"] = peaks(root/item["src"])
     bundle = dict(catalog=catalog, styles=styles, tracks=tracks, sounds=sounds, media=media)
-    bundle["typebook"] = font_program(root, runtime)
+    bundle["typebook"] = font_program(root, runtime, css_fonts=css_fonts)
     runtime.append("globalThis.MD_LIBRARY = " + json.dumps(bundle, ensure_ascii=False, allow_nan=False) + ";")
     studio.write(root/"program.js", "\n".join(runtime))
 
 
-def write_site(root, media):
+def write_site(root, media, *, css_fonts=False):
     """Write the browser front end inside a newly staged collection."""
-    program(root, media)
+    program(root, media, css_fonts=css_fonts)
     for filename in ("index.html", "gallery.css", "site.js", "player.js", "typography.js"):
         shutil.copyfile(FRONT/filename, root/filename)
     shutil.copyfile(studio.HERE.parent/"LICENSE",root/"LICENSE.txt")

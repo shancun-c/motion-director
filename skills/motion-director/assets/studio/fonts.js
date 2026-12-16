@@ -1,4 +1,4 @@
-/* Optional local typefaces. Source files are never requested from a system directory or a URL. */
+/* Local typefaces. The online gallery registers its own faces in its stylesheet. */
 (() => {
   "use strict";
   if(!globalThis.MD_FONT_FILES)return;
@@ -10,6 +10,7 @@
     names.set(css,face);
   }
   const ready=Promise.all(faces.map(async entry=>{
+    if(entry.css)return;
     const bytes=atob(entry.data),buffer=new Uint8Array(bytes.length);
     for(let i=0;i<bytes.length;i++)buffer[i]=bytes.charCodeAt(i);
     delete entry.data;

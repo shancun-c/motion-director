@@ -1,7 +1,8 @@
-/* Motion Director · local screening room and working library */
+/* Motion Director · screening room and working library */
 (() => {
   "use strict";
   const {catalog,styles,sounds,media}=MD_LIBRARY;
+  const online=media.online;
   const $=selector=>document.querySelector(selector);
   const page=$("#page"),dialog=$("#detail"),status=$("#status"),tabs=$("#tabs");
   const h=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -18,6 +19,7 @@
     "ui.cursor":49,"ui.waveform":37,"ui.picker":68,"ui.trim":62,"shape.pen":56,
     "shape.fold":75,"shape.morph":31,"fx.gather":59,"audio.pulse":34,"audio.reeds":42};
   let locale="zh",tab=null,search="",version=0,filmIndex=0,focus=null,deck=null,voice=null;
+  if(online && new URLSearchParams(location.search).get("lang")==="en")locale="en";
   let timer=0,currentCard=null,noticeTimer=0;
   const text=(zh,en)=>locale==="zh"?zh:en;
   const name=item=>text(item.zh,item.name);
@@ -86,7 +88,13 @@
     MDPlayer.haltPreview();
     deck?.clear();deck=null;
     voice?.pause();voice=null;
-    page.querySelector("video")?.pause();
+    const video=page.querySelector("video");
+    video?.pause();
+    if(online && video){
+      video.onerror=null;
+      video.removeAttribute("src");
+      video.load();
+    }
   }
   function items(section){
     if(section==="looks")return Object.entries(styles).map(([id,props])=>{
@@ -357,7 +365,7 @@
     });
     if(!view.notes?.length && !links.length)return "";
     const entries=(view.notes||[]).map(item=>
-      '<button type="button" data-note="'+item.frame+'"><span class="slice"><img src="'+h(item.image)+
+      '<button type="button" data-note="'+item.frame+'"><span class="slice"><img '+(online?'loading="lazy" ':'')+'src="'+h(item.image)+
       '" alt=""><small>F'+String(item.frame).padStart(3,"0")+'</small></span><strong>'+h(name(item))+
       '</strong><span>'+h(short(item))+'</span></button>');
     return '<section class="notebook"><div class="film-label"><h2>'+text("导演手记","Director’s notes")+'</h2>'+
@@ -370,7 +378,7 @@
   function filmTitle(film,lang,tag){
     const id=film.titleFonts?.[lang],value=lang==="zh"?film.zh:film.name;
     const face=id&&!MD_TYPE.unavailable?MD_LIBRARY.typebook.faces[id]:null;
-    const style=face?' data-face="'+h(id)+'" style="font-family:'+h(MD_TYPE.stack(id))+
+    const style=face?' data-face="'+h(id)+'" style="font-family:'+h(online?'"MD_title_'+id+'"':MD_TYPE.stack(id))+
       ';font-weight:'+face.weight+'"':"";
     return '<'+tag+' lang="'+(lang==="zh"?"zh-Hans":"en")+'"'+style+'>'+h(value)+'</'+tag+'>';
   }
@@ -391,6 +399,8 @@
       preview:text("预览工程","Preview"),source:text("源码包","Source ZIP"),log:text("修正记录","Log")};
     const nav='<div class="film-switches">'+button("earlier",text("上一部","Previous film"),"left")+
       button("later",text("下一部","Next film"),"right")+'</div>';
+    const webLinks=online?'<a href="'+h(online.repo)+'" target="_blank" rel="noopener">GitHub'+icon("link")+'</a>'+
+      '<a href="'+h(online.release)+'" target="_blank" rel="noopener">'+text("原片与下载","Originals & downloads")+icon("link")+'</a>':"";
     page.innerHTML='<section class="cinema"><div class="screenbox">'+
       '<div class="screen'+(isTall?' vertical-film':'')+'"><video playsinline preload="none" aria-label="'+
       h(name(film))+'" poster="'+h(view.poster)+'" src="'+h(view.movie)+'"></video>'+
@@ -405,24 +415,29 @@
       (film.name!==film.zh?filmTitle(film,text("en","zh"),"i"):"")+'<p>'+h(short(film))+'</p></div>'+
       '<div class="access"><div class="metrics">'+metrics+'</div><div class="action-row"><a class="dark" href="'+h(view.movie)+
       '" target="_blank" rel="noopener">'+text("打开成片","Open MP4")+icon("link")+'</a>'+choices+'</div>'+
-      '<div class="film-links">'+Object.entries(titles).filter(([k])=>view[k]).map(([k,label])=>
+      '<div class="film-links">'+webLinks+Object.entries(titles).filter(([k])=>view[k]).map(([k,label])=>
         '<a target="_blank" rel="noopener" href="'+h(view[k])+'">'+label+icon("link")+'</a>').join("")+
       '</div></div></div></section>'+
       '<div class="film-label"><h2>'+text("作品","Films")+'</h2>'+nav+'</div>'+
       '<div class="film-index">'+list.map((entry,i)=>'<a href="#films/'+entry.id+'"'+(filmIndex===i?' aria-current="true"':'')+
-        '><img src="'+h(entry.versions[0].poster)+'" alt=""><div><span>'+count(i+1)+'</span><strong>'+h(name(entry))+
+        '><img '+(online?'loading="lazy" ':'')+'src="'+h(entry.thumbnail||entry.versions[0].poster)+'" alt=""><div><span>'+count(i+1)+'</span><strong>'+h(name(entry))+
         '</strong><small>'+h(text(entry.category,entry.genre))+'</small></div></a>').join("")+'</div>'+
       notebook(film,view)+resources();
     const video=page.querySelector("video");
     const trigger=page.querySelector(".start-film");
     function play(){
+      if(online && video.error)video.load();
       trigger.hidden=true;
       video.controls=true;
       video.play().catch(error=>{if(error.name!=="AbortError"){trigger.hidden=false;notice(error.message);}});
     }
     trigger.onclick=play;
     video.onended=()=>{trigger.hidden=false;video.controls=false;};
-    video.onerror=()=>{trigger.hidden=false;notice(text("无法打开本地影片，请核对路径和格式","Check local video path and format"));};
+    video.onerror=()=>{
+      trigger.hidden=false;
+      notice(online?text("影片加载失败，请重试或打开成片。","Video unavailable. Retry or open the MP4."):
+        text("无法打开本地影片，请核对路径和格式","Check local video path and format"));
+    };
     const parts=Array.from(page.querySelectorAll("[data-frame]"));
     function cue(seconds,running){
       const when=MD.clamp(seconds,0,(view.frames-.5)/view.fps);

@@ -1,4 +1,4 @@
-/* All previews run the same drawing functions as the export. No remote requests or eval. */
+/* All previews run the same drawing functions as the export. */
 (() => {
   "use strict";
   const {catalog,tracks}=MD_LIBRARY;
@@ -41,6 +41,8 @@
     }
     return gl;
   }
+  // A rapid style change can reuse a canvas before the previous fonts arrive.
+  const liveStage=new WeakMap();
   function scene(canvas,item,tall,short=540){
     const look=item.kind==="looks";
     const width=tall?short:short*16/9,height=tall?short*16/9:short;
@@ -56,7 +58,23 @@
     const stage=new MD.Stage(canvas,plan,score.peaks);
     const paint=(look?MD.looks:MD_DEMOS).get(item.id);
     const draw=n=>stage.draw(MD.clamp(Math.round(n),0,frames-1),paint);
-    return {draw,stage,score,frames};
+    let pending;
+    if(MD_LIBRARY.media.online){
+      liveStage.set(canvas,stage);
+      const fonts=(plan.fonts||[]).map(({id})=>
+        MD_LIBRARY.typebook.faces[id].weight+" 16px "+MD_TYPE.stack(id));
+      if(fonts.some(font=>!document.fonts.check(font))){
+        canvas.setAttribute("aria-busy","true");
+        pending=Promise.all(fonts.map(font=>document.fonts.load(font))).then(loaded=>{
+          if(!loaded.every(matches=>matches.length))return false;
+          if(liveStage.get(canvas)===stage && canvas.isConnected)draw(stage.frame);
+          return true;
+        },()=>false).finally(()=>{
+          if(liveStage.get(canvas)===stage)canvas.removeAttribute("aria-busy");
+        });
+      }else canvas.removeAttribute("aria-busy");
+    }
+    return {draw,stage,score,frames,pending};
   }
 
   let rollover=()=>{};
@@ -159,7 +177,14 @@
     root.querySelector(".back").onclick=()=>step(-1);
     root.querySelector(".next").onclick=()=>step(1);
     root.querySelector(".reset").onclick=()=>{pause();show(0);play();};
-    root.querySelector(".still").onclick=()=>{
+    const still=root.querySelector(".still");
+    still.disabled=!!player.pending;
+    player.pending?.then(ok=>{
+      if(liveStage.get(canvas)!==player.stage||!canvas.isConnected)return;
+      still.disabled=!ok;
+      if(!ok)notice(text("字体未加载，暂时无法导出 PNG。请刷新重试。","Font unavailable. Reload before exporting a PNG."));
+    });
+    still.onclick=()=>{
       pause();
       const output=document.createElement("canvas");
       const full=scene(output,item,tall,1080);

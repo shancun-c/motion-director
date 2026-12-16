@@ -1,14 +1,16 @@
 # Motion Director
 
-[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-twelve-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
+**[▶ Watch online](https://shancun-c.github.io/motion-director/?lang=en)** · [中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-twelve-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
 
 A Codex skill for making editable motion graphics from a brief, a script or existing footage. Choose a direction with Codex or delegate the cut, sound, alternate layouts and timecoded review. You can also work on a single shot.
 
-<picture>
+<a href="https://shancun-c.github.io/motion-director/?lang=en"><picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/premiere.jpg">
   <source type="image/webp" srcset="docs/premiere.webp">
   <img src="docs/premiere.jpg" alt="Three portrait films. Lettering ripples on a sail flag, two fish turn around a brush title and a recorder captures a sound." width="100%">
-</picture>
+</picture></a>
+
+Open the screening room above, watch [Homeward in portrait](https://shancun-c.github.io/motion-director/?lang=en#films/homeward/2) or [Signal in landscape](https://shancun-c.github.io/motion-director/?lang=en#films/signal), or [try your own title](https://shancun-c.github.io/motion-director/?lang=en#type/current/tall). Films load on demand. The offline screening ZIP contains the original masters.
 
 [Upwind](examples/upwind/README.md) · [Homeward](examples/homeward/README.md) · [Signal](examples/signal/README.md)　Cut from the three portrait masters. [Still version](docs/premiere.jpg) · [Eight faces on one flag](docs/lettering.jpg) · [Art direction notes in Chinese](docs/art-direction.md)
 
