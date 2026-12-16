@@ -18,8 +18,10 @@ These are observations from one machine. The source archive contains the recipes
 | 字体 · Type | 1,061 条离线目录记录，15 个内置字体文件从原件逐字节复现。在同一面旗上切换 8 款字，每款取 3 帧。The browser and Studio agreed on 352 pairing and tracking cases. The copied command recreated the portrait proof at the same frame. An external TTF, OTF and a TTC member were tested separately. |
 | 交接 · Handoffs | 核对 38 份工程压缩包中的 3,553 项，随片的预览另比对 2,259 个文件。Five archives include masters. The rest carry editable inputs and need the renderer to produce a new master. |
 | 声音 · Audio | 35 份含声，3 份有意静音。Measured integrated loudness ranged from −21.8 to −17.2 LUFS. Highest true peak was −2.2 dBTP. Browser playback counters do not assess the mix. |
-| 交互 · Browser | 220 处放映画面布局、66 个批注位置、137 个章节起点。Tested 14 inventory layouts, 56 filters and all 38 digest searches. |
+| 交互 · Browser | 220 处放映画面布局、66 个批注位置、137 个章节起点。Tested 14 inventory layouts, 56 filters and all 38 digest searches. The extracted screening also passed the layout, cue and chapter checks. |
 | 回归 · Regression | 258 项 Python 测试在含可选依赖的环境中通过。With site packages disabled, 249 passed and 9 were skipped. |
+
+[系统字体与推荐搭配的定帧对照](type-pairs.jpg)采用同一台 Mac 上 Chrome 的实际渲染。展厅覆盖 204 组画面、20,280 帧和 816 次跳帧比对。The two columns of each study use the same words, format and frame. A different system font can change the left column.
 
 ## 上一轮 · Earlier screening
 

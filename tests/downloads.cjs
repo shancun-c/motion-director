@@ -16,7 +16,7 @@ const names=report.packages.map(x=>x.name);
 const expected=["motion-director.zip","motion-director-source.zip","motion-director-screening.zip"];
 assert.ok(names.length===2 || names.length===3);
 assert.deepEqual(names,expected.slice(0,names.length));
-const sizes=[[1440,940],[1024,780],[880,780],[841,780],[800,640],[560,740],[400,800],[360,780],[320,730]];
+const sizes=[[1440,940],[1024,780],[880,780],[841,780],[840,780],[800,640],[561,740],[560,740],[400,800],[360,780],[320,730]];
 async function checkDownload(row){
   const target=path.join(dest,row.name);
   const until=Date.now()+120000;

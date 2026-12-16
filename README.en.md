@@ -68,7 +68,7 @@ Open `gallery/index.html`. Switch to English, try your title, play a sound, sear
 
 ### See the letters move
 
-Choose **Type** in the gallery. Enter your own title, scrub to a frame and compare pairings. Adjust each line’s face and tracking independently. Hold Shift for finer steps, click a value to reset it, or toggle system fonts to compare at the same frame. Copy the project command when ready.
+Choose **Type** in the gallery. Enter your own title, scrub to a frame and compare pairings. Adjust each line’s face and tracking independently. Hold Shift for finer steps, click a value to reset it, or toggle system fonts to compare at the same frame. Copy the project command when ready. [Compare system type and the recommended pairings across eight shots.](docs/type-pairs.jpg)
 
 A new title carries its own type, weight, spacing and notices. Eight Chinese subsets and seven Latin faces travel with the skill. Search 1,061 records from [free-font](https://github.com/jaywcjlove/free-font) offline. Other entries can be proofed individually after checking their original terms. Read [Type in motion](skills/motion-director/references/typography.md) to add characters or change one face in an existing film.
 
