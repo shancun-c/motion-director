@@ -15,6 +15,16 @@
 
 For each project, keep a short brief, an ordered shot list, an asset ledger and the review beside the source. Record the intended audience, platform, aspect ratios, master rate, sound policy, delivery scope and any decision that would change the treatment. A fast shot test can use a few lines in the existing project notes.
 
+## Art direction before animation
+
+先把片名放进最难的一帧。缩到手机列表大小，停一秒，再说出最先看到的东西。看不清主体时，先改明暗、比例和遮挡。保留用户已经确认的画风与字体。要比较字形时，只改一项，用[同帧试字](typography.md)指出哪一笔呼应了画里的形，哪一笔在动作中消失了。
+
+- Start with an identifiable silhouette and a contact point. A nose meets ink, a finger depresses a key, a sail pulls on a ring. Check that contact with sound muted.
+- Give the cut one invariant, such as the position of a mast, the sum on a receipt or the attack of a note. Check the last frame before the cut and the first frame after it, then play the join at speed.
+- Give each material a consequence. Printed ink bends with cloth. A bright key reflects in a dark case. A fine tail grows translucent against the moon. Test the surface while it moves, including the least flattering angle.
+- Assign the busiest detail and the strongest contrast to something that matters. Give the viewer time to look. A grain layer, moving camera or beat is useful only when it helps the intended reading.
+- Keep a small record of a choice that changed the film. Include the rejected and selected frames, the reason, what stayed fixed, the actual output size and what still needs a viewer.
+
 ## From premise to shots
 
 Make the action carry the point. For a film about noisy signals, a trace can settle into a readable curve, then become the underline of the conclusion. This gives the audience one object to follow across a cut.

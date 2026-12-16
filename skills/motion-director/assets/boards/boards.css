@@ -43,3 +43,20 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:#536465}
   header{height:auto;padding-bottom:12px}header,main{width:100%}.controls,button,.links,figcaption a{display:none}
   .intro{padding:12px 0}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}figure{break-inside:avoid}
 }
+
+#pick-frame span{margin-right:8px}
+#pick{background:transparent;color:inherit;border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px}
+.together{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.together .grid{grid-template-columns:1fr}
+.together .grid.tall{max-width:384px;margin-inline:auto}
+.together .row{display:grid;gap:8px}
+.together .info{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:6px 10px}
+.together .dim{grid-column:2;overflow-wrap:anywhere}
+.together .links{font-size:13px;color:#536465;margin-top:11px;gap:18px}
+.together .grid{margin-top:12px}
+.together .info h2{font-size:clamp(16px,1.6vw,22px)}
+@media(max-width:580px){
+  .intro:has(#pick-frame:not([hidden])) .controls{display:grid;grid-template-columns:repeat(3,auto);gap:9px}
+  #pick-frame{grid-column:1/-1}#pick{min-width:110px}
+}
+@media(max-width:760px){.together{grid-template-columns:1fr}}

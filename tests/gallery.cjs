@@ -189,6 +189,10 @@ async function mechanics(page){
       });
     }
     const invalid=[
+      ...[{length:0},{bend:2},{phase:NaN},{heading:Infinity},{stroke:2},{seed:.4},{color:"unknown"},{detail:-1}]
+        .map(o=>["shape.veiltail",o]),
+      ...[{center:[0]},{energy:1.1},{focus:NaN},{exposure:0},{spread:-1},{layers:401},{aperture:-1},{sky:[2,5,-1]}]
+        .map(o=>["fx.filaments",o]),
       ...[[0,1],[0,1,1],[0,2,1],[0,Infinity,2],[0,,2],[-1e308,0,1e308]].map(times=>
         ["chart.trace",{...plot,times,values:[0,1,2],p:.3}]),
       ["fx.gather",{targets:[[10,Infinity]]}],["fx.gather",{targets,origin:[NaN,10]}],
@@ -318,6 +322,7 @@ async function ui(page){
     });
     page.setDefaultTimeout(7000);
     await page.goto(url+"#library");
+    await page.evaluate(()=>MD_TYPE.ready);
     assert.deepEqual(errors,[]);
     await mechanics(page);
     await ui(page);

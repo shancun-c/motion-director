@@ -97,7 +97,7 @@ MD.look("alloy",s=>{
     function y0(layer){return -(layer-1)*gap+47-layer*54;}
   });
   const tx=tall?87:139;
-  const opts={font:t.sans,weight:600,tracking:-.064,size:tall?206:219,maxWidth:tall?885:w*.426};
+  const opts={...s.lettering("display",{font:t.sans,weight:600,tracking:-.064}),size:tall?206:219,maxWidth:tall?885:w*.426};
   const title=s.titleLines(s.plan.title,opts);
   const px=Math.min(title.size,title.lines.length>1? (tall?156:167):opts.size);
   const baseline=(tall?397:586)-(title.lines.length-1)*px*.39;
@@ -111,6 +111,6 @@ MD.look("alloy",s=>{
   title.lines.forEach((line,i)=>s.use("type.mask",{...opts,id:"name-"+i,x:tx-8,
     y:baseline+i*px*1.03,text:line,size:px,start:22+i*5,frames:35}));
   if(s.plan.subtitle)s.use("type.mask",{x:tx,y:baseline+(title.lines.length-1)*px*1.03+94,
-    id:"subtitle",text:s.plan.subtitle,size:47,tracking:-.018,weight:400,maxWidth:opts.maxWidth,
+    id:"subtitle",text:s.plan.subtitle,size:47,...s.lettering("sans",{tracking:-.018,weight:400}),maxWidth:opts.maxWidth,
     color:t.muted,start:53,frames:28});
 });

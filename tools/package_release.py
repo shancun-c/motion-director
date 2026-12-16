@@ -17,13 +17,31 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "skills/motion-director/"
-TOP = {".gitignore", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md"}
+TOP = {".gitignore", ".gitattributes", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md"}
 FOLDERS = ("docs/", "examples/", "tests/", "tools/", SKILL)
 EXTENSIONS = {".md", ".py", ".txt", ".json", ".html", ".js", ".cjs", ".css", ".yaml",
               ".mm", ".metal"}
-FIXTURES = {SKILL+"assets/series/station.csv", "docs/study.jpg", "docs/screening.jpg", "examples/night-post/night-post.ttf"}
+TYPE_FILES = {
+    "ink-brush.woff2", "jin-regular.woff2", "jin-bold.woff2", "tan-medium.woff2",
+    "marker.woff2", "poster.woff2", "thorn.woff2", "wen-kai.woff2", "kode.ttf",
+    "pretesto.ttf", "public-black.ttf", "public-regular.ttf", "space-bold.ttf",
+    "space-regular.ttf", "tektur.ttf",
+}
+FIXTURES = {
+    SKILL+"assets/series/station.csv", "docs/study.jpg", "docs/screening.jpg",
+    "docs/premiere.jpg", "docs/premiere.webp", "docs/lettering.jpg", "docs/flag-match.jpg",
+    "examples/night-post/night-post.ttf", "examples/homeward/type/pretesto.ttf",
+    "examples/signal/type/kode.ttf", "examples/signal/type/space-bold.ttf",
+    "examples/signal/type/space-regular.ttf", "examples/upwind/type/kode.ttf",
+    "examples/upwind/type/public-black.ttf", "examples/upwind/type/thorn.woff2",
+    *(SKILL+"assets/typebook/faces/"+filename for filename in TYPE_FILES),
+}
 REQUIRED = {"LICENSE", "SKILL.md", "agents/openai.yaml", "scripts/gallery.py", "scripts/studio.py",
-            "scripts/review.py", "assets/toolchain/package-lock.json"}
+            "scripts/review.py", "assets/toolchain/package-lock.json", "scripts/typebook.py",
+            "assets/typebook/free-font-MIT.txt", "assets/typebook/catalog.json",
+            "assets/typebook/faces.json", "assets/typebook/pairs.json",
+            *("assets/typebook/faces/"+name for name in TYPE_FILES),
+            *("assets/typebook/faces/"+Path(name).stem+".txt" for name in TYPE_FILES)}
 
 
 def git(*args):
@@ -35,7 +53,7 @@ def validate_path(name):
     if (not path.parts or path.is_absolute() or path.as_posix() != name or "\\" in name or
             any(ord(c) < 32 or c in '<>:"|?*' for c in name) or
             any(p in {"..", "__pycache__", "node_modules", "renders", "work"} or
-                p.startswith(".") and p != ".gitignore" for p in path.parts)):
+                p.startswith(".") and p != ".gitignore" and name != ".gitattributes" for p in path.parts)):
         raise ValueError(f"Unsafe or temporary member: {name}")
 
 

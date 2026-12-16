@@ -1,18 +1,28 @@
 # Motion Director
 
-[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-nine-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [First film](#make-a-first-film) · [Example projects](#inside-twelve-productions) · [Motion library](skills/motion-director/references/library.md) · [Changelog](CHANGELOG.md)
 
 A Codex skill for making editable motion graphics from a brief, a script or existing footage. Choose a direction with Codex or delegate the cut, sound, alternate layouts and timecoded review. You can also work on a single shot.
 
-![Six frames from finished films. A pocket recorder, a ceramic sculpture, a percentage lesson, a night train, an exhibition guide and two paths through the same price range.](docs/screening.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/premiere.jpg">
+  <source type="image/webp" srcset="docs/premiere.webp">
+  <img src="docs/premiere.jpg" alt="Three portrait films. Lettering ripples on a sail flag, two fish turn around a brush title and a recorder captures a sound." width="100%">
+</picture>
 
-**0.2.0 in development** · 33 motion components, 6 visual directions and 20 synthesized sounds. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
+[Upwind](examples/upwind/README.md) · [Homeward](examples/homeward/README.md) · [Signal](examples/signal/README.md)　Cut from the three portrait masters. [Still version](docs/premiere.jpg) · [Eight faces on one flag](docs/lettering.jpg) · [Art direction notes in Chinese](docs/art-direction.md)
+
+**0.2.0 in development** · 35 motion components, 8 visual directions, 15 included faces and 21 synthesized sounds. The source distribution contains tools and rebuildable scenes. Movies and full-resolution review frames are separate. The previously released [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) contains an earlier six-second study.
 
 ## Brief Codex
 
 **Explore together**
 
 > $motion-director Design an opening for the podcast Island Frequencies. Try three compositions with the same title. Show the entrance, turning point and final lockup for each one. Recommend a direction and wait for my pick.
+
+**Choose a face in context**
+
+> $motion-director Keep the two fish and the camera fixed. Compare brush lettering, a Song face and the system default for the title 洄游. Show the frame where the tail comes closest to the letters, then the final portrait composition.
 
 **Deliver a cut**
 
@@ -56,6 +66,12 @@ python3 "$SKILL/scripts/studio.py" preview island --out proof --short-side 540
 
 Open `gallery/index.html`. Switch to English, try your title, play a sound, search for “waveform” or copy a component prompt. Open `proof/preview.html` and step through the four-second opening with the arrow keys. Edit `island/scene.js` for the picture, `plan.json` for timing and `score.json` for sound. Preview each revision in a fresh folder.
 
+### See the letters move
+
+Choose **Type** in the gallery. Enter your own title, scrub to a frame and compare pairings. Adjust each line’s face and tracking independently. Hold Shift for finer steps, click a value to reset it, or toggle system fonts to compare at the same frame. Copy the project command when ready.
+
+A new title carries its own type, weight, spacing and notices. Eight Chinese subsets and seven Latin faces travel with the skill. Search 1,061 records from [free-font](https://github.com/jaywcjlove/free-font) offline. Other entries can be proofed individually after checking their original terms. Read [Type in motion](skills/motion-director/references/typography.md) to add characters or change one face in an existing film.
+
 ### Render and check the result
 
 Install Node.js 22.19+, npm, Chrome or Chromium, FFmpeg and ffprobe. The setup step downloads locked dependencies into a new project directory. For later renders reuse `TOOLS` and start with `doctor`. See [Studio](skills/motion-director/references/studio.md#local-renderer) for versions and browser paths.
@@ -70,16 +86,19 @@ python3 "$SKILL/scripts/handoff.py" pack island --render wide --out island-wide.
 python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 ```
 
-1. Play `wide/master.mp4` and `tall/master.mp4`. Check the title, subject, margins and sound separately. The six built-in titles have two layouts. Design the second layout yourself in custom scenes.
+1. Play `wide/master.mp4` and `tall/master.mp4`. Check the title, subject, margins and sound separately. The eight built-in titles have two layouts. Design the second layout yourself in custom scenes.
 2. Open each `review/index.html`. Inspect shot entrances, middles, endings and consecutive frames across edits. Listen through and record decisions in `review/notes.md`. The technical report leaves `editorial_review` pending.
 3. Extract `island-wide.zip` and check `source/` and `preview/preview.html`. This example packages the wide cut. Use `--portrait --render tall` and a new filename for the other one. Read the [handoff guide](skills/motion-director/references/handoff.md) before including media.
 
-## Inside nine productions
+## Inside twelve productions
 
 Each example contains an edit plan, editable picture and sound design, rebuild instructions and findings from the actual cut. The projects that use other films explain the build order.
 
 | Project | Length and layout | A shot to study |
 | --- | --- | --- |
+| [Upwind](examples/upwind/README.md) | 15 s · both | Print a name on moving cloth. Match a small sail emblem to a boat at sea. |
+| [Homeward](examples/homeward/README.md) | 16 s · both | Follow a drop of ink into moonlight. Let two fish circle a hand-drawn title and a seal. |
+| [Timbre 01 · Signal](examples/signal/README.md) | 18 s · both | Four notes form a waveform on the device. Trim the selection and hear the melody return. |
 | [Timbre 01](examples/timbre/README.md) | 26 s · both | Move from a WebGL pocket recorder through a button press into waveform editing. |
 | [Island Tides](examples/plotter/README.md) | 18 s · both | Drive a pen, counter and score with two CSV columns. Keep the time intervals and skip missing observations. Simulated data. |
 | [A Different Base](examples/basis/README.md) | 24 s · both | Explain 100 → 80 → 96 with discrete units and verify each base. Simulated data. |
@@ -89,6 +108,14 @@ Each example contains an edit plan, editable picture and sound design, rebuild i
 | [Which Came First?](examples/candles/README.md) | 19 s · wide | Draw two different paths to the same candlestick. Verify the running extrema. Simulated data. |
 | [Sprout Journal](examples/yali/README.md) | 9.6 s · tall | Open four exposures into an album and explain the feature with the sound off. |
 | [Field Notes](examples/field-notes/README.md) | 16 s · wide | Compare two moving views and track a magnified detail against its source frame. |
+
+To rebuild the first three films in both formats, set up `TOOLS` as above. Run this in the source checkout. The first pass renders six 1080p movies and keeps their review images. Reuse the render folder for matching receipts. Use a new folder after changing inputs or runtime code.
+
+```sh
+python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out renders/screen
+```
+
+Open `renders/screen/index.html`, jump to a director’s note and switch formats to compare the framing. See also [stills from earlier projects](docs/screening.jpg).
 
 ## Pick a workflow
 

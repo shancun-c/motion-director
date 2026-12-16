@@ -23,9 +23,9 @@ PACKAGES = {
     "motion-director-screening.zip": (
         ("离线观看", "Watch offline"),
         ("完整解压，打开 <code>motion-director-screening/index.html</code>。"
-         "用浏览器播放成片、试选动效和试听音色。请保留文件夹结构。仅供放映，编辑请用源码包。",
+         "用浏览器播放成片，在同一帧试字、选动效、试听音色。请保留文件夹结构。仅供放映，编辑请用源码包。",
          "Extract the entire folder and open <code>motion-director-screening/index.html</code> in a browser. "
-         "Watch the films, try the motion library and audition sounds. Keep the folder intact. Use the source ZIP to edit."),
+         "Watch the films, compare type at the same frame, try the motion library and audition sounds. Keep the folder intact. Use the source ZIP to edit."),
     ),
 }
 

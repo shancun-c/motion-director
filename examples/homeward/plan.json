@@ -1,0 +1,44 @@
+{
+  "title":"洄游", "subtitle":"HOMEWARD",
+  "width":1920, "height":1080, "fps":30, "audio":"required",
+  "style":"current", "modules":["marble.js","shoal.js","lettering.js"],
+  "shots":[
+    {"id":"drop","frames":30,"expect":"Approach the ink drop nose first. Keep the leading eye in focus."},
+    {"id":"bloom","frames":66,"expect":"The first ripple comes from a touch. The paper opens into moving pigment."},
+    {"id":"shoal","frames":63,"expect":"Find the gold in the veins again in a school of minnows."},
+    {"id":"moon","frames":66,"expect":"A pale circle opens into a moon, the black fish a moving silhouette inside."},
+    {"id":"return","frames":84,"expect":"As the white circle expands the two fish spiral back to the same water."},
+    {"id":"inscription","frames":90,"expect":"Two groups of brush strokes form the title. The red seal lands at 393."},
+    {"id":"pool","frames":81,"expect":"Hold the completed name and its English line free of both tails."}
+  ],
+  "qc":{
+    "safe":[0.06,0.06,0.06,0.06], "strokes":"all", "min_text_px":32,
+    "loudness_lufs":[-20,-17], "max_true_peak_dbtp":-1.5,
+    "reads":[{"id":"latin","text":"HOMEWARD","start":412,"end":480}],
+    "cues":[
+      {"id":"drop","frame":30,"tolerance":2},
+      {"id":"gold","frame":129,"tolerance":3},
+      {"id":"moon","frame":163,"tolerance":3},
+      {"id":"turn","frame":225,"tolerance":3},
+      {"id":"brush","frame":309,"tolerance":3},
+      {"id":"second","frame":343,"tolerance":3},
+      {"id":"seal","frame":393,"tolerance":2}
+    ]
+  },
+  "fonts": [
+    {
+      "id": "pretesto",
+      "file": "type/pretesto.ttf",
+      "notice": "type/pretesto.txt",
+      "weight": 400,
+      "style": "normal",
+      "roles": [
+        "sans"
+      ],
+      "strict": true,
+      "required": "HOMEWARD",
+      "credit": "PreTesto · SIL OFL 1.1 · https://github.com/m-casanova/PreTesto",
+      "sha256": "40537975096e2b3effa7beb7c1c1c0fab199cf183b7c7e6412f4c959151e3ad5"
+    }
+  ]
+}

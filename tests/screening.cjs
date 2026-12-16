@@ -41,19 +41,33 @@ async function layout(page,films){
             await Promise.all(Array.from(document.images,i=>i.decode()));
             const q=sel=>document.querySelector(sel);
             const name=q(".film-info h1").textContent;
+            const titles=Array.from(document.querySelectorAll(".synopsis h1, .synopsis i"),item=>{
+              const style=getComputedStyle(item);
+              return {face:item.dataset.face, family:style.fontFamily, weight:Number(style.fontWeight),
+                fits:item.scrollWidth-item.clientWidth<=1, lang:item.lang};
+            });
             const buttons=Array.from(document.querySelectorAll(".cinema button,.cinema a,#tabs a,.entries button,.extras a,.notebook a,.film-label button"));
             const overflow=buttons.filter(b=>{
               const box=b.getBoundingClientRect();
               return box.width>0 && (box.left<-.5 || box.right>innerWidth+.5) && !b.closest(".chapters,.switch");
             }).map(b=>b.outerHTML.slice(0,110));
             const b=q(".film-info").getBoundingClientRect(),a=q(".screenbox").getBoundingClientRect();
-            return {name,overflow,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
+            return {titles,name,overflow,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
               overlap:Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5,
               clips:q(".cinema .film-links").scrollWidth-q(".cinema .film-links").clientWidth,
               movie:q("video").getAttribute("src"),buttons:document.querySelectorAll("[data-frame]").length,
               active:q(".film-index [aria-current]").getAttribute("href")};
           });
           assert.equal(stats.name,lang==="en"?film.name:film.zh);
+          assert.equal(stats.titles[0].lang,lang);
+          for(const title of stats.titles){
+            const id=film.titleFonts?.[title.lang==="en"?"en":"zh"];
+            assert.equal(title.face,id);
+            if(id){
+              assert.equal(title.family.replaceAll('"',''),"MD_local_"+id);
+              assert.ok(title.fits && title.weight>0);
+            }
+          }
           assert.equal(stats.width,width,JSON.stringify({film:film.id,width,lang,stats}));
           assert.deepEqual(stats.overflow,[],JSON.stringify({film:film.id,width,lang,stats}));
           assert.equal(stats.clips,0);

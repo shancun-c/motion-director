@@ -7,6 +7,40 @@
     const pair=k=>String(k).padStart(2,"0");
     return [Math.floor(n/(fps*60)),Math.floor(n/fps)%60,n%fps].map(pair).join(":");
   };
+  // Same role selection and glyph checks as typebook.attach. Never mix two families in one line.
+  function types(item) {
+    const {pairs,faces}=MD_LIBRARY.typebook;
+    const pair=item.typePair??item.id, spec=pairs[pair], lettering={pair};
+    const roles={}, fonts=[], missing=[];
+    if(spec)for(const [role,value] of [["display",item.title],["sans",item.subtitle]]){
+      if(!value)continue;
+      const han=Array.from(value).some(c=>c.codePointAt(0)>=0x2e80);
+      const key=item.overrides?.[role]||spec[role][han?"han":"latin"];
+      const required=role==="display" && item.id==="press"?value+" "+value.toUpperCase():value;
+      if(MD_TYPE.unavailable || !MD_TYPE.covers(key,required)){
+        const chars=Array.from(new Set([...required].filter(c=>!MD_TYPE.covers(key,c)))).join("");
+        missing.push({role,key,chars});
+        continue;
+      }
+      const face=faces[key];
+      roles[role]=key;
+      lettering[role]={weight:face.weight,tracking:item.spacing?.[role]??spec[role].tracking[han?0:1]};
+      let entry=fonts.find(f=>f.id===key);
+      if(!entry){entry={id:key,roles:[]};fonts.push(entry);}
+      entry.roles.push(role);
+    }
+    return {roles,fonts,lettering,missing};
+  }
+  let gl;
+  function available(id){
+    if(id!=="resonance"&&id!=="fx.filaments")return true;
+    if(gl==null){
+      const ctx=document.createElement("canvas").getContext("webgl2");
+      gl=!!ctx;
+      ctx?.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+    return gl;
+  }
   function scene(canvas,item,tall,short=540){
     const look=item.kind==="looks";
     const width=tall?short:short*16/9,height=tall?short*16/9:short;
@@ -14,6 +48,10 @@
     const frames=look?120:catalog.timing.frames;
     const plan={width,height,fps:30,style:look?item.id:item.style,
       title:item.title,subtitle:item.subtitle,shots:[{id:item.id,frames}]};
+    if(look){
+      const {fonts,lettering}=types(item);
+      if(fonts.length)Object.assign(plan,{fonts,lettering});
+    }
     const score=tracks[look?"look-"+item.id:item.score];
     const stage=new MD.Stage(canvas,plan,score.peaks);
     const paint=(look?MD.looks:MD_DEMOS).get(item.id);
@@ -143,13 +181,13 @@
       }
     };
     root.addEventListener("keydown",key);
-    show(reduce.matches?(item.poster??46):0);
+    show(ui.frame??(reduce.matches?(item.poster??46):0));
     state();
-    if(!reduce.matches)play();
-    return {pause,step,clear(){
+    if(ui.frame==null&&!reduce.matches)play();
+    return {pause,step,get frame(){return player.stage.frame;},clear(){
       pause();score.removeAttribute("src");score.load();
       root.removeEventListener("keydown",key);
     }};
   }
-  globalThis.MDPlayer={stamp,card,inspect,scene,haltPreview};
+  globalThis.MDPlayer={stamp,card,inspect,scene,haltPreview,types,available};
 })();

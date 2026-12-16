@@ -6,7 +6,22 @@
 
 These are observations from one machine. The source archive contains the recipes and tests. Finished movies and review evidence live separately. Use the project-specific review logs to inspect the design decisions.
 
-## 交付内容 · What was tested
+## 新片与试字 · New films and typography
+
+本次复核包含早期节目的 11 个项目、新增的 3 个项目和重新生成的 8 套片头。下方的旧版结果保留当时的范围。[镜头与选字](art-direction.md)记录了样张、改动和参考来源。[复测步骤](verification.md)列出工具与命令。
+
+| 对象 · Scope | 结果 · Evidence |
+| --- | --- |
+| 片库 · Screening | 14 个项目共 22 份成片，另有 16 份横竖片头。38 MP4s at 30 fps, 13,218 decoded frames, 440.6 seconds. All 2,303 review PNGs matched their source frames. Four earlier review flags remain below. |
+| 新作 · Three films | [逐风](../examples/upwind/review.md)、[洄游](../examples/homeward/review.md)、[声迹](../examples/signal/review.md)的横竖版共 2,940 帧，662 张审片原图。All six played through muted at normal speed in Chrome with no reported drops or waits. Each pair had identical decoded stereo samples. |
+| 镜头 · Shots | 帆标到船身的轮廓交并比为 0.882 和 0.883。双鱼绕开题字的末段，逐帧检查横竖各 170 帧。Compared 455 waveform bars per format against the decoded recording. The four accents land at frames 105, 126, 150 and 177. |
+| 字体 · Type | 1,061 条离线目录记录，15 个内置字体文件从原件逐字节复现。在同一面旗上切换 8 款字，每款取 3 帧。The browser and Studio agreed on 352 pairing and tracking cases. The copied command recreated the portrait proof at the same frame. An external TTF, OTF and a TTC member were tested separately. |
+| 交接 · Handoffs | 核对 38 份工程压缩包中的 3,553 项，随片的预览另比对 2,259 个文件。Five archives include masters. The rest carry editable inputs and need the renderer to produce a new master. |
+| 声音 · Audio | 35 份含声，3 份有意静音。Measured integrated loudness ranged from −21.8 to −17.2 LUFS. Highest true peak was −2.2 dBTP. Browser playback counters do not assess the mix. |
+| 交互 · Browser | 220 处放映画面布局、66 个批注位置、137 个章节起点。Tested 14 inventory layouts, 56 filters and all 38 digest searches. |
+| 回归 · Regression | 258 项 Python 测试在含可选依赖的环境中通过。With site packages disabled, 249 passed and 9 were skipped. |
+
+## 上一轮 · Earlier screening
 
 | 对象 · Scope | 结果 · Evidence |
 | --- | --- |

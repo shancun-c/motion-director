@@ -1,0 +1,50 @@
+{
+  "current": {
+    "display": {"han":"ink-brush","latin":"pretesto","tracking":[0.015,0.014]},
+    "sans": {"han":"wen-kai","latin":"pretesto","tracking":[0.106,0.201]},
+    "zh":"漓雨手书保留飞白，副题沿水纹内侧留出字距。",
+    "en":"Leave broken edges in the brush marks. Space the small caps inside the ripples."
+  },
+  "resonance": {
+    "display": {"han":"jin-regular","latin":"pretesto","tracking":[0.053,0.016]},
+    "sans": {"han":"tan-medium","latin":"space-regular","tracking":[0.151,0.214]},
+    "zh":"锦书宋的细横呼应光丝。英文放轻，留出暗部。",
+    "en":"Echo the strands with fine horizontals and a light, widely spaced line beneath."
+  },
+  "alloy": {
+    "display": {"han":"tan-medium","latin":"space-bold","tracking":[0.005,-0.037]},
+    "sans": {"han":"tan-medium","latin":"space-regular","tracking":[0.026,-0.010]},
+    "zh":"大字收紧，说明用常规字重，数字留给刻度。",
+    "en":"Tighten the large name. Keep the descriptor at book weight."
+  },
+  "ledger": {
+    "display": {"han":"jin-bold","latin":"pretesto","tracking":[0.013,0.008]},
+    "sans": {"han":"tan-medium","latin":"public-regular","tracking":[0.060,0.067]},
+    "zh":"粗宋体撑住报头，黑体小字和图形保持同一基线。",
+    "en":"Set a strong serif masthead and align smaller sans labels with the print."
+  },
+  "press": {
+    "display": {"han":"poster","latin":"public-black","tracking":[0.013,-0.015]},
+    "sans": {"han":"tan-medium","latin":"space-bold","tracking":[0.045,0.021]},
+    "zh":"用宽黑体承受套色偏移，缩小后检查字腔。",
+    "en":"Give the offset inks broad strokes. Check counters at thumbnail size."
+  },
+  "nocturne": {
+    "display": {"han":"wen-kai","latin":"pretesto","tracking":[0.060,0.052]},
+    "sans": {"han":"jin-regular","latin":"public-regular","tracking":[0.098,0.180]},
+    "zh":"文楷像信纸上的字迹，低处留一行安静的落款。",
+    "en":"Use the rhythm of a handwritten letter. Leave room below for a quiet signature."
+  },
+  "cutout": {
+    "display": {"han":"thorn","latin":"public-black","tracking":[0.025,0]},
+    "sans": {"han":"marker","latin":"space-regular","tracking":[0.050,0.038]},
+    "zh":"用带切角的铁蒺藜体接住剪纸轮廓，副题改用较轻的漫黑。",
+    "en":"Echo the cut paper in the sharp title. Give the smaller caption simpler shapes."
+  },
+  "phase": {
+    "display": {"han":"tan-medium","latin":"tektur","tracking":[0.038,0.023]},
+    "sans": {"han":"tan-medium","latin":"kode","tracking":[0.046,0.032]},
+    "zh":"窄体字留出间隙，配合等宽副题和周期线条。",
+    "en":"Give the condensed forms room. Pair them with a monospaced caption."
+  }
+}

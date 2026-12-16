@@ -17,7 +17,9 @@ python3 "$SKILL/scripts/studio.py" preview trim --out trim-proof
 python3 "$SKILL/scripts/gallery.py" --out gallery
 ```
 
-Open `gallery/index.html` in a local browser. Search in Chinese or English. Compare the same custom copy across six treatments, play individual examples with sound, drag or step the timeline, export a real PNG and copy a prompt or shell command. The 3-second component examples and 4-second title scenes use the same drawing code as [Studio](studio.md). The gallery includes 20 synthesized sound sources and previews of the soundtracks. It needs no web server or installed npm packages.
+Open `gallery/index.html` in a local browser. Search in Chinese or English. Compare the same custom copy across eight treatments, play individual examples with sound, drag or step the timeline, export a real PNG and copy a prompt or shell command. The 3-second component examples and 4-second title scenes use the same drawing code as [Studio](studio.md). The gallery includes 21 synthesized sound sources and previews of the soundtracks. It needs no web server or installed npm packages.
+
+Choose **试字 / Type** to hold a frame and change the letters, compare the system face, search the [font index](typography.md) or copy the command for the current pairing. Only the included faces load locally. The index lists original labels and links.
 
 Search terms are combined. The [index](../assets/library/catalog.json) provides `id`, group prefix, tags, required and optional inputs, drawing source, demo filename, style and score key. Prefer `show ID --code` to loading the entire index. Group names and examples are stable integration points.
 
@@ -28,8 +30,8 @@ Search terms are combined. The [index](../assets/library/catalog.json) provides 
 | `camera` | Reframing an object or moving multiple planes at different rates | `camera.dolly`, `camera.parallax` |
 | `chart` | Revealing recorded points, a baseline change, discrete units, OHLC bars or a comparison span | `chart.trace`, `chart.waterfall`, `chart.units`, `chart.bracket`, `chart.candles` |
 | `ui` | Playing a trace, dragging a range, pointing or changing a selection | `ui.waveform`, `ui.trim`, `ui.cursor`, `ui.gesture`, `ui.picker` |
-| `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow` |
-| `fx` | Lighting a scene, moving particles, reflecting the sky or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter`, `fx.water`, `fx.snow` |
+| `shape` | Matching contours, drawing by distance, folding, changing a waveform or replaying a measured path | `shape.morph`, `shape.pen`, `shape.fold`, `shape.phase`, `shape.follow`, `shape.veiltail` |
+| `fx` | Lighting a scene, moving particles, reflecting the sky or averaging subframes | `fx.fiber`, `fx.beam`, `fx.gather`, `fx.shutter`, `fx.water`, `fx.snow`, `fx.filaments` |
 | `audio` | Scaling a response from recorded peaks or ordering a 3D field of resonators | `audio.pulse`, `audio.reeds` |
 
 ## Foreground wipe
@@ -100,10 +102,12 @@ For independent `ui.picker` wheels, pass distinct `id` prefixes such as `hours` 
 
 ## Direction system
 
-The six independent title drawings live in [looks](../assets/looks/index.json). Their typography, colors, layout, motion, transitions and sound guidance live in [styles.js](../assets/studio/styles.js). An individual project copies its actual scene. Read one drawing for the relevant style. Use `s.theme` color and font roles when a scene should inherit a look. A new concept may use fully original drawing code.
+The eight independent title drawings live in [looks](../assets/looks/index.json). Their typography, colors, layout, motion, transitions and sound guidance live in [styles.js](../assets/studio/styles.js). An individual project copies its actual scene. Read one drawing for the relevant style. Use `s.theme` color and font roles when a scene should inherit a look. A new concept may use fully original drawing code.
 
 | ID | Visual anchor | Motion and sound |
 | --- | --- | --- |
+| `current` | A vermilion fish and an ink fish turn around a quiet centre | Follow the leading shoulders with a delayed tail. Leave space around the answering drop. |
+| `resonance` | A luminous bundle comes into focus on a dark field | Let the first high note brighten the strands. Leave the fine serif strokes in shadow. |
 | `alloy` | Macro dial, tight highlights and a geometric wordmark | Settle the mechanism, retain a short latch and one answering chord. |
 | `ledger` | Engraved columns, serif title and stepped baseline | Advance discrete observations in sequence. Stop for reading. |
 | `press` | Overprinted lettering, a pasted slug and registration star | Stagger the feed and the main word. Use a pair of dry impacts. |
@@ -115,7 +119,7 @@ The six independent title drawings live in [looks](../assets/looks/index.json). 
 
 First keep a new move in a local `plan.modules` file. Register it once with `MD.register("group.action",(s,options,p)=>{ … })`. Document units, valid inputs, pivot, clipping, overlap, terminal pose and sound. Test direct and reverse seeks, first and last frame, adjacent cuts, two aspect ratios and real text. For a contribution to the distributed library, add the reusable implementation to its group's script, create `assets/library/demos/group.action.js`, add a bilingual descriptor and choose or author a score. A new runtime file must be included by `studio.RUNTIME`. Build a new gallery and compare its animation with a real render. Count a mechanism once across colors, timing and directions.
 
-For a new style add a unique role set to `styles.js`, register `MD.look(id,draw)` in `looks/<id>.js` and add the copy, visible criterion, score and any justified holds to `looks/index.json`. Verify at both dimensions with new copy, including two lines and fallback fonts. Preserve source rights for every added asset.
+For a new style add a unique role set to `styles.js`, register `MD.look(id,draw)` in `looks/<id>.js`, define both script pairings in [pairs.json](../assets/typebook/pairs.json) and add the copy, visible criterion, score and any justified holds to `looks/index.json`. Verify at both dimensions with new copy, including two lines and fallback fonts. Preserve source rights for every added asset.
 
 ## Screening room
 
@@ -145,6 +149,7 @@ Use a collection to show finished films next to the working library. Run `python
 - Only `movie`, `poster` and four positive integer media fields are required in each version. Use the actual MP4 dimensions, constant frame rate and decoded frame count. Supply `name` and `zh` on versions to override the computed aspect label. Keep labels short. Optional local files include `review`, `sheet`, `compare`, [`recheck`](review.md#recheck-a-revision), [`audition`](sound.md), `preview`, `source` (ZIP) and `log`.
 - Add portrait or alternative edits to the same `versions` list. Switching preserves the current time in seconds when possible. Use matching edit clocks for A/B viewing. `#films/signal/2` opens the second cut. Chapter buttons play from a cue. Notes seek and pause near an instant. Use the original PNGs in the review for exact frames.
 - Give each optional chapter or note a unique increasing frame within its own list. Use component IDs that actually appear in the shot. The page links those IDs back to working examples.
+- Optional film-level `"titleFonts":{"zh":"thorn","en":"public-black"}` chooses included faces for the bilingual film heading. Check coverage in both languages. This changes the programme page only. It cannot change the encoded titles in a movie.
 - Optional top-level `looks` can link existing title movies, e.g. `{"press":{"wide":"titles/press.mp4","tall":{"movie":"titles/tall.mp4","source":"titles/source.zip"}}}`. Include `review` alongside `movie` for a separate review page. Those links disappear while trying custom copy.
 - Optional top-level `resources` is an array of objects with `name`, `zh`, `description`, `detail` and `file`. Use it for local direction boards, action studies or other supporting pages. It appears below the director's notes in the film section.
 

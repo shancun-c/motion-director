@@ -25,6 +25,7 @@
   const menu=()=>[
     ...(media.films.length?[["films",text("放映室","Films"),media.films.length]]:[]),
     ["looks",text("视觉风格","Styles"),Object.keys(styles).length],
+    ["type",text("试字","Type"),Object.keys(MD_LIBRARY.typebook.faces).length],
     ["library",text("动效库","Motion"),catalog.components.length],
     ["sounds",text("声音","Sounds"),sounds.length]
   ];
@@ -71,6 +72,15 @@
   function headline(zh,en,no,aside=""){
     return '<section class="heading"><div><span class="kicker">'+no+'</span><h1>'+text(zh,en)+'</h1></div>'+aside+'</section>';
   }
+  function monitor(label){
+    return '<div class="monitor"><div class="viewer"><canvas aria-label="'+h(label)+
+      '"></canvas></div><div class="transport">'+button("go",text("播放","Play"),"play")+
+      button("back",text("上一帧","Previous frame"),"step")+button("next",text("下一帧","Next frame"),"step")+
+      '<input type="range" min="0" value="0" step="1" class="position" aria-label="'+text("定位帧","Frame")+'">'+
+      '<output class="timecode"></output>'+button("volume",text("声音","Audio"),"mute")+button("reset",text("重播","Replay"),"reset")+
+      '</div></div>';
+  }
+  const glNeeded=()=>text("这个画面需要 WebGL 2","This scene needs WebGL 2");
   function stopMedia(){
     clearTimeout(timer);
     MDPlayer.haltPreview();
@@ -113,7 +123,20 @@
         '<button class="underline" id="clear">'+text("清除筛选","Clear filters")+'</button></div>';
       $("#clear").onclick=()=>{filters.library="";search="";browse();};
     }
-    grid.querySelectorAll(".tile").forEach((button,i)=>MDPlayer.card(button,list[i],tall));
+    grid.querySelectorAll(".tile").forEach((button,i)=>{
+      const item=list[i];
+      if(!MDPlayer.available(item.id)){
+        button.removeAttribute("href");
+        button.querySelector(".art").innerHTML='<span class="no-gl">'+glNeeded()+'</span>';
+        return;
+      }
+      MDPlayer.card(button,item,tall);
+      if(looks&&MDPlayer.types(item).missing.length){
+        const warning=document.createElement("small");
+        warning.textContent=text("含系统字体","Uses system type");
+        button.querySelector(".caption").append(warning);
+      }
+    });
     const results=$("#results");
     if(results)results.textContent=count(list.length);
   }
@@ -137,7 +160,7 @@
     if(looks){
       page.innerHTML=headline("视觉风格","Style studies",text("方向试排","TYPE TEST"),switchHTML)+
         '<div class="tools titles"><label>'+text("主标题","Title")+'<input id="copy" type="text" maxlength="80" value="'+h(copy.title)+
-        '" placeholder="'+text("输入同一标题比较六种风格","Test a title across all styles")+'"></label>'+
+        '" placeholder="'+text("输入同一标题比较各个风格","Test a title across all styles")+'"></label>'+
         '<label>'+text("副标题","Subtitle")+'<input id="sub" type="text" maxlength="70" value="'+h(copy.subtitle)+
         '" placeholder="'+text("选填","Optional")+'"></label>'+
         '<button class="bare" id="restore">'+icon("reset")+text("还原","Reset")+'</button></div><section id="grid"></section>';
@@ -190,6 +213,7 @@
   function showDetail(id,orient=formats[tab]){
     const item=items(tab).find(x=>x.id===id);
     if(!item){location.hash=tab;return;}
+    if(!MDPlayer.available(id)){notice(glNeeded());location.hash=tab;return;}
     MDPlayer.haltPreview();
     deck?.clear();
     const tall=orient,look=tab==="looks",t=MD.styles.get(look?id:item.style);
@@ -197,6 +221,7 @@
     const help=text("复制调用语","Copy prompt"),code=text("复制命令","Copy command");
     const section=(label,body)=>'<div><dt>'+label+'</dt><dd>'+h(body)+'</dd></div>';
     const info=look?[
+      section(text("用字","Type"),MDTypography.summary(item,text)),
       section(text("构图","Layout"),text(t.layout,t.grid)),
       section(text("运动","Motion"),text(t.rhythm,t.motion)),
       section(text("转场","Transition"),text(t.transition,t.cut)),
@@ -213,24 +238,20 @@
     dialog.className=tall?"vertical":"";
     dialog.innerHTML='<div class="dbar"><span class="ref">'+h(id)+'</span>'+switcher(tall)+
       button("close",text("关闭","Close"),"close")+'</div>'+
-      '<div class="detail-body"><div class="monitor"><div class="viewer"><canvas aria-label="'+h(name(item))+
-      '"></canvas></div><div class="transport">'+button("go",text("播放","Play"),"play")+
-      button("back",text("上一帧","Previous frame"),"step")+button("next",text("下一帧","Next frame"),"step")+
-      '<input type="range" min="0" value="0" step="1" class="position" aria-label="'+text("定位帧","Frame")+'">'+
-      '<output class="timecode"></output>'+button("volume",text("声音","Audio"),"mute")+button("reset",text("重播","Replay"),"reset")+
-      '</div></div><div class="notes"><h2 id="detail-title">'+h(name(item))+'</h2><p>'+h(short(item))+'</p>'+
+      '<div class="detail-body">'+monitor(name(item))+'<div class="notes"><h2 id="detail-title">'+h(name(item))+'</h2><p>'+h(short(item))+'</p>'+
       (look?'<div class="palette">'+[t.paper,t.ink,t.accent,t.second].map(a=>'<button data-color="'+a+
         '" title="'+text("复制颜色","Copy color")+'"><i style="background:'+a+'"></i>'+a+'</button>').join("")+'</div>':"")+
       '<dl class="'+(look?'':'parameters')+'">'+info+'</dl><div class="action-row">'+
       '<button id="prompt" class="dark">'+icon("copy")+help+'</button>'+
       '<button class="still bare">'+icon("save")+'PNG</button>'+
+      (look?'<a id="proof-type" class="bare" href="#type/'+item.id+'">'+text("在这一帧试字","Try other type")+icon("link")+'</a>':"")+
       (movie?'<a href="'+h(movie)+'" target="_blank" rel="noopener">'+icon("link")+'MP4</a>':"")+
       (proof?.source?'<a href="'+h(proof.source)+'" download>'+icon("save")+text("源码包","Source ZIP")+'</a>':"")+
       (proof?.review?'<a href="'+h(proof.review)+'" target="_blank" rel="noopener">'+icon("link")+text("审片台","Review")+'</a>':"")+
       '</div><details><summary>'+text("工程命令与示例","Project command and example")+'</summary>'+
       '<pre>'+h(cmd)+'</pre><button id="command" class="bare">'+icon("copy")+code+'</button>'+
       (item.code?'<pre class="source" tabindex="0">'+h(item.code)+'</pre><button id="source" class="bare">'+icon("copy")+
-        text("复制代码","Copy JS")+'</button>':'<p class="font-list">'+text("主字族","Display font")+'<br>'+h(t.display)+'</p>')+
+        text("复制代码","Copy JS")+'</button>':'<p class="font-list">'+h(MDTypography.summary(item,text))+'</p>')+
       '</details></div></div>';
     if(!dialog.open)dialog.showModal();
     document.body.classList.add("reading");
@@ -247,6 +268,7 @@
     $("#command").onclick=()=>copyText(cmd);
     if(item.code)$("#source").onclick=()=>copyText(item.code);
     deck=MDPlayer.inspect(dialog,item,tall,{text,icon,notice});
+    if(look)$("#proof-type").onclick=()=>MDTypography.set(item,tall,deck.frame);
   }
   function closeDetail(){
     if(!dialog.open)return;
@@ -345,6 +367,14 @@
       '</section>';
   }
 
+  function filmTitle(film,lang,tag){
+    const id=film.titleFonts?.[lang],value=lang==="zh"?film.zh:film.name;
+    const face=id&&!MD_TYPE.unavailable?MD_LIBRARY.typebook.faces[id]:null;
+    const style=face?' data-face="'+h(id)+'" style="font-family:'+h(MD_TYPE.stack(id))+
+      ';font-weight:'+face.weight+'"':"";
+    return '<'+tag+' lang="'+(lang==="zh"?"zh-Hans":"en")+'"'+style+'>'+h(value)+'</'+tag+'>';
+  }
+
   function screen(resume){
     const list=media.films,film=list[filmIndex];
     const view=film.versions[version];
@@ -371,8 +401,8 @@
           h(name(part))+'</span></button>';
       }).join("")+'</div></div>'+
       '<div class="film-info"><div class="strip-head"><span class="kicker">'+count(filmIndex+1)+' / '+count(list.length)+
-      '</span><span>'+h(text(film.category,film.genre))+'</span></div><div class="synopsis"><h1>'+h(name(film))+'</h1>'+
-      (film.name!==film.zh?'<i>'+h(text(film.name,film.zh))+'</i>':"")+'<p>'+h(short(film))+'</p></div>'+
+      '</span><span>'+h(text(film.category,film.genre))+'</span></div><div class="synopsis">'+filmTitle(film,locale,"h1")+
+      (film.name!==film.zh?filmTitle(film,text("en","zh"),"i"):"")+'<p>'+h(short(film))+'</p></div>'+
       '<div class="access"><div class="metrics">'+metrics+'</div><div class="action-row"><a class="dark" href="'+h(view.movie)+
       '" target="_blank" rel="noopener">'+text("打开成片","Open MP4")+icon("link")+'</a>'+choices+'</div>'+
       '<div class="film-links">'+Object.entries(titles).filter(([k])=>view[k]).map(([k,label])=>
@@ -443,7 +473,7 @@
     const versionChanged=next==="films" && version!==requested;
     const detailId=(next==="looks"||next==="library")?sub:"";
     if(!detailId || changed || force)closeDetail();
-    if(changed || force || filmChanged || versionChanged){
+    if(changed || force || filmChanged || versionChanged || next==="type"){
       const previous=page.querySelector("video");
       const resume=!changed && !filmChanged && previous?.controls && !previous.ended
         ? {time:previous.currentTime,playing:!previous.paused}:null;
@@ -454,6 +484,8 @@
       header();
       if(tab==="films")screen(resume);
       else if(tab==="sounds")soundBank();
+      else if(tab==="type")deck=MDTypography.open(page,sub,{text,h,q,name,notice,icon,button,copyText,
+        headline,switcher,monitor,glNeeded});
       else browse();
       if(changed || filmChanged)scrollTo(0,0);
     }
@@ -463,6 +495,11 @@
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){deck?.pause();voice?.pause();page.querySelector("video")?.pause();MDPlayer.haltPreview();}
   });
-  window.addEventListener("hashchange",()=>route());
-  route();
+  MD_TYPE.ready.catch(error=>{
+    MD_TYPE.unavailable=true;
+    notice(error.message);
+  }).then(()=>{
+    window.addEventListener("hashchange",()=>route());
+    route();
+  });
 })();

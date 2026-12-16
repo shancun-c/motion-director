@@ -1,0 +1,5 @@
+# The font receipts hash the original OFL notices, including line endings and spaces.
+/skills/motion-director/assets/typebook/faces/*.txt -text whitespace=-blank-at-eol
+/examples/upwind/type/*.txt -text whitespace=-blank-at-eol
+/examples/homeward/type/*.txt -text whitespace=-blank-at-eol
+/examples/signal/type/*.txt -text whitespace=-blank-at-eol

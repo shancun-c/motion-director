@@ -1,4 +1,4 @@
-"""Prepare optional project-local typefaces. Only projects with plan.fonts load fontTools."""
+"""Prepare local typefaces. Only custom OpenType files need fontTools."""
 from base64 import b64encode
 from hashlib import sha256
 from io import BytesIO
@@ -8,6 +8,7 @@ from shutil import copyfile
 from struct import error as StructError
 
 from qc_layout import require
+import typebook
 
 
 def local(source,name,extensions):
@@ -38,7 +39,7 @@ def declarations(plan,source):
                     r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]",key,re.I),
                 "Use unique portable ASCII font IDs starting with a letter")
         names.add(key.lower())
-        local(source,face.get("file"),{".ttf",".otf"})
+        local(source,face.get("file"),{".ttf",".otf",".woff2"})
         if "notice" in face:
             local(source,face["notice"],{".txt",".md"})
         roles=face.get("roles",[])
@@ -71,13 +72,25 @@ def ranges(points):
 
 
 def examine(face,payload):
+    key=face["id"]
+    digest=sha256(payload).hexdigest()
+    require(face.get("sha256",digest)==digest,f"Font bytes changed for {key}")
+    # The signed-off kit ships with its coverage map. This fast path only matches
+    # the actual bytes. Custom editions still parse and verify the OpenType tables.
+    known=next((r for r in typebook.read("faces").values() if r["sha256"]==digest),None)
+    if known is not None:
+        text=face.get("required","")
+        require(typebook.covers(known,text),f"Font {key} is missing required characters")
+        meta={name:known[name] for name in ("family","embedding_flags","mapped","weight","style")}
+        meta.update(id=key,sha256=digest,roles=face.get("roles",[]),strict=face.get("strict",True),
+                    credit=face.get("credit",""),weight=face.get("weight",meta["weight"]),
+                    style=face.get("style",meta["style"]))
+        return meta,known["ranges"]
+    require(not payload.startswith(b"wOF2"), "Only the bundled WOFF2 editions are supported")
     try:
         from fontTools.ttLib import TTFont, TTLibError
     except ImportError as exc:
         raise ValueError("Custom type requires fontTools. Install scripts/font-requirements.txt.") from exc
-    key=face["id"]
-    digest=sha256(payload).hexdigest()
-    require(face.get("sha256",digest)==digest,f"Font bytes changed for {key}")
     require(payload.startswith((b"\x00\x01\x00\x00",b"OTTO",b"true")),
             f"Supply one standalone TTF or OTF font for {key}")
     try:

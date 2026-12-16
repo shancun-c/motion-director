@@ -20,6 +20,10 @@ const pup=createRequire(path.resolve(tools,"package.json"))("puppeteer-core");
       return {count:p.reduce((s,it)=>s+it.layout.frames.length,0),
         flagged:p.reduce((s,it)=>s+it.layout.frames.filter(({frame})=>it.warnings.some(w=>w.frame<=frame&&w.end_frame>frame)).length,0)};
     });
+    if(await page.evaluate(()=>MD_PROOFS.typeComparison)){
+      assert.equal(await page.$$eval(".art",all=>all.length),await page.evaluate(()=>MD_PROOFS.items.length));
+      await page.select("#pick","");
+    }
     if(snapshots) fs.mkdirSync(snapshots,{recursive:true});
     for(const width of [1280,360]){
       await page.setViewport({width,height:850});
@@ -34,6 +38,26 @@ const pup=createRequire(path.resolve(tools,"package.json"))("puppeteer-core");
       assert.deepEqual(shape,[width,count,true]);
       if(snapshots)await page.screenshot({path:path.join(snapshots,width+".jpg"),quality:89,type:"jpeg",fullPage:true});
       await page.click("#lang");
+    }
+    if(await page.evaluate(()=>MD_PROOFS.typeComparison)){
+      for(const width of [1280,320]){
+        await page.setViewport({width,height:850});
+        const targets=await page.$$eval("#pick option",all=>all.slice(1).map(e=>e.value));
+        assert.ok(targets.length);
+        for(const choice of targets){
+          await page.select("#pick",choice);
+          const view=await page.evaluate(()=>({
+            matches:[...document.querySelectorAll(".art")].map(a=>a.hash),
+            count:MD_PROOFS.items.length, width:document.body.scrollWidth
+          }));
+          assert.deepEqual(view.matches,Array(view.count).fill("#frame="+choice));
+          assert.equal(view.width,width);
+        }
+        await page.click("#lang");
+        assert.equal(await page.$eval("#pick",e=>e.value),targets.at(-1));
+        await page.select("#pick","");
+        assert.equal(await page.$$eval(".art",all=>all.length), count);
+      }
     }
     await page.click("#safe");
     await page.click("#boxes");

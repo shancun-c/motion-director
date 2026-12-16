@@ -18,7 +18,7 @@ Every package has `README.md`, `source/`, a file manifest and a license for the 
 python3 "$SKILL/scripts/handoff.py" pack island --include-media --out island-with-inputs.zip
 ```
 
-[Local type](studio.md#local-type) goes into both the editable project and its preview. Confirm font embedding and file redistribution terms separately. A font notice in the manifest records the supplied text and cannot grant permission. For restricted type deliver only a cleared master or use an authorized alternative, then recheck the layout.
+[Local type](studio.md#local-type) goes into both the editable project and its preview. A project using only unchanged [built-in faces](typography.md) with the exact supplied notices needs no extra media flag. Custom fonts, new subsets, external catalogue proofs and source media still require the explicit media option. Inspect the files before including them. Confirm font embedding and file redistribution terms separately. A font notice in the manifest records the supplied text and cannot grant permission. For restricted type deliver only a cleared master or use an authorized alternative, then recheck the layout.
 
 [镜头表工程](sequence.md)会带上 `source/edit.json` 和两个画幅用到的全部原件。修改镜头表后重新生成新工程，另行合并手改的画面和配乐。The source package keeps the recipe and both full takes, including the alternate orientation. Keep private or uncleared material outside even the unused tail of each clip.
 

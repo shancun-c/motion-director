@@ -210,7 +210,7 @@ def snapshot(spec, source, out):
     for track in (score or {}).get("tracks", []):
         add(track.get("file"), handoff.SOUND)
     for face in font_assets.declarations(plan, source):
-        add(face["file"], {".ttf", ".otf"})
+        add(face["file"], {".ttf", ".otf", ".woff2"})
         if "notice" in face:
             add(face["notice"], {".txt", ".md"})
     if "captions" in plan:

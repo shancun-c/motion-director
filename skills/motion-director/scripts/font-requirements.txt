@@ -1,2 +1,2 @@
-# Optional. Only needed when declaring local TTF or OTF faces in plan.fonts.
+# Optional. For external catalogue proofs, custom TTF/OTF files and extra characters.
 fonttools==4.62.1

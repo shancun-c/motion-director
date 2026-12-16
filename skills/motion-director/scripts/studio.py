@@ -16,13 +16,14 @@ from md_notice import include_notice
 import media
 import review
 import sound
+import typebook
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / "assets" / "studio"
 LOOKS = STUDIO.parent / "looks"
 TOOLCHAIN = STUDIO.parent / "toolchain"
 RUNTIME = ("core.js", "styles.js", "audio.js", "charts.js", "effects.js", "moves.js",
-           "shapes.js", "surface.js", "type.js", "ui.js")
+           "shapes.js", "veiltail.js", "surface.js", "optics.js", "type.js", "ui.js")
 BROWSER_ENV = "HYPERFRAMES_BROWSER_PATH"
 
 
@@ -367,7 +368,7 @@ def render_project(args):
     print(movie)
 
 
-def new_project(args, *, announce=True):
+def new_project(args, *, announce=True, proof=None):
     """Copy the actual animated style into the project so it can be edited in place."""
     look = read(LOOKS/"index.json")[args.style]
     title = args.title if args.title is not None else look["title"]
@@ -388,10 +389,19 @@ def new_project(args, *, announce=True):
     }
     if look.get("holds"):
         plan["qc"]["holds"] = look["holds"]
+    spacing = {role: value for role, value in (("display",getattr(args,"title_tracking",None)),
+                                               ("sans",getattr(args,"subtitle_tracking",None)))
+               if value is not None}
+    files, warnings = typebook.attach(plan, getattr(args, "type_pair", "auto"), getattr(args, "font_dir", None),
+                                      display=getattr(args, "title_font", None),
+                                      sans=getattr(args, "subtitle_font", None), spacing=spacing, proof=proof)
+    for warning in warnings:
+        print(warning, file=sys.stderr)
     review.timeline(plan)
     scene = (LOOKS/(args.style+".js")).read_text(encoding="utf-8")
     scene += f'\nglobalThis.drawFrame=MD.looks.get("{args.style}");\n'
     args.source.mkdir(parents=True, exist_ok=False)
+    typebook.write_files(args.source, files)
     write(args.source/"plan.json", dump(plan))
     write(args.source/"score.json", dump(look["score"]))
     write(args.source/"scene.js", scene)
@@ -412,6 +422,14 @@ def main():
     new.add_argument("--subtitle", help="Optional second line")
     new.add_argument("--style", default="alloy",
                      choices=list(read(LOOKS/"index.json")))
+    new.add_argument("--type-pair", choices=["auto", "system", *typebook.read("pairs")],
+                     default="auto", help="Match this style, use system type or request a specific pairing")
+    new.add_argument("--title-font", choices=list(typebook.read("faces")), help="Override the display typeface")
+    new.add_argument("--subtitle-font", choices=list(typebook.read("faces")), help="Override the smaller typeface")
+    for field in ("title","subtitle"):
+        new.add_argument("--"+field+"-tracking", type=float, metavar="EM",
+                         help=f"Override {field} letter spacing (-0.08 to 0.30 em)")
+    new.add_argument("--font-dir", type=Path, help="Original faces retrieved with typebook.py fetch")
     new.add_argument("--portrait", action="store_true")
     for command, description in (("doctor","Check local renderer prerequisites"),
                                  ("preview","Build a standalone player without Node.js"),

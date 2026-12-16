@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "title": "洄游 · Homeward",
+  "notes": "A minor pentatonic figure passes from one shore to the other. Leave the first touch and the seal exposed.",
+  "targetLufs": -18.5, "ceilingDb": -2.25, "room": 0.52, "fadeOut": 24,
+  "events": [
+    {"at":0,"sound":"wind","pitch":114,"frames":94,"gainDb":-24,"toPan":-0.4,"role":"effect"},
+    {"at":1,"sound":"felt","pitch":["E3","B3"],"frames":54,"gainDb":-8,"pan":0.2},
+    {"at":7,"sound":"pluck","pitch":"E4","frames":27,"gainDb":-11,"pan":0.1},
+    {"at":12,"sound":"ceramic","pitch":"B4","frames":18,"gainDb":-15,"reverse":true,"toPan":-0.29},
+
+    {"id":"drop","at":30,"sound":"drop","pitch":1240,"gainDb":-3,"room":0.41,"pan":-0.3,"role":"effect"},
+    {"at":32,"sound":"felt","pitch":["E2","E3","B3"],"frames":108,"gainDb":-1},
+    {"at":35,"sound":"bow","pitch":"E3","frames":88,"gainDb":-12,"pan":-0.25,"toPan":0.14},
+    {"at":41,"sound":"pad","pitch":["B3","G4"],"frames":101,"gainDb":-13,"pan":0.16},
+    {"at":49,"sound":"pluck","pitch":"B3","gainDb":-3,"pan":-0.32,"frames":49},
+    {"at":68,"sound":"pluck","pitch":"D4","gainDb":-5,"pan":-0.07,"frames":62},
+    {"at":80,"sound":"pluck","pitch":"E4","gainDb":-2,"pan":0.22,"frames":59},
+    {"at":82,"sound":"ceramic","pitch":"E5","gainDb":-12,"pan":0.19,"frames":66},
+    {"at":91,"sound":"wind","pitch":177,"frames":97,"gainDb":-20,"pan":-0.72,"toPan":0.68,"role":"effect"},
+
+    {"at":112,"sound":"ceramic","pitch":"G5","frames":52,"gainDb":-4,"pan":-0.46},
+    {"at":112,"sound":"felt","pitch":["G2","D3","A3","B3"],"frames":89,"gainDb":-1},
+    {"at":119,"sound":"pluck","pitch":"D4","frames":43,"gainDb":-4,"pan":-0.2},
+    {"id":"gold","at":129,"sound":"pluck","pitch":"G4","frames":39,"gainDb":-3,"pan":0.12},
+    {"at":136,"sound":"pluck","pitch":"B4","frames":33,"gainDb":-5,"pan":0.34},
+    {"at":147,"sound":"drop","pitch":1438,"frames":14,"gainDb":-17,"pan":0.65,"seed":4,"role":"effect"},
+
+    {"id":"moon","at":163,"sound":"ceramic","pitch":"A4","frames":95,"gainDb":0,"room":0.81},
+    {"at":163,"sound":"felt","pitch":["A2","E3","B3"],"frames":111,"gainDb":-2},
+    {"at":164,"sound":"pad","pitch":["A3","E4"],"frames":102,"gainDb":-13,"pan":0.2},
+    {"at":167,"sound":"bow","pitch":"A2","frames":85,"gainDb":-12,"pan":-0.12},
+    {"at":194,"sound":"felt","pitch":"G4","frames":66,"gainDb":-8,"pan":-0.2},
+    {"at":210,"sound":"felt","pitch":"E4","frames":57,"gainDb":-6,"pan":-0.13},
+
+    {"id":"turn","at":225,"sound":"pluck","pitch":"B3","frames":64,"gainDb":0,"pan":0.22},
+    {"at":226,"sound":"felt","pitch":["B2","D3","A3"],"frames":103,"gainDb":0},
+    {"at":228,"sound":"bow","pitch":"B2","frames":105,"gainDb":-11,"pan":0.26,"toPan":-0.1},
+    {"at":252,"sound":"pluck","pitch":"D4","frames":55,"gainDb":-4,"pan":0.1},
+    {"at":261,"sound":"pluck","pitch":"E4","frames":55,"gainDb":-4,"pan":-0.17},
+    {"at":276,"sound":"drop","pitch":"B5","gainDb":-9,"pan":-0.44,"seed":57,"role":"effect"},
+    {"at":277,"sound":"felt","pitch":["E2","B3","G4"],"frames":74,"gainDb":-1},
+    {"at":279,"sound":"pad","pitch":["E3","G3","B3"],"frames":105,"gainDb":-12,"pan":0.16},
+
+    {"id":"brush","at":309,"sound":"pluck","pitch":"D4","frames":65,"gainDb":-1,"pan":-0.22},
+    {"at":310,"sound":"brush","pitch":890,"frames":11,"gainDb":-20,"pan":-0.27,"role":"effect"},
+    {"at":320,"sound":"felt","pitch":["G2","D3","B3"],"frames":85,"gainDb":-3},
+    {"at":323,"sound":"paper","pitch":210,"frames":13,"gainDb":-24,"pan":-0.13,"role":"effect"},
+    {"id":"second","at":343,"sound":"pluck","pitch":"B3","frames":58,"gainDb":0,"pan":0.17},
+    {"at":344,"sound":"brush","pitch":1220,"frames":8,"gainDb":-21,"pan":0.24,"role":"effect"},
+    {"at":355,"sound":"bow","pitch":"D3","frames":55,"gainDb":-13,"pan":0.15},
+    {"at":359,"sound":"pluck","pitch":"A3","frames":40,"gainDb":-5,"pan":0.14},
+    {"at":367,"sound":"felt","pitch":["D3","A3","E4"],"frames":28,"reverse":true,"gainDb":-9,"room":0.21},
+    {"at":374,"sound":"paper","pitch":173,"frames":15,"gainDb":-26,"pan":0.17,"role":"effect"},
+
+    {"id":"seal","at":393,"sound":"ink","pitch":176,"gainDb":-1.8,"pan":0.1,"room":0.16,"role":"effect"},
+    {"at":397,"sound":"felt","pitch":["E2","E3","G3","B3","E4"],"frames":82,"gainDb":0},
+    {"at":394,"sound":"ceramic","pitch":"B4","frames":85,"gainDb":-5,"room":0.64,"pan":-0.17},
+    {"at":396,"sound":"pad","pitch":["E3","B3"],"frames":78,"gainDb":-12,"pan":0.11},
+    {"at":425,"sound":"pluck","pitch":"E4","frames":49,"gainDb":-4,"pan":0.29},
+    {"at":439,"sound":"drop","pitch":"B5","frames":12,"gainDb":-20,"seed":23,"pan":0.44,"role":"effect"}
+  ]
+}

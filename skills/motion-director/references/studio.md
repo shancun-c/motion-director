@@ -17,6 +17,8 @@ Open `preview-v1/preview.html`. Drag, use the left and right arrows or press Spa
 
 `studio.py new` creates one four-second title with editable `scene.js`, `plan.json` and `score.json`. Pick a [style or individual move](library.md). The title accepts up to two lines. Omit the subtitle when supplying a custom title to remove the built-in tagline. Rewrite the narrative, visual subject and score for a commission. Rebuild into a fresh directory after edits. Generated previews are replaceable.
 
+New titles pair the actual copy with the style's [type direction](typography.md). The font files and notices travel in `type/`. Compare `--type-pair system` against the default to isolate the change. Explicit `--title-font` and `--subtitle-font` take built-in IDs. An existing plan keeps its declarations.
+
 ## Local renderer
 
 Install Python, Node.js 22.19+ with npm, Chrome or Chromium, FFmpeg and ffprobe. The tested path used Node 22.22, Chrome and FFmpeg 8.1. Chrome must support Canvas 2D. WebGL 2 is needed only for shader projects.
@@ -42,6 +44,8 @@ python3 "$SKILL/scripts/boards.py" --projects island --step 15 \
 ```
 
 Open `choices/index.html` or `stills/index.html`. Click a sample to open the scene at its frame. Toggle the safe area, registered bounds or flagged samples. Use `--portrait` to request the tall composition and `--lang en` for the board interface. Generated directions are editable under `choices/source/<style>/`. To compare bespoke shots, pass one or more trusted project directories to `--projects`. Leave the title in each source plan. Default sampling includes every shot's first, middle and last frame. `--frames` selects exact absolute indices in every project and replaces regular sampling. Proofs use Chrome and puppeteer-core. They sample the source directly. Review encoded pictures separately.
+
+For one shot and several lettering choices, use [a fixed-frame type comparison](typography.md#compare-a-shot). Test one existing font ID on cloth, a surface or a custom scene with `--projects PROJECT --replace-font EXISTING_ID FIRST SECOND`. Each trial creates a separate editable copy of the declared project inputs.
 
 ## Export
 
@@ -117,7 +121,7 @@ globalThis.drawFrame = s => {
 
 ## Local type
 
-For cleared, project-local title or brand fonts install the optional parser in a project environment. The default Studio works without it.
+Read [type in motion](typography.md) for the bundled fonts. Their stored maps are matched by file digest. For custom TTF or OTF files, external catalogue trials and new subsets, install the optional parser in a project environment.
 
 ```sh
 python3 -m pip install -r "$SKILL/scripts/font-requirements.txt"
@@ -142,7 +146,7 @@ Add a `fonts` array to `plan.json`. This example uses the two files from the rep
 s.text("夜邮",s.w/2,680,{id:"title",font:s.font("post"),size:328,weight:400,align:"center"});
 ```
 
-- Use project-relative standalone TTF or OTF files. The build embeds the **entire file** in `font-info.js`. Every worker loads the binary before drawing frame zero. No font installation is required on the viewer’s Mac or PC. Confirm the right to embed it before previewing. For [editable delivery](handoff.md) also confirm redistribution rights. Keep the notice alongside it. This is independent of the license on the code.
+- Use project-relative standalone TTF or OTF files. The only supported WOFF2 files are the exact Chinese subsets in the installed set. The build embeds the **entire file** in `font-info.js`. Every worker loads the binary before drawing frame zero. No font installation is required on the viewer’s Mac or PC. Confirm the right to embed it before previewing. For [editable delivery](handoff.md) also confirm redistribution rights. Keep the notice alongside it. This is independent of the license on the code.
 - `id` must be unique, start with a letter and contain only ASCII letters, digits, dashes and underscores. Optional `roles` prepend this face to `s.theme.display`, `sans` or `mono`. Assign each role once. `s.font(id)` selects the family directly. Supply matching CSS `weight` and `italic` to text calls to avoid synthesized faces. The default face description uses the font's OS/2 metadata. For a different declared instance set a numeric `weight` and `style` of `normal` or `italic`. Verify variable axes visually.
 - A lowercase `sha256` pins the actual bytes. Inspect `fonts.json` for the digest, family, mappings and notice. `required` is always checked before drawing. `s.text` and `s.measure` also check the primary local face at the frame of use. A missing character stops the probe by default. Only when fallback is intended, set `strict` to `false` and inspect each `font_fallback` in the report. The fallback itself can vary between computers.
 - 字体预检只能判断 Unicode 映射。手写 Canvas、轮廓图、原片里的字不会自动登记。字形质量、繁简与地区字形、连字、变体、组合符号、实际选中的字重及最终像素仍需看成片。只给展示字分配 `display`，避免把片名专用字用于字幕和整段正文。

@@ -1,0 +1,104 @@
+{
+  "title":"Timbre 01 · Signal",
+  "width":1920, "height":1080, "fps":30, "audio":"required",
+  "style":"alloy", "modules":["recorder.js","splice.js"],
+  "shots":[
+    {"id":"poster","frames":36,"expect":"The printed name stands behind the object. Keep the edition clear."},
+    {"id":"switch","frames":33,"expect":"Rack in on the record key. Spring compression and LED at 54."},
+    {"id":"grille","frames":21,"expect":"Travel across the grille. See depth in the holes and a grazing strip of light."},
+    {"id":"listen","frames":121,"expect":"Catch a sound. Four attacks at 105, 126, 150, 177. Hold on the glass."},
+    {"id":"edit","frames":104,"expect":"Take 121 frames, keep [14,114). Both handles close. Drop the edges at 282."},
+    {"id":"signal","frames":100,"expect":"Four notes in space, their relative intervals unchanged. Rack the focus."},
+    {"id":"signature","frames":125,"expect":"From the same bundle, return to the device. The saved waveform and full name settle."}
+  ],
+  "qc":{
+    "strokes":"all",
+    "safe":[0.05,0.05,0.05,0.05],"min_text_px":35,
+    "loudness_lufs":[-20,-17],"max_true_peak_dbtp":-1.5,
+    "reads":[
+      {"id":"edition","text":"01","start":0,"end":36},
+      {"id":"phrase-0","text":"Catch","start":123,"end":168},
+      {"id":"phrase-1","text":"a sound.","start":130,"end":168},
+      {"id":"mode","text":"Trim","start":234,"end":282},
+      {"id":"span","text":"00:04.03","start":234,"end":282},
+      {"id":"left","text":"IN  00:00.47","start":246,"end":282},
+      {"id":"right","text":"OUT  00:03.80","start":264,"end":282},
+      {"id":"mode","text":"Cut 01","start":282,"end":298},
+      {"id":"span","text":"00:03.33","start":282,"end":298},
+      {"id":"name","text":"Timbre","start":477,"end":540},
+      {"id":"number","text":"01","start":470,"end":540},
+      {"id":"kind","text":"Pocket recorder","start":487,"end":540}
+    ],
+    "cues":[
+      {"id":"record","frame":54,"tolerance":3},
+      {"id":"first","frame":105,"tolerance":3},
+      {"id":"second","frame":126,"tolerance":3},
+      {"id":"third","frame":150,"tolerance":3},
+      {"id":"fourth","frame":177,"tolerance":3},
+      {"id":"glass","frame":211,"tolerance":3},
+      {"id":"in","frame":246,"tolerance":3},
+      {"id":"out","frame":264,"tolerance":3},
+      {"id":"splice","frame":282,"tolerance":3},
+      {"id":"reprise","frame":315,"tolerance":3},
+      {"id":"echo-two","frame":336,"tolerance":3},
+      {"id":"echo-three","frame":360,"tolerance":3},
+      {"id":"echo-four","frame":387,"tolerance":3},
+      {"id":"resolve","frame":450,"tolerance":3}
+    ],
+    "regions":[
+      {"id":"head","x":96,"y":411,"w":276,"h":230,"start":230,"end":246,"max_hold_frames":1},
+      {"id":"tail","x":1640,"y":411,"w":196,"h":230,"start":248,"end":264,"max_hold_frames":1}
+    ]
+  },
+  "portrait_qc":{
+    "safe":[0.05,0.05,0.05,0.065],
+    "regions":[
+      {"id":"head","x":38,"y":828,"w":194,"h":240,"start":230,"end":246,"max_hold_frames":1},
+      {"id":"tail","x":891,"y":828,"w":154,"h":240,"start":248,"end":264,"max_hold_frames":1}
+    ]
+  },
+  "fonts": [
+    {
+      "id": "space-bold",
+      "file": "type/space-bold.ttf",
+      "notice": "type/space-bold.txt",
+      "weight": 700,
+      "style": "normal",
+      "roles": [
+        "display"
+      ],
+      "strict": true,
+      "required": "Timbre Catch a sound. Trim Cut 01 REC LEVEL",
+      "credit": "SpaceGrotesk-Bold · SIL OFL 1.1 · https://github.com/floriankarsten/space-grotesk",
+      "sha256": "7209bbb75fc0f5c546a5f5773b0db74ffc6abf04c2148c1105cace5765a96bdb"
+    },
+    {
+      "id": "space-regular",
+      "file": "type/space-regular.ttf",
+      "notice": "type/space-regular.txt",
+      "weight": 400,
+      "style": "normal",
+      "roles": [
+        "sans"
+      ],
+      "strict": true,
+      "required": "01 Pocket recorder",
+      "credit": "SpaceGrotesk-Regular · SIL OFL 1.1 · https://github.com/floriankarsten/space-grotesk",
+      "sha256": "5ede28c4425f3fe4830c8f4754b39e9a87a93d0c3baa5e0a9924532aaa8a98bd"
+    },
+    {
+      "id": "kode",
+      "file": "type/kode.ttf",
+      "notice": "type/kode.txt",
+      "weight": 400,
+      "style": "normal",
+      "roles": [
+        "mono"
+      ],
+      "strict": true,
+      "required": "0123456789 .:− IN OUT SAVED REC ARMED TAKE CUT dB kHz bit",
+      "credit": "KodeMono-Regular · SIL OFL 1.1 · https://github.com/isaozler/kode-mono",
+      "sha256": "85a2cd5924d20e0171780f8e6204a2aeb109497b7d052ef2a717f15fe4f6cf2b"
+    }
+  ]
+}

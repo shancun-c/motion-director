@@ -1,0 +1,105 @@
+{
+  "title": "逐风",
+  "subtitle": "UPWIND",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "required",
+  "style": "press",
+  "modules": [
+    "ink.js",
+    "cloth.js",
+    "regatta.js",
+    "sky.js"
+  ],
+  "shots": [
+    {"id":"standard","frames":60,"expect":"Open on the whole name. The breeze folds ink and ground together."},
+    {"id":"eyelet","frames":30,"expect":"Cut in to the halyard, the link and its cast shadow."},
+    {"id":"track","frames":30,"expect":"Follow the triangular strokes of the first character, then cut to orange."},
+    {"id":"number","frames":30,"expect":"The orange field opens up to the racing number."},
+    {"id":"parade","frames":30,"expect":"Keep the named pennant in the middle, in both formats."},
+    {"id":"emblem","frames":30,"expect":"Move onto the cream emblem. Match mast and hull to the next shot."},
+    {"id":"launch","frames":60,"expect":"Bring the mark into daylight and come round the bow of number 27."},
+    {"id":"race","frames":75,"expect":"Climb over all three wakes. The stripes in the flag wipe the sea away."},
+    {"id":"finish","frames":105,"expect":"Fold the stripes back. Keep the name dry while the yacht sails on."}
+  ],
+  "fonts": [
+    {
+      "id": "thorn",
+      "file": "type/thorn.woff2",
+      "notice": "type/thorn.txt",
+      "weight": 400,
+      "style": "normal",
+      "roles": [
+        "display"
+      ],
+      "strict": true,
+      "required": "逐风",
+      "credit": "铁蒺藜体 · SIL OFL 1.1 · https://github.com/Buernia/Tiejili · renamed subset",
+      "sha256": "7b4e18058fc473514e87c3c9df8789cf3930baceef4f46fc910ca8a79071f21c"
+    },
+    {
+      "id": "public-black",
+      "file": "type/public-black.ttf",
+      "notice": "type/public-black.txt",
+      "weight": 900,
+      "style": "normal",
+      "roles": [
+        "sans"
+      ],
+      "strict": true,
+      "required": "UPWIND 270836",
+      "credit": "PublicSans-Black · SIL OFL 1.1 · https://github.com/uswds/public-sans",
+      "sha256": "1c6a90b862b10c5c07177d243cbf7df4b6d68236221029fa0f75897c3a9bb30d"
+    },
+    {
+      "id": "kode",
+      "file": "type/kode.ttf",
+      "notice": "type/kode.txt",
+      "weight": 400,
+      "style": "normal",
+      "roles": [
+        "mono"
+      ],
+      "strict": true,
+      "required": "SAIL WEEK",
+      "credit": "KodeMono-Regular · SIL OFL 1.1 · https://github.com/isaozler/kode-mono",
+      "sha256": "85a2cd5924d20e0171780f8e6204a2aeb109497b7d052ef2a717f15fe4f6cf2b"
+    }
+  ],
+  "qc": {
+    "strokes": "all",
+    "min_text_px": 38,
+    "safe": [
+      0.05,
+      0.05,
+      0.05,
+      0.05
+    ],
+    "loudness_lufs": [
+      -20,
+      -17
+    ],
+    "max_true_peak_dbtp": -1.5,
+    "reads": [
+      {"id":"name","text":"逐风","start":374,"end":450},
+      {"id":"latin","text":"UPWIND","start":374,"end":450},
+      {"id":"event","text":"SAIL WEEK","start":380,"end":450}
+    ],
+    "cues": [
+      {"id":"lift","frame":30,"tolerance":3},
+      {"id":"snap","frame":60,"tolerance":3},
+      {"id":"cross","frame":90,"tolerance":3},
+      {"id":"number","frame":120,"tolerance":3},
+      {"id":"fleet","frame":150,"tolerance":3},
+      {"id":"mark","frame":180,"tolerance":3},
+      {"id":"launch","frame":210,"tolerance":3},
+      {"id":"bow","frame":240,"tolerance":3},
+      {"id":"race","frame":270,"tolerance":3},
+      {"id":"wipe","frame":330,"tolerance":3},
+      {"id":"badge","frame":345,"tolerance":3},
+      {"id":"letters","frame":351,"tolerance":3},
+      {"id":"horizon","frame":375,"tolerance":3}
+    ]
+  }
+}

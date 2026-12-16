@@ -1,4 +1,38 @@
 {
+  "current": {
+    "title": "洄游", "subtitle": "HOMEWARD",
+    "expect": "One turn of the two fish opens a clear pool around the name.",
+    "score": {
+      "version": 1, "room": 0.52, "fadeOut": 16,
+      "events": [
+        {"at":0,"sound":"pad","pitch":["A2","E3"],"frames":105,"gainDb":-10,"pan":0.12},
+        {"at":0,"sound":"drop","pitch":"E5","frames":14,"gainDb":-8,"pan":-0.24},
+        {"at":1,"sound":"pluck","pitch":"A3","frames":51,"gainDb":-2,"pan":-0.22},
+        {"at":11,"sound":"felt","pitch":"E4","frames":69,"gainDb":-6,"pan":-0.07},
+        {"at":25,"sound":"bow","pitch":"D3","frames":87,"gainDb":-9,"toPan":0.25},
+        {"id":"turn","at":39,"sound":"ceramic","pitch":"B4","gainDb":-1,"frames":69,"room":0.66,"pan":0.17},
+        {"at":39,"sound":"felt","pitch":["D3","A3","E4"],"frames":77,"gainDb":-3},
+        {"at":67,"sound":"pluck","pitch":"F#4","frames":46,"gainDb":-5,"pan":-0.31},
+        {"at":79,"sound":"felt","pitch":"E4","frames":41,"gainDb":-4}
+      ]
+    }
+  },
+  "resonance": {
+    "title": "弦外之音", "subtitle": "RESONANCE",
+    "expect": "A strand comes into focus on the high note. The title settles in clear space.",
+    "score": {
+      "version": 1, "room": 0.54, "fadeOut": 19,
+      "events": [
+        {"at":0,"sound":"bow","pitch":"D2","frames":90,"gainDb":-4,"pan":-0.14},
+        {"at":1,"sound":"pad","pitch":["D3","A3","E4"],"frames":110,"gainDb":-8,"toPan":0.16},
+        {"at":13,"sound":"felt","pitch":"A4","frames":23,"gainDb":-6,"reverse":true,"pan":0.28},
+        {"id":"focus","at":36,"sound":"ceramic","pitch":"E5","gainDb":1,"frames":80,"room":0.72,"pan":-0.14},
+        {"at":36,"sound":"felt","pitch":["D3","A3","F#4"],"gainDb":2,"frames":77},
+        {"at":53,"sound":"pluck","pitch":"B4","frames":54,"gainDb":-5,"pan":0.2},
+        {"at":72,"sound":"felt","pitch":"A4","frames":48,"gainDb":-5,"room":0.69}
+      ]
+    }
+  },
   "alloy": {
     "title": "Forma", "subtitle": "Precision in motion",
     "expect": "A dial seats, ticks into position, then leaves room for the title.",

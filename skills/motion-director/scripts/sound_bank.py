@@ -27,6 +27,7 @@ BANK = {
     "room": Voice("Studio air", "室内底噪", "foley", 1.7, 810, "A quiet moving air bed for recorded material."),
     "paper": Voice("Paper turn", "翻纸", "foley", .55, 235, "Overlapping fibres and a page settling."),
     "ink": Voice("Ink stamp", "落印", "foley", .23, 195, "A padded knock against a desk and a dry lift."),
+    "drop": Voice("Water drop", "水滴", "foley", .42, 932, "A soft impact, a rising bubble tone and two tiny returns."),
     "rail": Voice("Rail joint", "轮轨", "foley", .7, 98, "Two axles crossing a joint. Shorten the event for a faster pair."),
     "wind": Voice("Winter wind", "风声", "foley", 3.2, 185, "A low gust with a wavering, higher band of air."),
     "kick": Voice("Low impact", "低频落点", "rhythm", .54, 55, "A compact downward pressure wave."),
@@ -237,6 +238,21 @@ def wind(out, hz, rng):
         out[i] = sin(pi * u) ** 1.3 * gust * (body + .14 * hiss)
 
 
+def drop(out, hz, rng):
+    """Water displaces a small pocket of air. Its short ring rises as the pocket closes."""
+    grain(out, rng, 0, round(.016 * RATE), .66, min(hz * 5, 9200))
+    ring(out, 0, hz, [(.24, .65, .014), (.47, .28, .009)], .68)
+    for start, ratio, level, decay in ((.009, 1., 1., .024), (.078, 1.78, .16, .016),
+                                       (.149, 2.25, .054, .009)):
+        position = round(start * RATE * rng.uniform(.94, 1.06))
+        tone = min(hz * ratio, RATE * .35)
+        for i in range(min(len(out) - position, round(8 * decay * RATE))):
+            t = i / RATE
+            phase = tau * tone * (t - .0026 * (1 - exp(-t * 47)))
+            envelope = min(1, 610 * t) * exp(-t / decay)
+            out[position + i] += level * envelope * sin(phase)
+
+
 def reed(out, hz, rng):
     """Pressure bends pitch slightly as the reed starts speaking."""
     phase, twin, air = 0., rng.uniform(.1, .8), 0.
@@ -263,6 +279,8 @@ def synth(sound, hz, samples, seed):
     rng = Random(seed)
     if sound == "pluck":
         pluck(out, hz, rng)
+    elif sound == "drop":
+        drop(out, hz, rng)
     elif sound == "rail":
         rail(out, hz, rng)
     elif sound == "wind":

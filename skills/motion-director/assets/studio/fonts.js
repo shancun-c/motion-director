@@ -24,10 +24,10 @@
     if(!stacks.has(id))throw Error("Unknown local font "+id);
     return stacks.get(id);
   }
-  function theme(base){
+  function theme(base,selection=faces){
     const result={...base};
-    for(const face of faces){
-      for(const role of face.roles)result[role]=stack(face.id)+", "+base[role];
+    for(const face of selection){
+      for(const role of face.roles??[])result[role]=stack(face.id)+", "+base[role];
     }
     return Object.freeze(result);
   }
@@ -60,5 +60,9 @@
     }
   }
   const stats=usage=>Array.from(usage,([id,row])=>({id,points:row.seen.size,missing:[...row.missing]}));
-  globalThis.MD_TYPE={ready,theme,stack,stats,check};
+  function covers(id,text){
+    const face=names.get(stack(id));
+    return Array.from(text).every(c=>"\n\r\t".includes(c)||contains(face.ranges,c.codePointAt(0)));
+  }
+  globalThis.MD_TYPE={ready,theme,stack,stats,check,covers};
 })();

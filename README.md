@@ -1,18 +1,28 @@
 # Motion Director
 
-[English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看九个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [安装与第一条短片](#开始制作) · [示例工程](#拆开看十二个工程) · [动效目录](skills/motion-director/references/library.md) · [更新记录](CHANGELOG.md)
 
 把一句创意、一段文案或已有素材交给 Codex，做成可修改的动态设计短片。你可以先选方向，也可以委托它完成分镜、画面、声音、横竖版和带时间码的审片记录。
 
-![首排是录音器、蓝色陶瓷装置与百分比图解。第二排是夜行列车、展览导览与两条价格路径。均取自实际导出。](docs/screening.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/premiere.jpg">
+  <source type="image/webp" srcset="docs/premiere.webp">
+  <img src="docs/premiere.jpg" alt="逐风的帆旗、洄游的双鱼题字和声迹的录音器。来自三部原创竖版短片。" width="100%">
+</picture>
 
-**0.2.0 开发版** · 33 个动效，6 套视觉方向，20 种合成音色。代码包包含工具和可重建的场景，影片与审片原图单独存放。已发布的 [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) 保留了早期 6 秒习作，功能与本页不同。
+[逐风](examples/upwind/README.md) · [洄游](examples/homeward/README.md) · [声迹](examples/signal/README.md)　上图剪自三条竖版成片。[看静帧](docs/premiere.jpg) · [看八款字印上同一面旗](docs/lettering.jpg) · [镜头与字体的设计取舍](docs/art-direction.md)
+
+**0.2.0 开发版** · 35 个动效，8 套视觉方向，15 款内置字体，21 种合成音色。代码包包含工具和可重建的场景，影片与审片原图单独存放。已发布的 [v0.1.0](https://github.com/shancun-c/motion-director/releases/tag/v0.1.0) 保留了早期 6 秒习作，功能与本页不同。
 
 ## 给 Codex 的委托
 
 **先选方向**
 
 > $motion-director 为播客《岛的声音》设计开场。用同一句标题试三种构图，每种给开头、变化点和落版各一帧。推荐一版，等我选定再继续。
+
+**在画面里选字**
+
+> $motion-director 用「游墨」为《洄游》做片头。保持双鱼、镜头和文案不动，比较手书、宋体和系统字。让我看到鱼尾最靠近题字的那一帧，再给一张竖版落版。
 
 **直接制作**
 
@@ -56,6 +66,12 @@ python3 "$SKILL/scripts/studio.py" preview island --out proof --short-side 540
 
 打开 `gallery/index.html` 试听音色、试排标题、搜索“波形”或复制组件提示词。打开 `proof/preview.html` 播放 4 秒片头，使用方向键逐帧检查。改 `island/scene.js` 的画面、`plan.json` 的分镜、`score.json` 的声音，换新的输出目录再看一版。
 
+### 在画面里试字
+
+在展厅点「试字」，输入自己的片名，拖到想比较的帧。主副标题可以分别换字体、调字距。按住 Shift 微调，点数值复位，随时可切回系统字对照。选定后复制建项命令。
+
+新片头根据风格和文案选字，连同字重、字距和许可写进工程。内置 8 款中文子集和 7 款拉丁字体。搜索 [free-font](https://github.com/jaywcjlove/free-font) 的 1,061 条目录记录可以离线完成，其他字体可逐款试排，使用前请核对原始许可。[选字、补字和已有工程换字](skills/motion-director/references/typography.md)涵盖完整流程。
+
 ### 导出与核对
 
 准备 Node.js 22.19+、npm、Chrome 或 Chromium、FFmpeg 和 ffprobe。`setup` 在新的项目目录安装锁定的依赖，首次需要下载。下次复用同一个 `TOOLS`，从 `doctor` 开始。工具版本和浏览器路径见 [Studio](skills/motion-director/references/studio.md#local-renderer)。
@@ -70,16 +86,19 @@ python3 "$SKILL/scripts/handoff.py" pack island --render wide --out island-wide.
 python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 ```
 
-1. 看 `wide/master.mp4` 和 `tall/master.mp4`，分别核对标题、主体、边距和声音。竖版需要作者给出独立构图，内置六个片头均有两种布局。
+1. 看 `wide/master.mp4` 和 `tall/master.mp4`，分别核对标题、主体、边距和声音。竖版需要作者给出独立构图，内置八个片头均有两种布局。
 2. 打开各自的 `review/index.html`，逐镜检查首、中、末帧和切口附近的连续帧。听完声音，在 `review/notes.md` 记录判断。程序只检查可观测的信号，`editorial_review` 始终留待审阅。
 3. 解压 `island-wide.zip`，检查 `source/` 和 `preview/preview.html`。示例命令只打包横版。竖版打包加 `--portrait --render tall`，另取文件名。带素材工程先读[交接规则](skills/motion-director/references/handoff.md)。
 
-## 拆开看九个工程
+## 拆开看十二个工程
 
 每个示例都有分镜、可编辑的画面与声音设计、重建方法和实际审片记录。需要上游影片的工程注明了制作顺序。
 
 | 工程 | 时长与画幅 | 值得拆开的镜头 |
 | --- | --- | --- |
+| [逐风](examples/upwind/README.md) | 15 秒 · 横竖 | 字和布一起弯折。让旗上的三角帆在下一帧驶入海面。 |
+| [洄游](examples/homeward/README.md) | 16 秒 · 横竖 | 从鱼吻的一滴墨游进月光。双鱼绕开手写题字与朱印。 |
+| [声迹 · Timbre 01](examples/signal/README.md) | 18 秒 · 横竖 | 四个音画出机身波形。裁切后，同一段旋律在光丝间重新响起。 |
 | [Timbre 01](examples/timbre/README.md) | 26 秒 · 横竖 | 用 WebGL 画一台录音器，跟着按键进入波形和裁切动作。 |
 | [青屿潮高](examples/plotter/README.md) | 18 秒 · 横竖 | 从两列 CSV 驱动绘图笔、音高和读数。时间间隔真实反映表格，遇到缺测就提笔。教学模拟。 |
 | [涨跌之间](examples/basis/README.md) | 24 秒 · 横竖 | 用方格解释 100 → 80 → 96，验证每一步的基数。教学模拟。 |
@@ -89,6 +108,14 @@ python3 "$SKILL/scripts/handoff.py" check island-wide.zip
 | [先高，还是先低？](examples/candles/README.md) | 19 秒 · 横 | 两条不同路径生成相同的 K 线。教学模拟，逐帧检查高低点。 |
 | [芽历](examples/yali/README.md) | 9.6 秒 · 竖 | 从四次快门展开植物相册，静音时仍能看懂功能。 |
 | [观察手记](examples/field-notes/README.md) | 16 秒 · 横 | 并排讲解两种画幅，局部放大框和原片逐帧对齐。 |
+
+从源码根目录重建前三部片的六个版本与可逐帧查看的放映室。先按上面的步骤准备 `TOOLS`，然后执行下列命令。初次需渲染六条 1080p 影片并保存审片原图。后续可以复用同一份渲染记录，代码或输入变化时请指定新目录。
+
+```sh
+python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out renders/screen
+```
+
+打开 `renders/screen/index.html`。点击导演手记回到指定帧，切换横竖版看构图变化。另见[早期作品选帧](docs/screening.jpg)。
 
 ## 按任务找工具
 

@@ -10,18 +10,20 @@ This development line covers direction, production, revision and delivery. Insta
 
 ### Added / 新增
 
+- **三部短片** · [逐风](examples/upwind/README.md)、[洄游](examples/homeward/README.md)、[声迹](examples/signal/README.md)。增加双鱼、光丝与水滴音色。A [screening room builder](tools/premiere.py) assembles six masters with shot notes and editable projects.
+- **画面试字** · [free-font](https://github.com/jaywcjlove/free-font) 离线索引、15 款内置字体、8 套双语搭配和指定帧换字。按需试排单个原件，记录文件摘要与许可。[Type in motion](skills/motion-director/references/typography.md) covers script selection, custom trials and the fixed-frame comparison.
 - **导演与分镜** · 六种委托模式。可比较同一标题的多个构图，也可按镜头采样，自选帧号并叠加安全框。Six request modes, live style boards, shot samples and framing overlays. See [direction](skills/motion-director/references/direction.md) and [boards](skills/motion-director/references/studio.md#proofs).
-- **动效与风格** · 八类 33 个组件、六套可改写的横竖片头。中英文检索、参数说明、示例代码、独立工程和可离线使用的互动展厅。Searchable components, six independently composed title treatments and a [bilingual gallery](skills/motion-director/references/library.md).
+- **动效与风格** · 八类 35 个组件、八套可改写的横竖片头。中英文检索、参数说明、示例代码、独立工程和可离线使用的互动展厅。Searchable components, eight independently composed title treatments and a [bilingual gallery](skills/motion-director/references/library.md).
 - **制作** · 按绝对帧绘制 Canvas 和 WebGL，支持本地字体、图像、视频、字幕、镜头表、单独竖版素材和取景轨迹。A [Studio](skills/motion-director/references/studio.md) for deterministic drawing and [shot-list editing](skills/motion-director/references/sequence.md) with picture and sound handles.
 - **CSV** · 从表格选取时间和读数两列，生成可编辑横竖短片。按实际时距绘图，缺口保留，支持从 MP4 复查曲线和读数。Build and [check a plotter film](skills/motion-director/references/series.md) from selected CSV observations.
 - **空间** · 可编辑的实体圆环装置，提供 CPU 与 Metal 两条渲染路径。A [procedural 3D rig](skills/motion-director/references/space.md) with moving cameras, cast shadows, focus, motion sampling and projected clearance checks.
-- **声音** · 20 种原创合成音色、节拍和帧定位、同期声、口播避让、浮点分轨、试听与 WAV 导出。Built-in synthesis, cue timing, ducking, [stem audition](skills/motion-director/references/sound.md#audition) and [pause-based alignment](skills/motion-director/references/takes.md) for supplied lines.
+- **声音** · 21 种原创合成音色、节拍和帧定位、同期声、口播避让、浮点分轨、试听与 WAV 导出。Built-in synthesis, cue timing, ducking, [stem audition](skills/motion-director/references/sound.md#audition) and [pause-based alignment](skills/motion-director/references/takes.md) for supplied lines.
 - **参考片** · 测量镜头边界候选、运动、色彩和声音落点，用原创新画面重演轨迹并复测。[Measure and reconstruct](skills/motion-director/references/study.md) a visible subject while separating measurements from interpretation.
 - **画面批注** · 在双语审片页上点选原图位置、记录意见。改稿后用批注定位前后帧，并排放大同一区域。Export [frame notes](skills/motion-director/references/review.md#frame-notes) bound to a master and carry them into a revision comparison.
 - **修订与交接** · 对比两版画面，按相同条件复查声音、笔画和受保护帧段。工程包附清单和摘要，可另做便携放映目录。[Compare and recheck](skills/motion-director/references/review.md#recheck-a-revision) cuts, verify [source packages](skills/motion-director/references/handoff.md) or export a [viewing edition](skills/motion-director/references/library.md#portable-screening).
 - **交付清单** · 批量核对放映目录。逐帧解码，比较审片 PNG 与对应帧，核对可编辑工程和已链接的预览。A [bilingual delivery index](skills/motion-director/references/handoff.md#delivery-index) with per-file digests, matched stills and links to flagged frames.
 - **安装与分发** · [本地打包](docs/verification.md#package-from-git)从已提交的源码生成安装包、源码包和可选放映包，附两种语言的离线下载页与文件校验值。The committed snapshot produces separate install, source and optional screening archives with bilingual offline instructions and SHA-256 checksums.
-- **示例** · [九组原创工程](README.md#拆开看九个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Nine worked productions cover product films, simulated charts, 3D, animated illustration and editing.
+- **示例** · [十二组原创工程](README.md#拆开看十二个工程)，含条件说明、镜头设计、重建步骤和制作反馈。Twelve worked productions cover product films, simulated charts, 3D, animated illustration and editing.
 
 ### Changed / 改进
 

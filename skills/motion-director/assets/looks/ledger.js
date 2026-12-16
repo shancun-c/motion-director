@@ -19,7 +19,7 @@ MD.look("ledger",s=>{
     s.rect(3,3,26,26,t.ink);
   });
   if(s.plan.subtitle) s.use("type.mask",{text:s.plan.subtitle,id:"section",x:margin+89,
-    y,size:tall?47:43,tracking:.04,font:t.display,weight:600,maxWidth:right-margin-100,
+    y,size:tall?47:43,...s.lettering("sans",{tracking:.04,font:t.display,weight:600}),maxWidth:right-margin-100,
     start:5,frames:21});
   const amount=tall?5:7;
   const span=tall?right-margin:w*.404;
@@ -74,7 +74,7 @@ MD.look("ledger",s=>{
     s.line(x,base+3,x,base+(i%13===0?27:14),t.ink,i%13===0?3:1.5);
   }
   const opts={size:tall?206:196,maxWidth:tall?right-margin:left-margin-48,
-    weight:700,font:t.display,tracking:-.032};
+    ...s.lettering("display",{weight:700,font:t.display,tracking:-.032})};
   const title=s.titleLines(s.plan.title,opts);
   const px=Math.min(title.size,title.lines.length===2?(tall?174:159):opts.size);
   const y0=(tall?604:626)-(title.lines.length-1)*px*.6;

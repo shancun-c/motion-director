@@ -16,7 +16,7 @@ class VoiceTests(unittest.TestCase):
         self.assertTrue(set(keys.split()).issubset(sound.BANK))
 
     def test_short_extreme_and_repeatable_notes(self):
-        for key in ("wind", "rail", "reed"):
+        for key in ("wind", "rail", "reed", "drop"):
             for hz, count in ((20, RATE // 240), (3200, RATE // 4)):
                 with self.subTest(key=key, hz=hz, count=count):
                     signal = synth(key, hz, count, 19)
@@ -26,6 +26,15 @@ class VoiceTests(unittest.TestCase):
                     self.assertAlmostEqual(max(map(abs, signal)), 1)
                     self.assertEqual(signal, synth(key, hz, count, 19))
                     self.assertNotEqual(signal, synth(key, hz, count, 20))
+
+    def test_drop_has_a_main_impact_followed_by_smaller_returns(self):
+        samples = synth("drop", 932, int(.42*RATE), 19)
+        def peak(a,b):
+            return max(map(abs, samples[int(a*RATE):int(b*RATE)]))
+        self.assertAlmostEqual(peak(0,.05),1)
+        self.assertGreater(peak(.07,.107),peak(.14,.18))
+        self.assertGreater(peak(.14,.18),peak(.24,.38))
+        self.assertLess(peak(.24,.38),.001)
 
     def test_both_axles_fit_the_selected_speed(self):
         for seconds in (.5, .9):
@@ -55,7 +64,7 @@ class VoiceTests(unittest.TestCase):
         self.assertGreater(projection(220), 5 * max(projection(207.65), projection(233.08)))
 
     def test_cues_keep_their_roles_under_speech(self):
-        events = [dict(at=0, sound=key) for key in ("reed", "wind", "rail")]
+        events = [dict(at=0, sound=key) for key in ("reed", "wind", "rail", "drop")]
         _, roles = sound.source_groups([], events)
         self.assertEqual(roles["music"], events[:1])
         self.assertEqual(roles["effect"], events[1:])

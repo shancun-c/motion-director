@@ -22,8 +22,8 @@ MD.look("phase",s=>{
     wave(.83,34,-1.47,5,647+44*t0,t.second);
     wave(.16,31,1.65,3,559-30*t0,t.accent);
   });
-  const opts={font:t.display,weight:600,size:tall?158:198,maxWidth:tall?606:1012,
-    align:"center",tracking:-.066};
+  const opts={...s.lettering("display",{font:t.display,weight:600,tracking:-.066}),
+    size:tall?158:198,maxWidth:tall?606:1012,align:"center"};
   const title=s.titleLines(s.plan.title,opts);
   const px=Math.min(title.size,title.lines.length>1?(tall?131:117):opts.size);
   const lead=1.057*px;
@@ -37,8 +37,8 @@ MD.look("phase",s=>{
     });
   }
   if(s.plan.subtitle)s.use("type.mask",{text:s.plan.subtitle,id:"tag",
-    x:w/2,y:y+lead*(title.lines.length-1)+86,align:"center",font:t.sans,tracking:.045,
-    maxWidth:opts.maxWidth*.88,size:tall?42:41,weight:500,
+    x:w/2,y:y+lead*(title.lines.length-1)+86,align:"center",...s.lettering("sans",{font:t.sans,tracking:.045,weight:500}),
+    maxWidth:opts.maxWidth*.88,size:tall?42:41,
     color:t.muted,start:32,frames:24});
   s.scope(()=>{
     const u=mix(.2,1,t0);

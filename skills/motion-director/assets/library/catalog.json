@@ -440,6 +440,22 @@
       "tags": "路径 轨迹 参考片 重演 速度 follow path timing reference study"
     },
     {
+      "id": "shape.veiltail",
+      "name": "Veiltail",
+      "zh": "游鱼",
+      "style": "current",
+      "title": "游鱼",
+      "english": "Veiltail",
+      "score": "travel",
+      "source": "studio/veiltail.js",
+      "example": "library/demos/shape.veiltail.js",
+      "required": [],
+      "optional": ["x","y","length","heading","phase","bend","stroke","color","seed","detail"],
+      "description": "Steer the nose. The spine, forked tail, scales and paired fins follow in successive waves.",
+      "detail": "沿脊线传递摆动，分别画出鳞片、胸鳍、腹鳍和滞后的双叶尾。可选朱砂或墨色。",
+      "tags": "鱼 纸本 泳动 墨 鱼尾 国风 spine ink fish swimming engraving"
+    },
+    {
       "id": "fx.fiber",
       "name": "Paper stock",
       "zh": "纸张纤维",
@@ -534,6 +550,22 @@
       "description": "Blend subframes on an isolated layer. Use an odd sample count from 1 to 31 and an exposure of 0 to 2 frames.",
       "detail": "在独立图层叠加子帧。samples 用 1 到 31 的奇数，exposure 范围为 0 到 2 帧。",
       "tags": "快门 速度 运动模糊 motion blur supersampling shutter temporal"
+    },
+    {
+      "id": "fx.filaments",
+      "name": "Light filaments",
+      "zh": "光丝景深",
+      "style": "resonance",
+      "title": "弦",
+      "english": "Strings",
+      "score": "pulse",
+      "source": "studio/optics.js",
+      "example": "library/demos/fx.filaments.js",
+      "required": [],
+      "optional": ["center","phase","roll","scale","aperture","focus","energy","pulse","opening","layers","spread","skew","exposure","amber","sky","paper"],
+      "description": "Sweep across a bundle of lit filaments. Focus from back (0) to front (1). Requires WebGL 2.",
+      "detail": "让光线沿一束弦丝穿过焦平面。焦点从远端 0 移至近端 1。需要 WebGL 2。",
+      "tags": "光纤 余辉 光波 音乐 粒子 景深 波形 对焦 filament optics bloom depth wave macro bokeh"
     },
     {
       "id": "audio.pulse",

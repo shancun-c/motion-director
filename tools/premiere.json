@@ -1,0 +1,80 @@
+[
+  {
+    "id": "upwind", "category": "帆船周形象片", "genre": "Regatta identity", "zh": "逐风", "name": "Upwind",
+    "detail": "旗面上，两个字随风鼓起。顺着一枚小小的双帆标志，去海上找 27 号船。",
+    "description": "Two characters billow in the wind. Follow a small sail emblem out to sea and find number 27.",
+    "components": ["fx.shutter", "type.mask"],
+    "titleFonts": {"zh":"thorn","en":"public-black"}, "poster": 11,
+    "stills": [11, 72, 104, 137, 161, 201, 209, 210, 229, 282, 325, 397],
+    "chapters": [[0,"旗面","Standard"], [60,"索扣","Shackle"], [90,"笔锋","Strokes"], [120,"船号","Number"], [150,"列旗","Parade"], [180,"帆标","Mark"], [210,"入海","Launch"], [270,"竞渡","Race"], [345,"落版","Signature"]],
+    "notes": [
+      {
+        "frame": 104, "zh": "字里的三角帆", "name": "A sail in the lettering",
+        "detail": "看“逐”字的点和撇。铁蒺藜体把笔画收成尖角，和上方的双帆同形。先把字印在平展的布上，褶皱经过哪里，字就在哪里弯折。",
+        "description": "The wedge strokes of Tiejili echo the sails. The text is printed flat before the cloth bends. Watch the same crease cross ink and unprinted fabric."
+      },
+      {
+        "frame": 209, "zh": "沿帆尖剪一刀", "name": "Cut on the mast",
+        "detail": "往前走一帧，看帆尖和船底的位置。先对齐旗上的图形与船的侧影，再让天空、海浪和船号显现。",
+        "description": "Advance one frame. The tip of the pennant mark and the hull line up with a yacht in profile. The colour of the sea arrives a little later."
+      },
+      {
+        "frame": 397, "zh": "把旗面摊开", "name": "Unfold the flag",
+        "detail": "斜纹从旗尾回到片尾。橙色帆标与粗黑英文共用一行，中文撑起最大面积，等宽小字落在下方。切换竖版，看看斜纹下面多出的海面。",
+        "description": "The stripes return. A heavy Latin word sits beside the orange sails. Large Han characters lead, with a smaller monospaced line below. Switch to portrait to see how the sea moves beneath them."
+      }
+    ]
+  },
+  {
+    "id": "homeward", "category": "水墨短片", "genre": "Ink animation", "zh": "洄游", "name": "Homeward",
+    "detail": "一尾朱砂鱼触到墨滴，水面慢慢暗下来。月光里，另一尾鱼正游回来。",
+    "description": "A vermilion fish touches a drop of ink. As the water darkens, a second fish swims home through the moonlight.",
+    "components": ["shape.veiltail", "fx.fiber"],
+    "titleFonts": {"zh":"ink-brush","en":"pretesto"}, "poster": 422,
+    "stills": [0, 30, 63, 96, 145, 181, 207, 248, 309, 355, 393, 422],
+    "chapters": [[0,"将触","Approach"], [30,"晕染","Bloom"], [96,"游金","Shoal"], [159,"望月","Moon"], [225,"归来","Return"], [309,"题字","Brush"], [399,"留白","Still pool"]],
+    "notes": [
+      {
+        "frame": 63, "zh": "从鱼吻开始", "name": "Start at the nose",
+        "detail": "回到第 30 帧，鱼吻触到墨滴，声音和第一圈水纹同时出现。再看这里，墨色从同一个点铺向纸边。",
+        "description": "Go back to frame 30. A nose touches the ink just as the first ring and the drop sound arrive. Here the ink is opening out from that same point."
+      },
+      {
+        "frame": 207, "zh": "用月光看鱼尾", "name": "Tail against the moon",
+        "detail": "沿着鱼背看到尾尖，转向依次传到身体、尾柄和透明的尾鳍。月亮越亮，鳍脉越清楚。",
+        "description": "Trace the turn down the back, through the narrow tail base and out into translucent fins. The light behind them reveals the fine rays."
+      },
+      {
+        "frame": 422, "zh": "两种笔迹", "name": "Two kinds of lettering",
+        "detail": "“洄游”用二十一笔手绘路径写成，回看第 309 帧可以看见起笔。英文用 PreTesto 拉开字距，游动的鱼尾绕开这两行字。",
+        "description": "The Chinese title is drawn in 21 paths beginning at frame 309. Widely spaced PreTesto sits underneath. Both moving tails turn outside the lettering."
+      }
+    ]
+  },
+  {
+    "id": "signal", "category": "产品短片", "genre": "Product film", "zh": "声迹", "name": "Timbre 01 · Signal",
+    "detail": "按下录音键，录下四个音。剪去首尾，留下的一百帧变成一束会呼吸的光。",
+    "description": "Press record, catch four notes and trim the edges. A hundred frames of sound return as breathing strands of light.",
+    "components": ["type.mask", "audio.pulse", "fx.filaments"],
+    "titleFonts": {"zh":"tan-medium","en":"space-bold"}, "poster": 498,
+    "stills": [12, 46, 54, 78, 142, 194, 245, 266, 282, 338, 360, 498],
+    "chapters": [[0,"海报","Poster"], [36,"按键","Switch"], [69,"格栅","Grille"], [90,"录下","Record"], [211,"剪辑","Trim"], [315,"回声","Reprise"], [415,"落版","Signature"]],
+    "notes": [
+      {
+        "frame": 54, "zh": "手感来自行程", "name": "Feel the travel",
+        "detail": "前后各走两帧。按键下沉，边缘高光移动，指示灯亮起。听机械扣合的短音落在哪里。",
+        "description": "Step two frames either way. Watch the travel, moving highlight and lamp as the switch goes down. Listen for the short mechanical latch."
+      },
+      {
+        "frame": 282, "zh": "留下 100 帧", "name": "Keep 100 frames",
+        "detail": "录音的波形来自本片混音。取样段共 121 帧，保留从第 14 帧开始、到第 114 帧之前的部分。30 帧每秒，屏上显示 3.33 秒。",
+        "description": "The waveform comes from the mix. The handles keep frames 14 through 113 of a 121-frame take. At 30 fps that leaves 3.33 seconds."
+      },
+      {
+        "frame": 360, "zh": "再听第三个音", "name": "Hear the third note again",
+        "detail": "回到第 150 帧，再跳到这里。相隔 210 帧，同一音高从扬声器回到光丝。结尾的粗体名称和屏幕上的小字共用 Space Grotesk 字族。",
+        "description": "Compare frame 150 with this one. The same pitch returns 210 frames later in a moving strand. The final bold name and the small device lettering share the Space Grotesk family."
+      }
+    ]
+  }
+]

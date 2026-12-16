@@ -68,7 +68,7 @@ def collect(path, root, with_notes=False):
     texts = (*names, "description", "detail")
     result = {"films":[], "looks":{}}
     for film in rows(data, "films"):
-        entry = select(film, (*texts, "id", "category", "genre", "components"))
+        entry = select(film, (*texts, "id", "category", "genre", "components", "titleFonts"))
         result["films"].append(entry)
         entry["versions"] = []
         for view in rows(film, "versions"):

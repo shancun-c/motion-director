@@ -1,6 +1,6 @@
 ---
 name: motion-director
-description: Direct, produce, revise and review editable motion graphics, short product films, title sequences, animated charts and explainers. Use for a creative brief, style frames, storyboard, standalone shot, reusable motion from a permitted reference, an existing video project or timestamped cut review. Chinese cues include 做视频、动效设计、先出几个视觉方向、宣传片、财经动画、拆解参考片、横竖版改稿、审片. Skip basic transcoding and general video summaries.
+description: Direct, produce, revise and review editable motion graphics, short product films, title sequences, animated charts and explainers. Use for a creative brief, style frames, storyboard, standalone shot, reusable motion from a permitted reference, an existing video project or timestamped cut review. Chinese cues include 做视频、动效设计、先出几个视觉方向、片头选字、动效排版、宣传片、财经动画、拆解参考片、横竖版改稿、审片. Skip basic transcoding and general video summaries.
 license: MIT
 ---
 
@@ -15,6 +15,7 @@ Choose the narrowest route that meets the request. Open the linked pages only as
 | Request | First action and stopping point |
 | --- | --- |
 | Explore together | Read [direction](references/direction.md). Show distinct ideas using the same message. For real style frames use [boards](references/studio.md#proofs). When the user asks to choose, deliver the comparison and recommendation, then wait at that decision. |
+| Select type or reshoot a title | Read [type in motion](references/typography.md). Hold the scene, copy and clock fixed. Compare actual letters in context, including the tightest frame and each delivery size. Preserve approved lettering and show the reason for a choice. |
 | Produce autonomously | Choose a treatment from the audience and action. State the important assumptions, budget and observable finish. Prove the hardest moment, produce the full cut, review it and repair failures. |
 | One shot or effect | Search [the library](references/library.md), start with the closest usable mechanism and adapt it. Deliver isolated, seekable behavior, parameters, integration timing and any requested export. |
 | Learn from a reference | Use [motion study](references/study.md) for permitted local footage. Distinguish measurements, hypotheses and unknowns. Rebuild with original artwork when requested, then measure the result. |
@@ -27,7 +28,7 @@ Use available context first. Ask only about gaps that change the result material
 
 1. Identify audience, one takeaway, running time, language, platform, framing, sound, required text and delivery. Check claims against sources. Label simulations. Record each input's origin, rights, intended use and credit.
 2. Describe an opening image, the change the eye follows and the final reading window. Make the subject do explanatory work. For each shot record a visible action, the anchor into the next shot, the sound cue and an observable acceptance condition. Use zero-based, end-exclusive intervals on one edit clock.
-3. Set type scale, margins, materials, camera, palette, timing and silence together. Review a proof of the hardest action and its join. For a new aspect, recompose the focal point, type, overlays and cues. Inspect actual glyphs in each version.
+3. Design the silhouette, material, camera and [lettering](references/typography.md) together. Name a visible link between a stroke or counter and the subject. Choose title, caption and numeral roles according to their jobs. Check a thumbnail, the fastest motion and the reading hold in each format. Preserve an approved direction. For a new aspect, recompose the focal point, type, overlays and cues.
 4. Choose the existing project's pipeline when it fits. For new type, charts, UI, masks and custom Canvas or WebGL shots, use [Studio](references/studio.md). For a small chronological CSV use [the plotter](references/series.md) when a single trace and observed maximum fit the question. For a solid kinetic installation with shadows and focus, try [the 3D rig](references/space.md). Choose another suitable renderer for arbitrary models, physical interactions or characters. Preserve real spatial relationships. For documented subjects, keep footage and illustration distinguishable.
 5. Cut existing footage with [a shot list, reframing and sound bridges](references/sequence.md) or import [cleared local pictures and clips](references/studio.md#media), time [captions](references/captions.md) and compose [music, effects and narration](references/sound.md) as the brief requires. For dry speech and one line per phrase, [draft timings from pauses](references/takes.md) and listen back to each boundary. Check the timing again after encoding.
 

@@ -95,7 +95,7 @@
         this.typeKit=globalThis.MD_TYPE;
         this.typeUse=new Map();
         if (!this.typeKit) throw Error("Rebuild this project with font assets");
-        this.theme=this.typeKit.theme(this.theme);
+        this.theme=this.typeKit.theme(this.theme,plan.fonts);
       }
       this.scale = Math.min(canvas.width, canvas.height) / 1080;
       this.w = canvas.width / this.scale;
@@ -133,6 +133,12 @@
       const audit={frame, shot:this.shot.id, boxes:this.boxes};
       if (this.typeKit) audit.fonts=this.typeKit.stats(this.typeUse);
       return audit;
+    }
+    // Keep the letter spacing of each pairing separate from the motion and point size.
+    lettering(role,defaults) {
+      const choice=this.plan.lettering?.[role];
+      if(choice)return {font:this.theme[role],weight:choice.weight,tracking:choice.tracking};
+      return this.plan.lettering ? {...defaults,font:this.theme[role]} : defaults;
     }
     font(id) {
       if (!this.typeKit) throw Error("Declare a font in plan.fonts before requesting "+id);

@@ -104,7 +104,7 @@ MD.look("cutout",s=>{
     leaf(185,285,.58,290,67,73,2);
   }});
   const x=tall?100:135;
-  const opts={font:t.display,size:tall?227:208,weight:700,tracking:-.024,maxWidth:tall?871:w*.408};
+  const opts={...s.lettering("display",{font:t.display,weight:700,tracking:-.024}),size:tall?227:208,maxWidth:tall?871:w*.408};
   const title=s.titleLines(s.plan.title,opts);
   const size=Math.min(title.size,title.lines.length>1?(tall?152:176):opts.size);
   const y=(tall?365:581)-(title.lines.length-1)*size*.52;
@@ -116,8 +116,8 @@ MD.look("cutout",s=>{
     const path=Array.from({length:38},(_,i)=>[5+i*6,bottom+63-Math.sin(i*.09)*8+noise(i,14)*3]);
     stroke(path,12,red,s.at(48,21,"release"));
     if(s.plan.subtitle) s.use("type.mask",{text:s.plan.subtitle,id:"tag",
-      x:4,y:bottom+162,size:57,weight:500,font:t.display,maxWidth:opts.maxWidth,
-      tracking:.05,start:60,frames:30});
+      x:4,y:bottom+162,size:57,...s.lettering("sans",{weight:500,font:t.display,tracking:.05}),
+      maxWidth:opts.maxWidth,start:60,frames:30});
   });
   s.use("fx.fiber",{p:1,opacity:.22,scale:1.6,blend:"multiply"});
   s.use("fx.fiber",{p:1,opacity:.09,scale:1.05,seed:835});

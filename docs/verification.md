@@ -13,7 +13,7 @@ Run from the source root. Use a fresh work folder for each pass. Keep tools, ori
 | 规划、目录检索、独立片头预览 · Plan, search, built-in previews | Python 3.10+。本地 HTML 用支持 Canvas 的浏览器打开。A built-in title and the gallery work offline without npm. |
 | 审片、录音、媒体 · Review, recorded sound, media | FFmpeg and ffprobe on PATH. 需要实际片源的解码器。Review uses self-contained, constant-frame-rate media. |
 | 制作、分镜板、MP4 · Studio, boards, render | Node.js 22.19+, npm, a Chrome or Chromium executable, FFmpeg and ffprobe. [Locked toolchain](../skills/motion-director/assets/toolchain/package.json) includes HyperFrames 0.10.46, GSAP 3.15.1 and puppeteer-core 25.19.0. WebGL 2 for shader shots. |
-| 字体 · Local font files | Project-local TTF or OTF needs [fontTools](../skills/motion-director/scripts/font-requirements.txt). System typefaces may vary. A different fallback can change layout. |
+| 字体 · Local font files | The 15 included faces work without extra packages. External TTF or OTF files, TTC trials and new subsets use [fontTools](../skills/motion-director/scripts/font-requirements.txt). System typefaces may vary. A different fallback can change layout. |
 | 参考分析 · Vision | For measured tracking, use Python 3.12 with the [analysis pins](../skills/motion-director/scripts/study-requirements.txt). 手动看参考和普通导出无需安装。 |
 | 立体装置 · Sculpture | Clang C++17 with Clang vector extensions and FFmpeg with libx264. [CPU and Apple Metal paths](../skills/motion-director/references/space.md). 该引擎专门处理带孔实体和球体。 |
 
@@ -49,6 +49,7 @@ python3 "$SKILL/scripts/studio.py" setup --tools "$TOOLS"
 python3 "$SKILL/scripts/studio.py" doctor --tools "$TOOLS"
 python3 "$SKILL/scripts/gallery.py" --out work/qa-gallery
 node tests/gallery.cjs work/qa-gallery "$TOOLS"
+node tests/typebook.cjs work/qa-gallery "$TOOLS"
 python3 "$SKILL/scripts/boards.py" --styles nocturne cutout press \
   --title "岛的声音" --subtitle "Island Frequencies" --frames 15 62 112 \
   --tools "$TOOLS" --out work/qa-boards
@@ -70,6 +71,41 @@ These checks exercise the gallery, direct and reverse seeks, board previews, sou
 新版审片页可以直接在画面上标注意见。用 [Frame notes](../skills/motion-director/references/review.md#frame-notes) 中的步骤导出批注，再用 `compare.py --notes` 生成两版对照目录。Run `node tests/compare.cjs "$TOOLS" fixes` on the result. Check navigation, marked coordinates, nearby frames, detail crops and a separate reply. The browser tests capture the export blob in memory. Test a real download and reload separately before handing it over.
 
 For a collection linked to completed review folders and ZIPs, generate the [delivery index](../skills/motion-director/references/handoff.md#delivery-index). Run `node tests/inventory.cjs "$TOOLS" delivery` to check languages, filters, thumbnails, links and digest searches. 另取一份审片报告副本，把第 1 张 PNG 覆盖到第 2 张，检查生成命令能否报出被替换的帧号。保留原始报告。
+
+### Feature films
+
+Run from the checkout with [Studio](../skills/motion-director/references/studio.md#local-renderer) ready. Use a fresh path for the gallery. Reuse an existing `--renders` directory only when its receipts match. A change to a picture, font file, runtime or audio source needs a fresh render. The builder checks each source handoff and the full review samples before exposing the site. It writes a blank review form instead of copying private comments.
+
+```sh
+python3 tools/premiere.py --tools "$TOOLS" --renders work/cache --out work/festival
+node tests/upwind.cjs
+node tests/homeward.cjs work/festival/films "$TOOLS"
+work/qa-env/bin/python tests/verify_premiere.py work/festival/films
+node tests/screening.cjs work/festival "$TOOLS"
+node "$SKILL/scripts/playback.cjs" --tools "$TOOLS" --out work/play-film.json work/festival/films/*/*/master.mp4
+```
+
+The [decoded checks](../tests/verify_premiere.py) require the optional study environment. At 30 fps they compare both formats' sound, measure the flag-to-boat match, check the growing ink and seal and read four waveform frames against 48 kHz audio. The [fish test](../tests/homeward.cjs) isolates moving silhouettes and checks for contact with registered title regions. Keep a full-speed viewing and listening pass separate.
+
+For a same-shot type proof follow the [Upwind commands](../skills/motion-director/references/typography.md#compare-a-shot), then run `node tests/boards.cjs sail-proofs "$TOOLS"`. Try the frame selector, preview links and portrait layout. Probe the opening of the installed gallery with `node tests/typebook.cjs GALLERY_DIR "$TOOLS"`. This tests the included faces, script choices and missing characters, exercises catalogue controls with a stub clipboard, and compares a new local preview with the browser proof. It does not download external fonts.
+
+### Reproduce the type catalogue
+
+The [index](../skills/motion-director/assets/typebook/catalog.json) stores the pinned commit, original data hash, byte lengths and Git object IDs. Use a trusted checkout of [free-font](https://github.com/jaywcjlove/free-font) at that commit. Its Git tree must be available. Updating the index is a deliberate maintenance task. Confirm every bundled source, copyright, original license, name and coverage before updating editions.
+
+```sh
+COMMIT=c4e2d854cde9cc0fcf7a864bc594a4aecff3dc84
+python3 tools/import_free_font.py "$FREE_FONT" --commit "$COMMIT" --out work/new-index
+cmp work/new-index/catalog.json "$SKILL/assets/typebook/catalog.json"
+cmp work/new-index/free-font-MIT.txt "$SKILL/assets/typebook/free-font-MIT.txt"
+python3 "$SKILL/scripts/typebook.py" fetch ink-brush jin-regular jin-bold tan-medium \
+  tektur space-regular space-bold public-regular public-black kode wen-kai marker \
+  poster thorn pretesto --checkout "$FREE_FONT" --out work/originals
+work/qa-env/bin/python -m pip install Brotli==1.2.1
+work/qa-env/bin/python tools/verify_typebook.py --originals work/originals
+```
+
+FontTools 4.62.1 and Brotli 1.2.1 are the maintenance versions used to reproduce the WOFF2 files byte for byte. Ordinary bundled titles need neither package. See [Type in motion](../skills/motion-director/references/typography.md) for discovery, named trials and notices. The [MIT notice for the catalogue](../skills/motion-director/assets/typebook/free-font-MIT.txt) accompanies each generated gallery. Every included face also has its own [OFL](https://openfontlicense.org/open-font-license-official-text/) and copyright text.
 
 ### Release checklist
 

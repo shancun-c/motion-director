@@ -63,6 +63,17 @@ class PortableTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"new output"):
             self.build()
 
+    def test_bilingual_display_fonts_are_only_catalog_ids(self):
+        film = self.data["films"][0]
+        for value in (None, [], {}, {"zh":"unknown"}, {"en":"../../outside.ttf"},
+                      {"zh":"space-bold"}, {"zh":["thorn"]}, {"zh":"thorn","code":"private"}):
+            film["titleFonts"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,"font"):
+                self.build()
+            self.assertFalse(self.dest.exists())
+        film["titleFonts"] = {"zh":"thorn", "en":"public-black"}
+        self.assertEqual(self.build()["films"][0]["titleFonts"],film["titleFonts"])
+
     def test_notes_are_opt_in(self):
         result = self.build(with_notes=True)
         note = result["films"][0]["versions"][0]["notes"][0]

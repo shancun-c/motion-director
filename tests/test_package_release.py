@@ -22,12 +22,14 @@ class PackageTests(unittest.TestCase):
     def test_paths(self):
         for invalid in ("docs/../other.py","/file.py","./file.py","tests//read.py",
                         "tools/config.env",".git/config","tests/.private.py","tests/__pycache__/a.py",
+                        "examples/.gitattributes","docs/.gitattributes/local.py",
                         "tools/user.zip","examples/node_modules/file.js","docs/client.mp4","work/plan.json",
                         "docs/trace.png","tests/drive:letter.js","tools/source\\tests.py","docs/local.ttf",
-                        "skills/another/SKILL.md","docs/trace\n.md"):
+                        "skills/another/SKILL.md", "docs/trace.webp", "examples/homeward/type/other.ttf",
+                        "skills/motion-director/assets/typebook/faces/brand.woff2","docs/trace\n.md"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 pack.source_path(invalid)
-        for valid in ("LICENSE", "examples/night-post/night-post.ttf","docs/screening.jpg",
+        for valid in (*pack.FIXTURES, *pack.TOP, "examples/night-post/night-post.ttf","docs/screening.jpg",
                       "skills/motion-director/SKILL.md","tools/package_release.py"):
             pack.source_path(valid)
 

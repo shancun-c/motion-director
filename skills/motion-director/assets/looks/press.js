@@ -3,7 +3,7 @@ MD.look("press",s=>{
   const {w,h,tall,theme:t,c}=s;
   const {TAU,clamp,mix,ease}=MD;
   const title=s.plan.title.trim();
-  const opts={font:t.display,size:tall?323:410,tracking:-.025,weight:900,maxWidth:w*.863,wrapAt:tall?.76:.50};
+  const opts={...s.lettering("display",{font:t.display,tracking:-.025,weight:900}),size:tall?323:410,maxWidth:w*.863,wrapAt:tall?.76:.50};
   const set=s.titleLines(title,opts);
   const size=Math.min(set.size,set.lines.length>1?(tall?342:243):opts.size);
   const lead=size*1.02;
@@ -69,7 +69,7 @@ MD.look("press",s=>{
   spin(w-r-(tall?82:125),center,r*(.75+.25*sweep),speed*TAU*.36+sweep*1.2+s.at(78,5,"release")*.14+s.at(88,6,"smooth")*.26,t.ink);
   if(s.plan.subtitle) s.scope(()=>{
     const y=tall?h*.814:h*.865,x=tall?86:135;
-    const text={font:t.sans,weight:700,tracking:.018,size:tall?48:47,maxWidth:w*.70};
+    const text={...s.lettering("sans",{font:t.sans,weight:700,tracking:.018}),size:tall?48:47,maxWidth:w*.70};
     const width=s.measure(s.plan.subtitle,text).width+78;
     const cut=s.at(53,16,"release");
     c.translate(x,y);

@@ -49,7 +49,7 @@ All frame numbers are zero-based and absolute within the movie. Durations and fa
 | --- | --- |
 | Interface · 操作 | `click` selection, `latch` physical lock |
 | Travel · 转场 | `swipe` peaks near halfway, `rise` peaks near the end |
-| Material · 拟音 | `pivot` decelerating axle, `room` studio air, `paper` page turn, `ink` stamp, `rail` wheel pair, `wind` gust |
+| Material · 拟音 | `pivot` decelerating axle, `room` studio air, `paper` page turn, `ink` stamp, `rail` wheel pair, `wind` gust, `drop` rising water tone with two small returns |
 | Rhythm · 节奏 | `kick` pressure drop, `brush` brushed backbeat |
 | Pitch · 乐器 | `mallet` wood, `ceramic` ringing porcelain, `felt` keys, `bass` rounded low notes, `pluck` damped string, `pad` sustained harmonics, `bow` bowed texture, `reed` bellows |
 

@@ -1,6 +1,7 @@
 """Build a bilingual, file://-ready browser for the installed Motion Library."""
 import argparse
 from array import array
+from base64 import b64encode
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ import library
 import screening
 import sound
 import studio
+import typebook
 
 FRONT = library.ASSETS / "gallery"
 
@@ -86,6 +88,14 @@ def prepare_media(path, dest):
         raise ValueError("films must be a list")
     for film in films:
         bilingual(film, ("name","zh","description","detail","genre","category"))
+        if "titleFonts" in film:
+            fonts = film["titleFonts"]
+            if not isinstance(fonts, dict) or not fonts or set(fonts) - {"zh","en"}:
+                raise ValueError("Use zh or en font IDs in titleFonts")
+            for lang, identifier in fonts.items():
+                face = typebook.read("faces").get(identifier) if isinstance(identifier, str) else None
+                if not face or not typebook.covers(face, film["zh" if lang=="zh" else "name"]):
+                    raise ValueError(f"Choose a bundled title font covering the {lang} film name")
         key = film.get("id")
         if not isinstance(key,str) or not re.fullmatch("[a-z][a-z0-9_-]*", key) or key in ids:
             raise ValueError(f"Invalid or duplicate screening ID {key}")
@@ -132,6 +142,23 @@ def prepare_media(path, dest):
     return {"films":films, "resources":resources, "looks":looks}
 
 
+def font_program(root, runtime):
+    """Ship notices next to the local catalogue. Only the reviewed fonts include bytes."""
+    folder = root/"type"
+    folder.mkdir()
+    shutil.copyfile(typebook.ROOT/"free-font-MIT.txt", folder/"free-font-MIT.txt")
+    faces, files = {}, []
+    for key, face in typebook.read("faces").items():
+        data, notice = typebook.bundled(key)
+        (folder/face["notice"]).write_bytes(notice)
+        files.append(dict(id=key, roles=[], strict=True, data=b64encode(data).decode("ascii"),
+                          **{k:face[k] for k in ("weight", "style", "ranges")}))
+        faces[key] = {k:face[k] for k in ("source", "weight", "notice", "subset")}
+    runtime.append("globalThis.MD_FONT_FILES=" + json.dumps(files, separators=(",", ":")) + ";")
+    runtime.append((studio.STUDIO/"fonts.js").read_text(encoding="utf-8"))
+    return dict(catalog=typebook.read("catalog"), pairs=typebook.read("pairs"), faces=faces)
+
+
 def program(root, media):
     """Use the exact drawing functions, score envelopes and titles used by studio.py."""
     catalog = library.catalog()
@@ -155,6 +182,7 @@ def program(root, media):
         item["src"] = "sounds/"+item["file"]
         item["peaks"] = peaks(root/item["src"])
     bundle = dict(catalog=catalog, styles=styles, tracks=tracks, sounds=sounds, media=media)
+    bundle["typebook"] = font_program(root, runtime)
     runtime.append("globalThis.MD_LIBRARY = " + json.dumps(bundle, ensure_ascii=False, allow_nan=False) + ";")
     studio.write(root/"program.js", "\n".join(runtime))
 
@@ -162,7 +190,7 @@ def program(root, media):
 def write_site(root, media):
     """Write the browser front end inside a newly staged collection."""
     program(root, media)
-    for filename in ("index.html", "gallery.css", "site.js", "player.js"):
+    for filename in ("index.html", "gallery.css", "site.js", "player.js", "typography.js"):
         shutil.copyfile(FRONT/filename, root/filename)
     shutil.copyfile(studio.HERE.parent/"LICENSE",root/"LICENSE.txt")
 

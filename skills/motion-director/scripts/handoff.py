@@ -23,6 +23,7 @@ from qc_input import movie_input
 from qc_layout import require
 import space
 import studio
+import typebook
 
 MANIFEST = "manifest.json"
 CHUNK = 1024*1024
@@ -299,6 +300,21 @@ def check(path):
     return data
 
 
+def bundled_type(source, plan):
+    """Recognize only unchanged built-in files together with their exact notices."""
+    # A scene can address a local face through a stable ID across several type trials.
+    editions = {"type/"+r["file"]:r for r in typebook.read("faces").values()}
+    for face in plan.get("fonts", []):
+        record = editions.get(face["file"])
+        if not record or not face.get("notice"):
+            return False
+        for field, digest in (("file","sha256"),("notice","noticeSha256")):
+            if (face[field] != "type/"+record[field] or
+                    media.digest(member(source, face[field])) != record[digest]):
+                return False
+    return True
+
+
 def pack(source, output, *, portrait=False, short_side=None, include_media=False,
          master=None, evidence=None, render=None):
     require(output.suffix.lower()==".zip", "Choose a new .zip path")
@@ -310,8 +326,9 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
     require(bool(master)==bool(evidence), "Provide both --master and --review, or omit both")
     kind,entries=plan_inputs(source)
     require(render is None or kind=="studio","Use --master and --review for Space")
-    imports=[row for row in entries if set(row["roles"]) & {"picture","audio","font"}]
-    require(not imports or include_media,
+    imports = any(set(row["roles"]) & {"picture","audio"} for row in entries)
+    standard = bundled_type(source, studio.read(source/"plan.json")) if kind=="studio" else True
+    require((not imports and standard) or include_media,
             "This project references original media. Inspect with list, then use --include-media to include whole files")
     flags=(" --portrait" if portrait else "")+(f" --short-side {short_side}" if short_side is not None else "")
     require(kind=="studio" or not flags, "Space uses the camera and dimensions in its own plan")
@@ -324,6 +341,9 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
         # Make the preview from this snapshot. No application data or npm package
         # is taken from an adjacent render directory.
         require((kind,entries) == plan_inputs(project), "Declared input list changed during snapshot")
+        if kind=="studio" and standard:
+            require(bundled_type(project, studio.read(project/"plan.json")),
+                    "Bundled type changed during snapshot")
         if kind=="studio":
             plan=studio.build(project,base/"preview",base,portrait=portrait,
                               short_side=short_side,announce=False)
@@ -354,7 +374,7 @@ def pack(source, output, *, portrait=False, short_side=None, include_media=False
             studio.write(base/"receipt.json",studio.dump(receipt))
         copy_input(studio.HERE.parent/"LICENSE",base/"LICENSE-motion-director.txt")
         studio.write(base/"README.md", instructions(kind,flags,report,(project/"score.json").is_file(),
-                                                     render is not None, bool(plan.get("fonts")),
+                                                     render is not None, bool(plan.get("fonts")) and not standard,
                                                      plan.get("sequence") == "edit.json"))
         rate,total,_=review.timeline(plan)
         summary={"format":"motion-director/1","engine":kind,"inputs":entries,

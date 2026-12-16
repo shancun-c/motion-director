@@ -7,6 +7,36 @@
   const display = '"Arial Black", "Helvetica Neue", Impact, "PingFang SC", "Noto Sans CJK SC", sans-serif';
   const add = (id, values) => MD.style(id, {id, sans, mono, display:book, ...values});
 
+  add("current", {
+    name:"Current", zh:"游墨", paper:"#f8f0dc", ink:"#112a2c", accent:"#ef3110",
+    muted:"#7a5830", rule:"#aa7939", second:"#203745",
+    curve:"sine", beat:31,
+    idea:"Leave a quiet pool between two long tails for the title.",
+    concept:"双鱼一朱一墨，相向绕行，字落在水纹之间。",
+    grid:"Set the name on the still axis. Stack a two-character name in a narrow opening.",
+    layout:"池心留给片名。转为竖版后水纹纵向舒展，双字标题改为竖排。",
+    motion:"Let the head turn first. Keep moving the tips after the shoulders relax.",
+    rhythm:"头部先转向，肩背放松下来，尾端仍有余势。",
+    cut:"Carry the sweep of a fin into the next line or arc.",
+    transition:"顺着鱼尾摆动的方向接下一笔或下一道弧线。",
+    sound:"A plucked note under one high, ringing reply. Wait for the space between them.",
+    audio:"低处拨弦，高处一声清响，两音之间留出水面的安静。"
+  });
+  add("resonance", {
+    name:"Resonance", zh:"光弦", paper:"#04070e", ink:"#f1f6ff", accent:"#84ebff",
+    muted:"#b5c9db", rule:"#416379", second:"#8271ec",
+    display:'Baskerville,"Times New Roman","Songti SC","Noto Serif CJK SC",SimSun,serif',
+    curve:"sine", beat:21,
+    idea:"Let a field of strings find its focus before the name appears.", concept:"光丝从散焦中收拢，在空出来的暗部读出片名。",
+    grid:"Hold the upper left for a book face. Turn the wave upright for a narrow frame.",
+    layout:"标题占左上暗部，竖版把波峰转向纵深。",
+    motion:"One travelling impulse pulls into focus. Let the remaining strands settle behind it.",
+    rhythm:"让一个波峰先进入焦点，余下的弦线随后收束。",
+    cut:"Pass a single bright strand through the next shot's focal point.",
+    transition:"用一条亮线穿过下一镜的视觉落点。",
+    sound:"A bowed low note, then one high rim strike.",
+    audio:"低音弓弦先行，由一记清脆的瓷音点亮焦面。"
+  });
   add("alloy", {
     name:"Alloy", zh:"银盐", paper:"#ecece9", ink:"#191c1e", accent:"#f34816",
     muted:"#5f6568", rule:"#c0c3c2", second:"#3d5562", display:sans,
