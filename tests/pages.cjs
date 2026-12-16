@@ -34,6 +34,19 @@ async function slowNetwork(page){
   console.log("2 Mbps, uninterrupted Lite playback and a live switch to HD passed");
 }
 
+async function slowEstimate(page){
+  // A cached CDN can deliver the opening script in a burst on a slow link.
+  await page.evaluateOnNewDocument(()=>{
+    Object.defineProperty(navigator,"connection",{value:{downlink:1.5,saveData:false}});
+  });
+  for(const [search,expected] of [["","lite"],["?quality=hd","hd"]]){
+    await page.goto(base.href+search,{waitUntil:"domcontentloaded"});
+    await page.waitForSelector(".start-film");
+    assert.equal(await page.$eval('[data-quality][aria-pressed="true"]',b=>b.dataset.quality),expected);
+  }
+  console.log("Slow network estimate and explicit HD preference passed");
+}
+
 async function capture(page,name){
   if(!process.env.PAGES_SHOTS)return;
   await page.evaluate(async()=>{
@@ -139,7 +152,10 @@ async function check(page){
     await check(await browser.newPage());
     if(["127.0.0.1","localhost","[::1]"].includes(base.hostname)){
       const privateWindow=await browser.createBrowserContext();
-      try{await slowNetwork(await privateWindow.newPage());}finally{await privateWindow.close();}
+      try{
+        await slowNetwork(await privateWindow.newPage());
+        await slowEstimate(await privateWindow.newPage());
+      }finally{await privateWindow.close();}
     }
   }finally{await closeBrowser(browser);}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -17,7 +17,8 @@
     const requested=new URLSearchParams(location.search).get("quality");
     if(requested==="hd"||requested==="lite")return requested==="lite";
     const network=navigator.connection;
-    if(network?.saveData)return true;
+    // A short script transfer can be much faster than a sustained movie download.
+    if(network?.saveData || (network?.downlink>0 && network.downlink<6))return true;
     // Reuse a same-origin transfer. Ignore cache hits and avoid a separate speed test.
     const url=new URL("program.js",document.baseURI).href;
     const script=performance.getEntriesByType?.("resource").find(r=>r.name.split("?")[0]===url);
@@ -25,7 +26,7 @@
       const ms=script.responseEnd-script.responseStart;
       return ms>0 && script.encodedBodySize*8/ms<6000;
     }
-    return network?.downlink>0 && network.downlink<6;
+    return false;
   }
   let preferLite=online && location.protocol!=="file:" && startLite();
   const cover={"type.mask":53,"type.stagger":52,"type.track":39,"type.reel":64,
