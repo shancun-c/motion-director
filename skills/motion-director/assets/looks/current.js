@@ -44,7 +44,8 @@ MD.look("current",s=>{
   const set=s.titleLines(split?[...title].join("\n"):title,opts);
   const size=set.lines.length===1||split?set.size:Math.min(110,set.size);
   const leading=advance*size,sub=!!s.plan.subtitle;
-  const y0=y+size*.34-(set.lines.length-1)*leading/2-(sub?39:0);
+  const centre=y+size*.34-(sub?39:0);
+  const y0=centre-(set.lines.length-1)*leading/2;
   for(let i=0;i<set.lines.length;i++)s.scope(()=>{
     const u=s.at(31+8*i,27,"sine");
     c.globalAlpha=u;
@@ -53,9 +54,10 @@ MD.look("current",s=>{
   if(sub)s.scope(()=>{
     const u=s.at(54,21,"sine");
     c.globalAlpha=u;
-    const line=y0+(set.lines.length-1)*leading;
+    // Keep the caption on its own baseline, inside the arc swept by the red tail.
+    const line=centre+(set.lines.length-1)*1.087*size/2;
     s.text(s.plan.subtitle,x,line+Math.max(78,.15*size+72),{...s.lettering("sans",{
-      font:t.display,weight:500,tracking:.16}),align:"center",size:44,maxWidth:tall?389:474,color:ink,id:"tag",audit:u>.9});
+      font:t.display,weight:500,tracking:.16}),align:"center",size:44,maxWidth:split?318:tall?389:474,color:ink,id:"tag",audit:u>.9});
   });
   s.use("fx.fiber",{opacity:.164,p:1});
 });

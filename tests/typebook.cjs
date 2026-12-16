@@ -67,17 +67,50 @@ async function verticalSpacing(page){
   });
   assert.equal(samples.length,8);
   for(const {display,widths} of samples){
-    const [a,b]=widths[1];
+    const [a,b,sub]=widths[1];
     for(const [i,tracking] of [-.08,0,.30].entries()){
       const [top,bottom,line]=widths[i];
       assert.deepEqual([top.text,bottom.text,line.text],["海","岸","HOME"]);
       assert.deepEqual([top.x,bottom.x],[a.x,b.x],display);
+      assert.equal(line.y,sub.y,display);
       assert.ok(Math.abs(top.y+bottom.y-a.y-b.y)<.03,display);
       assert.ok(Math.abs(bottom.y-top.y-(b.y-a.y)-top.size*tracking)<.03,display);
       assert.ok(top.y+top.h<bottom.y && bottom.y+bottom.h<line.y,display);
     }
   }
   console.log("Upright title spacing verified for",samples.length,"faces at three settings");
+}
+
+// When tracking is wide, the left foot of the H used to touch the red tail at frame 103.
+async function captionClearance(page){
+  const checks=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    const result=[];
+    for(const subtitle of ["HOMEWARD","潮来潮去花开花落"]){
+      const item={id:"current",kind:"looks",typePair:"current",title:"洄游",subtitle,
+        spacing:{display:.3,sans:subtitle==="HOMEWARD" ? .201 : .3}};
+      const {stage,draw}=MDPlayer.scene(canvas,item,true,1080);
+      const calls=[],use=stage.use.bind(stage);
+      stage.use=(id,options)=>{if(id==="shape.veiltail")calls.push(options);};
+      for(let n=96;n<=110;n++){
+        calls.length=0;
+        const {x,y,w,h}=draw(n).boxes.find(b=>b.id==="tag");
+        if(calls.length!==2)throw Error("Missing fish at frame "+n);
+        stage.draw(n,s=>{
+          s.fill("white");
+          for(const fish of calls)use("shape.veiltail",fish);
+        });
+        const {data}=stage.c.getImageData(Math.floor(x)-3,Math.floor(y)-3,Math.ceil(w)+7,Math.ceil(h)+7);
+        let hits=0;
+        for(let i=1;i<data.length;i+=4)if(data[i]<226)hits++;
+        result.push({subtitle,n,hits});
+      }
+    }
+    return result;
+  });
+  assert.equal(checks.length,30);
+  assert.deepEqual(checks.filter(c=>c.hits),[]);
+  console.log("Two captions clear of the tail across the turn");
 }
 
 async function ui(page,tmp){
@@ -234,6 +267,7 @@ async function ui(page,tmp){
     await page.evaluate(()=>MD_TYPE.ready);
     await parity(page);
     await verticalSpacing(page);
+    await captionClearance(page);
     await ui(page,tmp);
     await page.evaluateOnNewDocument(()=>{
       const get=HTMLCanvasElement.prototype.getContext;

@@ -30,7 +30,7 @@ TYPE_FILES = {
 FIXTURES = {
     SKILL+"assets/series/station.csv", "docs/study.jpg", "docs/screening.jpg",
     "docs/premiere.jpg", "docs/premiere.webp", "docs/lettering.jpg", "docs/flag-match.jpg",
-    "docs/type-pairs.jpg",
+    "docs/type-pairs.jpg", "docs/spacing-check.jpg",
     "examples/night-post/night-post.ttf", "examples/homeward/type/pretesto.ttf",
     "examples/signal/type/kode.ttf", "examples/signal/type/space-bold.ttf",
     "examples/signal/type/space-regular.ttf", "examples/upwind/type/kode.ttf",

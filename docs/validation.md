@@ -21,13 +21,13 @@ These are observations from one machine. The source archive contains the recipes
 | 交互 · Browser | 220 处放映画面布局、66 个批注位置、137 个章节起点。Tested 14 inventory layouts, 56 filters and all 38 digest searches. The extracted screening also passed the layout, cue and chapter checks. |
 | 回归 · Regression | 258 项 Python 测试在含可选依赖的环境中通过。With site packages disabled, 249 passed and 9 were skipped. |
 
-[系统字体与推荐搭配的定帧对照](type-pairs.jpg)采用同一台 Mac 上 Chrome 的实际渲染。展厅覆盖 204 组画面、20,280 帧和 816 次跳帧比对。The two columns of each study use the same words, format and frame. A different system font can change the left column.
+[系统字体与推荐搭配的定帧对照](type-pairs.jpg)采用同一台 Mac 上 Chrome 的实际渲染。展厅覆盖 204 组画面、20,280 帧和 816 次跳帧比对。The two columns of each study use the same words, format and frame. At frame 86, each of the 33 decoded title and caption regions across 16 edits was closer in mean absolute grayscale error to the bundled preview than to the system version. A different system font can change the left column.
 
 ### 竖排字距 · Vertical spacing
 
 用同一帧的“海岸”在 8 款中文字体上测试 −0.08、0、0.30 em。原先字距只让字列左右漂移。修订后，205 像素字号的上下两字从最紧到最松拉开 77.9 像素，横向位置不变。`tests/typebook.cjs` 会重测间隔与对齐，并检查副题是否碰到主标题。
 
-另外将试字板的自选搭配导出为 1080 × 1920 的四秒短片，使用铁蒺藜体与 PreTesto，字距分别为 0.003 和 0.077 em。对照浏览器原图与 MP4 解码帧，逐个检查“海”“岸”和副题进入阅读区间后的 178 个文字框。For this dark-on-light proof only, thresholding both grayscale images below 145 gave a minimum intersection over union of 0.991 inside the padded text boxes. This measures the ink’s position. Readability and style still need a viewer.
+另外将试字板的自选搭配导出为 1080 × 1920 的四秒短片，使用铁蒺藜体与 PreTesto，字距分别为 0.003 和 0.077 em。对照浏览器原图与 MP4 解码帧，逐个检查“海”“岸”和副题进入阅读区间后的 178 个文字框。For this dark-on-light proof only, thresholding both grayscale images below 145 gave a minimum intersection over union above 0.990 inside the padded text boxes. This measures the ink’s position. Readability and style still need a viewer.
 
 ## 上一轮 · Earlier screening
 
