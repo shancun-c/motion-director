@@ -13,6 +13,21 @@
   const formats={looks:false,library:false};
   const copy={title:"",subtitle:""};
   const first=media.films.length?"films":"looks";
+  function startLite(){
+    const requested=new URLSearchParams(location.search).get("quality");
+    if(requested==="hd"||requested==="lite")return requested==="lite";
+    const network=navigator.connection;
+    if(network?.saveData)return true;
+    // Reuse a same-origin transfer. Ignore cache hits and avoid a separate speed test.
+    const url=new URL("program.js",document.baseURI).href;
+    const script=performance.getEntriesByType?.("resource").find(r=>r.name.split("?")[0]===url);
+    if(script?.transferSize>16384 && script.encodedBodySize>0 && script.responseStart>0){
+      const ms=script.responseEnd-script.responseStart;
+      return ms>0 && script.encodedBodySize*8/ms<6000;
+    }
+    return network?.downlink>0 && network.downlink<6;
+  }
+  let preferLite=online && location.protocol!=="file:" && startLite();
   const cover={"type.mask":53,"type.stagger":52,"type.track":39,"type.reel":64,
     "cut.iris":33,"cut.shutters":37,"cut.match":22,"camera.dolly":35,"camera.parallax":48,
     "chart.trace":88,"chart.waterfall":82,"chart.bracket":75,"chart.units":66,
@@ -390,7 +405,12 @@
     const secs=view.frames/view.fps;
     const gcd=(a,b)=>b===0?a:gcd(b,a%b);
     const ratio=v=>name(v)||[v.width,v.height].map(n=>n/gcd(v.width,v.height)).join(":");
-    const metrics=view.width+" × "+view.height+" &nbsp;·&nbsp; "+view.fps+" fps &nbsp;·&nbsp; "+secs+" s";
+    const stream=()=>online && view.lite && preferLite?view.lite:view;
+    const metrics=()=>stream().width+" × "+stream().height+" &nbsp;·&nbsp; "+view.fps+" fps &nbsp;·&nbsp; "+secs+" s";
+    const quality=online && view.lite?
+      '<div class="quality" role="group" aria-label="'+text("播放清晰度","Playback quality")+'">'+
+      '<button data-quality="lite" aria-pressed="'+preferLite+'">'+text("流畅","Lite")+'</button>'+
+      '<button data-quality="hd" aria-pressed="'+!preferLite+'">'+text("高清","HD")+'</button></div>':"";
     const choices=film.versions.length===1?"":
       '<div class="switch" role="group" aria-label="'+text("版本","Version")+'">'+film.versions.map((v,i)=>
         '<button data-version="'+i+'" aria-pressed="'+(i===version)+'">'+h(ratio(v))+'</button>').join("")+'</div>';
@@ -403,7 +423,7 @@
       '<a href="'+h(online.release)+'" target="_blank" rel="noopener">'+text("原片与下载","Originals & downloads")+icon("link")+'</a>':"";
     page.innerHTML='<section class="cinema"><div class="screenbox">'+
       '<div class="screen'+(isTall?' vertical-film':'')+'"><video playsinline preload="none" aria-label="'+
-      h(name(film))+'" poster="'+h(view.poster)+'" src="'+h(view.movie)+'"></video>'+
+      h(name(film))+'" poster="'+h(view.poster)+'" src="'+h(stream().movie)+'"></video>'+
       '<button class="start-film" aria-label="'+h(text("播放","Play")+" "+name(film))+'">'+icon("play")+'</button></div>'+
       '<div class="chapters">'+(view.chapters||[]).map((part,i)=>{
         const next=view.chapters[i+1]?.frame??view.frames;
@@ -413,7 +433,7 @@
       '<div class="film-info"><div class="strip-head"><span class="kicker">'+count(filmIndex+1)+' / '+count(list.length)+
       '</span><span>'+h(text(film.category,film.genre))+'</span></div><div class="synopsis">'+filmTitle(film,locale,"h1")+
       (film.name!==film.zh?filmTitle(film,text("en","zh"),"i"):"")+'<p>'+h(short(film))+'</p></div>'+
-      '<div class="access"><div class="metrics">'+metrics+'</div><div class="action-row"><a class="dark" href="'+h(view.movie)+
+      '<div class="access"><div class="metrics"><span>'+metrics()+'</span>'+quality+'</div><div class="action-row"><a class="dark" href="'+h(stream().movie)+
       '" target="_blank" rel="noopener">'+text("打开成片","Open MP4")+icon("link")+'</a>'+choices+'</div>'+
       '<div class="film-links">'+webLinks+Object.entries(titles).filter(([k])=>view[k]).map(([k,label])=>
         '<a target="_blank" rel="noopener" href="'+h(view[k])+'">'+label+icon("link")+'</a>').join("")+
@@ -438,6 +458,21 @@
       notice(online?text("影片加载失败，请重试或打开成片。","Video unavailable. Retry or open the MP4."):
         text("无法打开本地影片，请核对路径和格式","Check local video path and format"));
     };
+    if(quality){
+      page.querySelectorAll("[data-quality]").forEach(btn=>btn.onclick=()=>{
+        const lite=btn.dataset.quality==="lite";
+        if(lite===preferLite)return;
+        const time=video.currentTime,playing=!video.paused,resumeHere=video.controls&&!video.ended;
+        preferLite=lite;
+        page.querySelectorAll("[data-quality]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+        page.querySelector(".metrics span").innerHTML=metrics();
+        page.querySelector(".action-row .dark").href=stream().movie;
+        video.preload="none";
+        video.src=stream().movie;
+        video.load();
+        if(resumeHere)cue(time,playing);
+      });
+    }
     const parts=Array.from(page.querySelectorAll("[data-frame]"));
     function cue(seconds,running){
       const when=MD.clamp(seconds,0,(view.frames-.5)/view.fps);
@@ -471,7 +506,10 @@
       const index=Number(btn.dataset.version);
       if(version!==index)location.hash="films/"+film.id+(index?"/"+(index+1):"");
     });
-    if(resume)cue(resume.time,resume.playing);
+    if(resume){
+      video.muted=resume.muted;
+      cue(resume.time,resume.playing);
+    }
     const visit=step=>{location.hash="films/"+list[(filmIndex+step+list.length)%list.length].id;};
     page.querySelector(".earlier").onclick=()=>visit(-1);
     page.querySelector(".later").onclick=()=>visit(1);
@@ -491,7 +529,7 @@
     if(changed || force || filmChanged || versionChanged || next==="type"){
       const previous=page.querySelector("video");
       const resume=!changed && !filmChanged && previous?.controls && !previous.ended
-        ? {time:previous.currentTime,playing:!previous.paused}:null;
+        ? {time:previous.currentTime,playing:!previous.paused,muted:previous.muted}:null;
       stopMedia();
       tab=next;
       if(tab==="films"){filmIndex=selected;version=requested;}

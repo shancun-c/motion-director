@@ -52,23 +52,48 @@ def probe(path):
     return json.loads(result)["streams"]
 
 
-def encode(src, dst, name):
+def encode(src, dst, name, *, lite=False):
     # Grain, cloth folds and moving highlights need more headroom than flat artwork.
     rate = {"homeward": 6200, "upwind": 4200, "signal": 3900, "night-post": 4300}.get(name, 3000)
+    expected = probe(src)
+    filters = []
+    if lite:
+        video = expected[0]
+        width, height = video["width"], video["height"]
+        if sorted((width, height)) != [1080, 1920]:
+            raise ValueError(f"Unexpected HD dimensions for {src.name}")
+        video.update(width=width//2, height=height//2)
+        filters = ["-vf", "scale=iw/2:ih/2:flags=lanczos"]
     subprocess.run([
         "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", src,
         "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
-        "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-threads", "4",
-        "-pix_fmt", "yuv420p", "-g", "60", "-maxrate", f"{rate}k", "-bufsize", f"{rate*2}k",
+        *filters, "-c:v", "libx264", "-preset", "slow", "-crf", "22" if lite else "21", "-threads", "4",
+        "-pix_fmt", "yuv420p", "-g", "60", "-maxrate", "1100k" if lite else f"{rate}k",
+        "-bufsize", "1200k" if lite else f"{rate*2}k",
         "-c:a", "copy", "-movflags", "+faststart", dst], check=True)
     streams = probe(dst)
-    if streams != probe(src) or streams[0]["codec_name"] != "h264":
+    if streams != expected or streams[0]["codec_name"] != "h264":
         raise ValueError(f"Movie stream layout or timing changed for {src.name}")
     with dst.open("rb") as video:
         header = video.read(1024*1024)
     if not 0 <= header.find(b"moov") < header.find(b"mdat"):
         raise ValueError(f"Missing fast-start index in {dst.name}")
-    print(f"{src.name}  {dst.stat().st_size/1e6:.2f} MB  {name}", flush=True)
+    print(f"{dst.name}  {dst.stat().st_size/1e6:.2f} MB  {name}", flush=True)
+
+
+def add_lite_versions(programme, source, dest):
+    """Keep a second stream only for films that exceed the slow-connection budget."""
+    def render(view):
+        path = Path(view["movie"])
+        bits_per_second = (dest/path).stat().st_size*8*view["fps"]/view["frames"]
+        if bits_per_second <= 1_600_000 or min(view["width"], view["height"]) != 1080:
+            return
+        alt = path.with_name(path.stem+"-lite.mp4")
+        encode(source/path, dest/alt, path.stem+" lite", lite=True)
+        view["lite"] = {"movie": alt.as_posix(), "width": view["width"]//2, "height": view["height"]//2}
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(render, (v for f in programme["films"] for v in f["versions"])))
 
 
 def movies(programme, source, dest):
@@ -178,6 +203,9 @@ def web_files(programme, source, root):
   <meta property="og:image" content="https://shancun-c.github.io/motion-director/{cover}">
   <link rel="icon" href="mark.svg" type="image/svg+xml">"""
     html = html.replace("<title>Motion Director</title>", head)
+    for name in ("gallery.css", "program.js", "player.js", "typography.js", "site.js"):
+        version = hashlib.sha256((root/name).read_bytes()).hexdigest()[:12]
+        html = html.replace(f'"{name}"', f'"{name}?v={version}"')
     fallback = " · ".join(f'<a href="{escape(film["versions"][0]["movie"])}">{escape(film["zh"])}</a>'
                           for film in media["films"])
     html = re.sub(r"<noscript>.*?</noscript>", lambda _: f"<noscript>{fallback}</noscript>", html)
@@ -202,6 +230,7 @@ def build(archive, dest):
         site.mkdir()
         data = extract_media(archive, source)
         movies(data, source, site)
+        add_lite_versions(data, source, site)
         web_files(data, source, site)
         site.rename(dest)
     return dest/"index.html"

@@ -195,7 +195,11 @@ html[lang=en] .chapters button{min-width:max-content;white-space:nowrap;padding-
 .synopsis [data-face="public-black"]{text-transform:uppercase}
 .synopsis i[data-face]{color:var(--ink);margin-top:11px}
 .synopsis p{margin-top:20px;max-width:34em;text-wrap:pretty;font-size:clamp(15px,1.17vw,19px)}
-.metrics{padding-bottom:15px}
+.metrics{padding-bottom:15px;display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.quality{display:flex;gap:8px;font:600 13px/1.4 var(--display)}
+.quality button{min-width:36px;min-height:32px;border-bottom:2px solid transparent}
+.quality button:hover,.quality button[aria-pressed=true]{color:var(--burn)}
+.quality button[aria-pressed=true]{border-color:var(--accent)}
 .film-links{border-top:1px solid var(--rule);display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:24px;padding-top:15px}
 .film-links a{font-size:14px;gap:4px}
 .film-links svg.icon{width:14px;height:14px}

@@ -64,6 +64,27 @@ class PagesTests(unittest.TestCase):
                 self.assertEqual((self.root/"type"/face["file"]).read_bytes(), data)
                 self.assertEqual((self.root/"type"/face["notice"]).read_bytes(), notice)
 
+    def test_only_high_bitrate_hd_cuts_get_a_lighter_stream(self):
+        site = self.root/"site"
+        (site/"clips").mkdir(parents=True)
+        views = []
+        for index, (width, height, size) in enumerate([
+                (1920, 1080, 200001), (1080, 1920, 200001), (1920, 1080, 200000), (720, 1280, 200001)]):
+            movie = f"clips/{index:04}.mp4"
+            views.append(dict(width=width, height=height, frames=30, fps=30, movie=movie))
+            (site/movie).write_bytes(bytes(size))
+        with patch.object(pages, "encode") as encode:
+            pages.add_lite_versions({"films":[{"versions":views}]}, self.root, site)
+        self.assertEqual(encode.call_count, 2)
+        for args, kwargs in encode.call_args_list:
+            self.assertTrue(kwargs["lite"])
+            self.assertEqual(args[0].parent, self.root/"clips")
+            self.assertEqual(args[1].parent, site/"clips")
+        self.assertEqual(views[0]["lite"], dict(movie="clips/0000-lite.mp4", width=960, height=540))
+        self.assertEqual(views[1]["lite"], dict(movie="clips/0001-lite.mp4", width=540, height=960))
+        self.assertNotIn("lite", views[2])
+        self.assertNotIn("lite", views[3])
+
     def test_standard_gallery_still_inlines_fonts(self):
         runtime = []
         gallery.font_program(self.root, runtime)

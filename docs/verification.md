@@ -166,7 +166,9 @@ node tests/downloads.cjs "$TOOLS" work/distributions work/download-check
 
 选择影片后点播放。切换横竖版可保留播放位置。点导演手记会暂停在所选帧。链接可以直接分享，例如[《洄游》竖版](https://shancun-c.github.io/motion-director/#films/homeward/2)和[游墨试字](https://shancun-c.github.io/motion-director/#type/current/tall)。
 
-网页使用 38 条适合在线播放的 MP4，保持原画幅、分辨率、帧率和音轨。首页只请求海报、缩略图、页面代码与片名所需的字体子集。进入试字和风格预览后按需加载内置字体。影片旁的下载链接通往正式版。工作目录中的审片文件、批注工程及本机路径不随网页发布。
+网页提供 22 条影片和 16 条风格片头的高清 MP4，保留原画幅、分辨率、帧率和音轨。其中 17 条码率较高的影片还可切换至 540p 流畅版。首次选择会参考浏览器的省流量设置和页面资源的下载速度。观众可以手动切换，也可以分享指定清晰度的链接，如[流畅版](https://shancun-c.github.io/motion-director/?quality=lite)或[高清版](https://shancun-c.github.io/motion-director/?quality=hd)。切换清晰度会保留播放位置。
+
+首页只请求海报、缩略图、页面代码与片名所需的字体子集。进入试字和风格预览后按需加载内置字体。影片旁的下载链接通往正式版。工作目录中的审片文件、批注工程及本机路径不随网页发布。
 
 ### Rebuild the screening room
 
@@ -179,11 +181,11 @@ work/pages-env/bin/python tools/build_pages.py work/motion-director-screening.zi
 node tests/screening.cjs work/pages-site "$TOOLS"
 ```
 
-The builder writes a fresh directory and does not publish. The web edition uses H.264 with the MP4 index at the front, copied audio streams and smaller WebP stills. The renamed, title-only WOFF2 subsets retain their font notices under `type/`. Use the original screening ZIP for evaluating the masters.
+The builder writes a fresh directory and does not publish. The web edition uses H.264 with the MP4 index at the front, copied audio streams and smaller WebP stills. HD film cuts above 1.6 Mbps also get a separate 540p stream. Encoded bytes can vary between runs. Check frame counts, duration, dimensions and audio against the verified ZIP. The renamed, title-only WOFF2 subsets retain their font notices under `type/`. Use the original screening ZIP for evaluating the masters.
 
 The [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) is the root of `codex/screening-pages`. Publish only the site contents, including `.nojekyll`. Keep the player source and tests on `main`. A single-branch clone of `main` skips the video history. Check the [site and bandwidth limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) before adding more films.
 
-To verify the live site, use the tools directory and browser from [Browser and picture tests](#browser-and-picture-tests). The test opens a fresh browser, checks requests before playback, plays a film, switches orientation, follows a portrait deep link and tries a note and a type comparison.
+To verify the live site, use the tools directory and browser from [Browser and picture tests](#browser-and-picture-tests). The test opens a fresh browser, checks requests before playback, plays a film, switches quality and orientation, follows a portrait deep link and tries a note and a type comparison. Passing a loopback HTTP URL also tests automatic quality selection and uninterrupted playback at 2 Mbps.
 
 ```sh
 node tests/pages.cjs https://shancun-c.github.io/motion-director/ "$TOOLS"
