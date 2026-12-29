@@ -128,6 +128,35 @@ class HandoffTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 handoff.check(damaged)
 
+    def test_check_rejects_portable_archive_prefix_conflicts(self):
+        original = handoff.pack(self.src, self.out)
+        with ZipFile(self.out) as z:
+            contents = {name: z.read(name) for name in original["files"]}
+        # Valid hashes do not make an archive extractable: a file cannot also
+        # be a directory, nor may differently spelled directories alias.
+        for i, extras in enumerate((
+                {"source/plan.json/extra": b"x"},
+                {"Source/extra": b"x"},
+                {"extras/Leaf": b"x", "extras/leaf/child": b"y"},
+                {"extras/leaf/child": b"y", "extras/Leaf": b"x"},
+                {"extras/caf\u00e9/a": b"x", "extras/cafe\u0301/b": b"y"},
+                {"manifest.json/child": b"x"})):
+            path = self.root/f"conflict-{i}.zip"
+            with ZipFile(path, "x") as z:
+                data = {**contents, **extras}
+                files = {}
+                for name, raw in data.items():
+                    z.writestr(name, raw)
+                    files[name] = {"bytes": len(raw), "sha256": handoff.sha256(raw).hexdigest()}
+                z.writestr("manifest.json", json.dumps({**original, "files": files}))
+            with self.subTest(extras=tuple(extras)):
+                proc = subprocess.run([sys.executable, str(ROOT/"skills/motion-director/scripts/handoff.py"),
+                                       "check", str(path)], capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("archive", proc.stderr.lower())
+                with self.assertRaises(ValueError):
+                    handoff.check(path)
+
     def test_master_and_review_must_agree(self):
         master=self.root/"original.mp4"
         folder=self.root/"inspection"

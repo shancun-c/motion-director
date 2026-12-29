@@ -44,6 +44,8 @@ python3 "$SKILL/scripts/handoff.py" pack sculpture --master solar-loom.mp4 \
 
 ## Check and reopen
 
+Archive checks also reject file/directory conflicts and differently spelled directory aliases (case-folded, NFC-normalized), even when all member hashes match. Use consistent names for shared directories.
+
 `check` reads the ZIP as streams, compares the exact file set, sizes and SHA-256 digests and reports the hash of the whole archive. Compare that hash with one obtained from the sender over a trusted channel. Anyone who can replace the archive could also replace the internal manifest. Use trusted files and check available space. The output filesystem must support hard links for no-overwrite publication.
 
 The collector includes only the resolved project files, newly assembled preview and any requested review. It does not walk unrelated source directories, execute project JavaScript, redistribute npm packages, or include the GSAP vendor file. A preview includes the project's own executable code. Review it before opening.

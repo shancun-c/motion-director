@@ -278,13 +278,22 @@ def check(path):
     with ZipFile(path) as z:
         names = set()
         keys = set()
+        prefixes = {}
         for info in z.infolist():
             name=info.filename
-            parts(name)
+            items=parts(name)
             key=normalize("NFC",name).casefold()
             mode=stat.S_IFMT(info.external_attr >> 16)
             require(name == info.orig_filename and key not in keys and
                     mode in (0,stat.S_IFREG) and not info.flag_bits & 1, "Ambiguous or unsafe archive entry")
+            # Full-name uniqueness is insufficient: directory spelling aliases
+            # and file/directory collisions also break portable extraction.
+            for depth in range(1,len(items)+1):
+                prefix="/".join(items[:depth])
+                prefix_key=normalize("NFC",prefix).casefold()
+                entry=(prefix,depth==len(items))
+                require(prefixes.setdefault(prefix_key,entry)==entry,
+                        f"Conflicting archive path component in {name!r}")
             names.add(name)
             keys.add(key)
         require(MANIFEST in names and z.getinfo(MANIFEST).file_size <= 16*CHUNK, "Missing or oversized manifest")
