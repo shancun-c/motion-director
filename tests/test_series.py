@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 
@@ -24,7 +25,7 @@ class PlotterTests(unittest.TestCase):
     def test_selection_and_export_are_round_trippable(self):
         csv = self.root/"输入.csv"
         csv.write_text("时刻,未选,值\r\n00:00,note-a,-1.00\r\n00:30,note-b,\r\n"
-                       "02:00,\"note-c,suffix\",1.20\r\n03:00,note-d,1.2\r\n",encoding="utf-8-sig")
+                       "02:00,\"note-c,suffix\",1.20\r\n03:00,note-d,1.2\r\n",encoding="utf-8-sig",newline="")
         rows = series.read_rows(csv,"时刻","值")
         self.assertEqual(rows,self.rows)
         project = self.root/"project"
@@ -43,6 +44,41 @@ class PlotterTests(unittest.TestCase):
         (project/"plan.json").write_text(studio.dump(plan),encoding="utf-8")
         with self.assertRaisesRegex(ValueError,"digest"):
             series.export(project,self.root/"no.csv")
+
+    def test_cli_line_endings_bom_and_exact_selected_export(self):
+        script = Path(series.__file__).resolve()
+        expected = b"time,value\n00:00,-1.00\n00:30,\n02:00,1.20\n03:00,1.2\n"
+        records = ["time,ignored,value", "00:00,note-a,-1.00", "00:30,note-b,",
+                   '02:00,"note-c,suffix",1.20', "03:00,note-d,1.2"]
+        def run(*args):
+            return subprocess.run([sys.executable]+["-O"]*sys.flags.optimize+
+                                  [str(script),*map(str,args)], capture_output=True, timeout=30)
+        for i, (newline, bom) in enumerate((("\n", False), ("\r\n", False),
+                                            ("\n", True), ("\r\n", True))):
+            with self.subTest(newline=repr(newline), bom=bom):
+                csv = self.root/f"input-{i}.csv"
+                csv.write_bytes((newline.join(records)+newline).encode("utf-8-sig" if bom else "utf-8"))
+                project = self.root/f"project-{i}"
+                args = ["--title","Measurement","--unit","mm","--source","Demo lab",
+                        "--basis","simulated","--lang","en","--out",project]
+                result = run("build",csv,*args)
+                self.assertEqual(result.returncode,0,result.stderr)
+                selected = self.root/f"selected-{i}.csv"
+                result = run("export",project,"--out",selected)
+                self.assertEqual(result.returncode,0,result.stderr)
+                self.assertEqual(selected.read_bytes(),expected)
+                self.assertEqual(studio.read(project/"plan.json")["series"]["selectionSha256"],
+                                 sha256(expected).hexdigest())
+        # CRCRLF can create a spurious empty record. A real malformed input
+        # must still fail rather than be silently repaired or omitted.
+        csv = self.root/"malformed.csv"
+        csv.write_bytes("\r\r\n".join(records).encode("utf-8"))
+        project = self.root/"malformed-project"
+        result = run("build",csv,"--title","Measurement","--unit","mm","--source","Demo lab",
+                     "--basis","simulated","--lang","en","--out",project)
+        self.assertEqual(result.returncode,2,result.stderr)
+        self.assertIn(b"Column count changed",result.stderr)
+        self.assertFalse(project.exists())
 
     def test_exact_decimals_and_time_positions(self):
         data = series.measure(self.rows)
