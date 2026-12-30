@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 
 import captions
@@ -17,6 +18,7 @@ import media
 import review
 import sound
 import typebook
+import template_props
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / "assets" / "studio"
@@ -58,6 +60,7 @@ def browser():
 
 def plan_for(source, portrait=False, short_side=None, silent=False):
     plan = read(source/"plan.json")
+    template_props.resolve(plan)
     rate, count, _ = review.timeline(plan)
     if rate.denominator != 1 or type(plan["fps"]) is not int:
         raise ValueError("Canvas studio uses integer fps. review.py also accepts rational rates.")
@@ -197,6 +200,25 @@ button:disabled {{opacity:.4;cursor:default}} button:focus-visible,select:focus-
 </body></html>'''
 
 
+def publish_folder(source, target):
+    """Atomically move a prepared folder; tolerate brief Windows sharing locks.
+
+    Do not retry other errors or knowingly replace an output. A permanent
+    denial remains a failure and callers retain their usual staged cleanup.
+    """
+    for attempt in range(4):
+        if target.exists() or target.is_symlink():
+            raise ValueError("The output path is in use")
+        try:
+            source.rename(target)
+            return
+        except PermissionError as exc:
+            if (getattr(exc, "winerror", None) not in (5, 32)
+                    or attempt == 3 or not source.is_dir()):
+                raise
+            time.sleep(0.05 * 2**attempt)
+
+
 def build(source, root, tools, *, portrait=False, short_side=None, silent=False, render=False,
           announce=True):
     """Keep the user's source outside the generated directory. Never reuse an old build."""
@@ -206,9 +228,7 @@ def build(source, root, tools, *, portrait=False, short_side=None, silent=False,
     with TemporaryDirectory(prefix=".motion-", dir=root.parent) as temp:
         folder = Path(temp)/"prepared"
         plan = _prepare(source, folder, tools, portrait, short_side, silent, render)
-        if root.exists() or root.is_symlink():
-            raise ValueError("The output path is in use")
-        folder.rename(root)
+        publish_folder(folder, root)
     if announce:
         print(root/"preview.html", flush=True)
     return plan

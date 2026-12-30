@@ -205,3 +205,38 @@ if (view) {
 - If a whole-element read differs after a direct jump, remove incremental updates, wall-clock state, CSS animation and unseeded randomness. Check that images fully decode before drawing. Differences in fonts, browser versions, display scale and GPUs can affect pixels across machines.
 - For cached art on a second Canvas, create its 2D context with `getContext("2d",{willReadFrequently:true})` on the very first call, matching the Studio stage. Repeated pixel reads can otherwise switch the backing used by a browser. A real thumbnail cache changed 661,528 pixels on a revisit to frame 115. Matching the context options eliminated the difference on that machine. Check each target browser again.
 - If the layout is clear and a label is still covered, register a protected rectangle, then recheck the same frame in the master. If the source matches and the movie does not, inspect the clock, encoder, track duration and requested fps.
+
+### Parameterized templates and brand variants
+
+For repeated content, put a `parameters` object in a trusted Canvas template's
+`plan.json`. Each name declares `type` and `default`. Text also needs
+`maxLength` (1–500); colors use six-digit hex; integer and number require
+finite `min` and `max` within ±1e9; boolean accepts only true/false.
+The scene reads the validated, default-filled values from `s.plan.props`.
+Direct preview/build also validates optional `plan.props` overrides. A
+parameter cannot silently change timeline metadata, input paths or an existing
+sequence: authors still explicitly design layout, reading windows and timing.
+
+Try the bundled original silent teaching card with two different brand palettes
+and copy:
+
+```sh
+SKILL=skills/motion-director
+python3 "$SKILL/scripts/variants.py" "$SKILL/assets/templates/brand-card" \
+  "$SKILL/assets/templates/brand-card/batch.json" --out brand-proofs --preview
+```
+
+The batch is an array of up to 32 unique lowercase variant IDs, with `props`
+overrides only. Open each variant's `wide/preview.html` and
+`portrait/preview.html`. The latter requires a landscape-authored source and
+an explicitly responsive scene. Each `project/` holds a normal editable
+Studio source, with only declared inputs copied, complete props and preserved
+original shot plan. Preview generation is silent; omit `--preview` for editable
+projects only, then preview or render each through the ordinary Studio CLI.
+No original files are modified, and the output must be a new folder outside
+the input project. `variants.json` records resolved props and source hashes.
+Validation is not creative approval; review the actual frame, font coverage,
+copy and layout for each variant. See the
+[bundled plan](../assets/templates/brand-card/plan.json) and
+[scene](../assets/templates/brand-card/scene.js) for an independently authored,
+data-driven example inspired by composition input-property workflows.

@@ -1,0 +1,19 @@
+{
+  "title": "Market concepts · reusable demo",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "none",
+  "style": "alloy",
+  "parameters": {
+    "headline": {"type":"text","maxLength":40,"default":"Liquidity"},
+    "subtitle": {"type":"text","maxLength":70,"default":"How readily a position can be traded"},
+    "accent": {"type":"color","default":"#63D8BB"},
+    "level": {"type":"integer","min":1,"max":100,"default":72},
+    "showGrid": {"type":"boolean","default":true}
+  },
+  "shots": [
+    {"id":"intro","frames":30,"expect":"Headline and definition with moving bar"},
+    {"id":"explain","frames":60,"expect":"Normalized illustrative value, not market data"}
+  ]
+}
