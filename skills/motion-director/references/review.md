@@ -180,7 +180,7 @@ Fine copy changes, small overlays, unsampled frames and similar-looking shots ca
 
 Review a finished export. The script stages the report beside its destination and checks that the same file is still present with unchanged size and modification time before moving the completed folder into place.
 
-The technical gate checks a single video stream, encoded dimensions, rotation, average fps, decoded frame count, timestamps within 0.1 frame of expected cadence, container length within about a frame and the audio policy. Use a separate workflow for variable frame rate, long-form or multi-video masters.
+The technical gate checks a single video stream, encoded and every decoded frame’s dimensions, rotation, average fps, decoded frame count, timestamps within 0.1 frame of expected cadence, container length within about a frame and the audio policy. Use a separate workflow for variable frame rate, long-form or multi-video masters.
 
 `samples[].seconds` preserves the source video timestamp. Warnings and cue times are relative to the first video frame, whose timestamp is `video_start_seconds`. A warning gives the starting shot, `frame`, exclusive `end_frame`, matching seconds and the reason to inspect. Adjacent observations may be grouped. A null analysis means no reading was made.
 

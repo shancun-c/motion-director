@@ -5,6 +5,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+import shutil
+from types import SimpleNamespace
 import sys
 import tempfile
 import unittest
@@ -233,6 +235,29 @@ class ReviewPlanTests(unittest.TestCase):
         valid = check_layout(dict(layout(sample, frame(1)), grid=[2, 2]), Audit(plan(2), Fraction(30)))
         self.assertEqual(valid["reference_frames"], 1)
 
+    def test_decoded_dimension_mismatch_blocks_extraction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            movie = root / "synthetic.mp4"
+            movie.write_bytes(b"probe fixture")
+            header = dict(streams=[dict(codec_type="video", width=160,
+                height=90, avg_frame_rate="10/1")], format=dict(duration="0.2"))
+            for second in (dict(width=320, height=180), dict(width=160)):
+                with self.subTest(second=second):
+                    frames = [dict(width=160, height=90, best_effort_timestamp_time="0.0"),
+                              dict(second, best_effort_timestamp_time="0.1")]
+                    def run(*args, **kwargs):
+                        obj = header if "-show_streams" in args else dict(frames=frames)
+                        return SimpleNamespace(stdout=json.dumps(obj), stderr="")
+                    with patch.object(review, "run", side_effect=run), \
+                            patch.object(review, "extract", return_value=[]) as extract:
+                        report = review.inspect(movie, plan(2, fps=10),
+                                                root / ("report-" + str(second["width"])))
+                    self.assertFalse(report["technical_pass"])
+                    self.assertIn("frame 1", report["errors"][0])
+                    self.assertEqual(report["samples"], [])
+                    extract.assert_not_called()
+
     def test_measurements_reject_missing_fields_and_reordered_frames(self):
         for block in ("frame:", "frame:0 pts:0\n", "frame:1 pts:0\nq.x=60\n"):
             with self.subTest(block=block), self.assertRaises(ValueError):
@@ -276,6 +301,39 @@ class MasterTests(unittest.TestCase):
         self.root = Path(tmp.name) / "100% 实测"
         self.root.mkdir()
         self.out = self.root / "review"
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                         "FFmpeg and ffprobe required for decoded geometry regression")
+    def test_cli_rejects_resolution_change_even_when_all_frames_extract(self):
+        for name, size in (("a", "160x90"), ("b", "320x180")):
+            ffmpeg("-f", "lavfi", "-i", f"color=red:s={size}:r=10:d=1",
+                   "-c:v", "libx264", "-g", "10", "-f", "mpegts", self.root / f"{name}.ts")
+        inputs = self.root / "inputs.txt"
+        inputs.write_text("file 'a.ts'\nfile 'b.ts'\n", encoding="ascii")
+        mixed = self.root / "mixed.mp4"
+        ffmpeg("-f", "concat", "-safe", "1", "-i", inputs, "-c", "copy", mixed)
+        project = self.root / "plan.json"
+        project.write_text(json.dumps(plan(20, fps=10)), encoding="utf-8")
+        for flags in ([], ["--evidence"]):
+            with self.subTest(flags=flags):
+                out = self.root / ("deep" if flags else "basic")
+                result = subprocess.run([sys.executable, SCRIPTS / "review.py", project, mixed,
+                                         "--out", out, "--step", "1", *flags],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
+                report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+                self.assertFalse(report["technical_pass"])
+                self.assertIn("frame 10", report["errors"][0])
+                self.assertEqual(report["samples"], [])
+                self.assertIsNone(report["video_analysis"])
+                if flags:
+                    self.assertTrue((out / "index.html").is_file())
+        control = self.root / "control.mp4"
+        ffmpeg("-f", "lavfi", "-i", "color=red:s=160x90:r=10:d=2",
+               "-c:v", "mpeg4", control)
+        passed = review.inspect(control, plan(20, fps=10), self.root / "control", step=1)
+        self.assertTrue(passed["technical_pass"])
+        self.assertEqual(len(passed["samples"]), 20)
 
     def test_read_plan_layout_and_master_report_distinguish_gaps_from_missing_text(self):
         rule = dict(id="label", text="批准  100", start=3, end=9)
