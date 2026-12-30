@@ -131,10 +131,13 @@ class SoundWorkflowTests(unittest.TestCase):
     def test_own_bank_renders_all_distinct_voices(self):
         target = self.folder / "audio"
         self.cli("library", "--out", target)
-        manifest = json.loads((target / "index.json").read_text())
+        manifest = json.loads((target / "index.json").read_text(encoding="utf-8"))
         self.assertEqual({s["id"] for s in manifest["sounds"]}, set(sound.BANK))
         hashes = set()
         for item in manifest["sounds"]:
+            # The bank contains non-ASCII metadata; preserve it exactly, not just IDs.
+            for key, value in sound.BANK[item["id"]]._asdict().items():
+                self.assertEqual(item["bodySeconds" if key == "seconds" else key], value)
             with wave.open(str(target / item["file"])) as stream:
                 self.assertEqual((stream.getnchannels(), stream.getframerate(), stream.getsampwidth()),
                                  (2, 48000, 2))
@@ -156,10 +159,10 @@ class SoundWorkflowTests(unittest.TestCase):
         track = dict(file=source.name, at=8, frames=10, **{"from": 5}, gainDb=-6,
                      fadeIn=2, fadeOut=2, credit="Local test signal")
         event = dict(sound="click", at=12, pan=1)
-        self.movie.write_text(json.dumps(plan()))
-        self.score.write_text(json.dumps(dict(version=1, room=0, tracks=[track], events=[event])))
+        self.movie.write_text(json.dumps(plan()), encoding="utf-8")
+        self.score.write_text(json.dumps(dict(version=1, room=0, tracks=[track], events=[event])), encoding="utf-8")
         self.cli("render", self.movie, self.score, "--out", self.output, "--report", self.report)
-        report = json.loads(self.report.read_text())
+        report = json.loads(self.report.read_text(encoding="utf-8"))
         self.assertEqual(report["tracks"][0]["sample"], 12800)
         with wave.open(str(self.output)) as wav:
             data = pcm(wav.readframes(wav.getnframes()))
@@ -184,15 +187,15 @@ class SoundWorkflowTests(unittest.TestCase):
         self.assertFalse(self.report.exists())
 
     def test_render_meter_and_analysis_agree(self):
-        self.movie.write_text(json.dumps(plan(120)))
+        self.movie.write_text(json.dumps(plan(120)), encoding="utf-8")
         score = dict(version=1, targetLufs=-24, ceilingDb=-2,
                      events=[dict(at=list(range(0, 120, 15)), sound="mallet", frames=13)])
-        self.score.write_text(json.dumps(score))
+        self.score.write_text(json.dumps(score), encoding="utf-8")
         render = ("render", self.movie, self.score, "--out", self.output)
         self.cli(*render, "--report", self.output, code=2)
         self.assertFalse(self.output.exists())
         self.cli(*render, "--report", self.report)
-        report = json.loads(self.report.read_text())
+        report = json.loads(self.report.read_text(encoding="utf-8"))
         self.assertAlmostEqual(report["integratedLufs"], -24, delta=.2)
         self.assertLessEqual(report["truePeakDbtp"], -2)
         self.assertEqual(len(report["framePeaks"]), 120)
@@ -206,15 +209,15 @@ class SoundWorkflowTests(unittest.TestCase):
         self.assertEqual(second.read_bytes(), original)
         analysis = self.folder / "tempo.json"
         self.cli("analyze", self.output, "--fps", "30", "--peaks", "--out", analysis)
-        grid = json.loads(analysis.read_text())
+        grid = json.loads(analysis.read_text(encoding="utf-8"))
         self.assertEqual(grid["framePeaks"], report["framePeaks"])
         self.assertAlmostEqual(grid["bpm"], 120, delta=.2)
         self.assertEqual([b["frame"] for b in grid["beats"]], list(range(0, 120, 15)))
 
     def test_unmeterable_cue_and_broken_source(self):
-        self.movie.write_text(json.dumps(plan(frames=3)))
+        self.movie.write_text(json.dumps(plan(frames=3)), encoding="utf-8")
         self.score.write_text(json.dumps(dict(version=1, targetLufs=-18,
-                                               events=[dict(at=0, sound="click")])))
+                                               events=[dict(at=0, sound="click")])), encoding="utf-8")
         self.cli("render", self.movie, self.score, "--out", self.output, code=2)
         self.assertFalse(self.output.exists())
         broken = self.folder / "invalid.wav"
@@ -227,7 +230,7 @@ class SoundWorkflowTests(unittest.TestCase):
         data = [2000, -2000] * 1600 + [8192, 8192] * 1600 + [32767, 0] * 300
         sound.save_wav(source, pcm(data))
         self.cli("analyze", source, "--peaks", "--out", self.report)
-        analysis = json.loads(self.report.read_text())
+        analysis = json.loads(self.report.read_text(encoding="utf-8"))
         self.assertEqual(analysis["framePeaks"][:2], [0, .25])
         self.assertAlmostEqual(analysis["framePeaks"][2], .5, places=4)
         self.assertEqual(len(analysis["framePeaks"]), 3)
