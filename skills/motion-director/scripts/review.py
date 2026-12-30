@@ -152,9 +152,18 @@ def inspect(movie, plan, output, step=None, *, handles=0, deep=False, layout=Non
     if Fraction(actual) != rate:
         errors.append(f"fps: expected {rate}, got {actual}")
     raw = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
-              "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", *movie_input(path))
+              "-show_entries", "frame=best_effort_timestamp_time,width,height", "-of", "json", *movie_input(path))
     require(not raw.stderr.strip(), f"Decode errors: {raw.stderr[-400:]}")
-    times = [float(f["best_effort_timestamp_time"]) for f in json.loads(raw.stdout)["frames"]]
+    decoded = json.loads(raw.stdout)["frames"]
+    times = [float(f["best_effort_timestamp_time"]) for f in decoded]
+    # Stream-level dimensions describe only the initial headers. An interior
+    # resolution change can reinitialize filters and silently distort samples.
+    for i, f in enumerate(decoded):
+        if (f.get("width"), f.get("height")) != (plan["width"], plan["height"]):
+            errors.append(f"Decoded dimensions at frame {i}: expected "
+                          f"{plan['width']}x{plan['height']}, got "
+                          f"{f.get('width')}x{f.get('height')}")
+            break
     require(times, "No decodable video frames")
     if len(times) != count:
         errors.append(f"frames: expected {count}, got {len(times)}")
