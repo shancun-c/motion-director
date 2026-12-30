@@ -51,6 +51,18 @@ class StudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.build(silent=True)
 
+    def test_preview_has_director_controls_but_renderer_does_not(self):
+        self.plan["shots"] = [dict(id="a",frames=1,expect="Cut"),
+                              dict(id="b",frames=9,expect="Hold")]
+        self.build()
+        html = (self.out/"preview.html").read_text(encoding="utf-8")
+        for name in ("shot-rail", "shot-select", "shot-start", "shot-mid",
+                     "shot-end", "prev-shot", "next-shot", "marker-select"):
+            self.assertIn('id="'+name+'"',html)
+        self.assertIn("F9 · 0.33 s total", html)
+        self.assertNotIn("shot-rail", studio.page(self.plan,10,[],False,True))
+        self.assertEqual(studio.read(self.out/"plan.json")["shots"], self.plan["shots"])
+
     def test_coordinate_rules(self):
         region = dict(id="edge",x=1918,y=1078,w=2,h=2,start=0,end=20,max_hold_frames=2)
         self.plan.update(qc={"regions":[region]})
