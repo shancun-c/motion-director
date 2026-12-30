@@ -1,0 +1,4 @@
+[
+  {"id":"liquidity","props":{"headline":"Liquidity","subtitle":"How readily a position can be traded","accent":"#63D8BB","level":72}},
+  {"id":"volatility","props":{"headline":"Volatility","subtitle":"How much prices tend to fluctuate","accent":"#F5AF75","level":41,"showGrid":false}}
+]

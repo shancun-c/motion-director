@@ -17,6 +17,7 @@ import media
 import review
 import sound
 import typebook
+import template_props
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / "assets" / "studio"
@@ -58,6 +59,7 @@ def browser():
 
 def plan_for(source, portrait=False, short_side=None, silent=False):
     plan = read(source/"plan.json")
+    template_props.resolve(plan)
     rate, count, _ = review.timeline(plan)
     if rate.denominator != 1 or type(plan["fps"]) is not int:
         raise ValueError("Canvas studio uses integer fps. review.py also accepts rational rates.")

@@ -38,7 +38,9 @@ FIXTURES = {
     *(SKILL+"assets/typebook/faces/"+filename for filename in TYPE_FILES),
 }
 REQUIRED = {"LICENSE", "SKILL.md", "agents/openai.yaml", "scripts/gallery.py", "scripts/studio.py",
-            "scripts/review.py", "assets/toolchain/package-lock.json", "scripts/typebook.py",
+            "scripts/review.py", "scripts/variants.py", "scripts/template_props.py",
+            "assets/templates/brand-card/plan.json", "assets/templates/brand-card/scene.js",
+            "assets/templates/brand-card/batch.json", "assets/toolchain/package-lock.json", "scripts/typebook.py",
             "assets/typebook/free-font-MIT.txt", "assets/typebook/catalog.json",
             "assets/typebook/faces.json", "assets/typebook/pairs.json",
             *("assets/typebook/faces/"+name for name in TYPE_FILES),
