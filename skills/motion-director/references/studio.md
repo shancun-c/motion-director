@@ -17,6 +17,12 @@ Open `preview-v1/preview.html`. Drag, use the left and right arrows or press Spa
 
 `studio.py new` creates one four-second title with editable `scene.js`, `plan.json` and `score.json`. Pick a [style or individual move](library.md). The title accepts up to two lines. Omit the subtitle when supplying a custom title to remove the built-in tagline. Rewrite the narrative, visual subject and score for a commission. Rebuild into a fresh directory after edits. Generated previews are replaceable.
 
+### Director timeline
+
+The standalone player includes a proportional shot track, frame slider, current shot number, absolute range and the director's original shot expectation. Click a segment or select any shot using the native keyboard-accessible menu. Previous/next jumps to adjacent shot starts; **First**, **Middle**, and **Last frame** use the same exact samples as the technical review. Short one-frame edits remain selectable even when their proportional segment is tiny. The review marker menu jumps to the first and last inclusive frames of each declared reading window and to planned audio cues. A silent proof omits audio cue markers; the remaining reading markers are still available.
+
+This is a non-destructive inspection timeline: visiting a frame does not modify the source, change the edit, or certify a rendered master. The full-size renderer uses the same pure frame evaluator without adding the player controls to the film. Rebuild from a revised plan to change shot lengths or markers. Use the existing `#frame=N` deep link to share an exact position in a portable preview.
+
 New titles pair the actual copy with the style's [type direction](typography.md). The font files and notices travel in `type/`. Compare `--type-pair system` against the default to isolate the change. Explicit `--title-font` and `--subtitle-font` take built-in IDs. An existing plan keeps its declarations.
 
 ## Local renderer

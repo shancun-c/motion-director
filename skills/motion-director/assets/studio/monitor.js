@@ -2,11 +2,76 @@
 (() => {
   "use strict";
   const {stage,seek,ready} = window.motion;
-  const toggle = document.querySelector("button"), range = document.querySelector("input");
-  const output = document.querySelector("output"), score = document.querySelector("audio");
+  const toggle = document.querySelector("#play"), range = document.querySelector("#frame-slider");
+  const output = document.querySelector("#frame-status"), score = document.querySelector("audio");
+  const byId = id => document.getElementById(id);
+  const rail=byId("shot-rail"), playhead=byId("playhead"), select=byId("shot-select");
+  const markerSelect=byId("marker-select"), previous=byId("prev-shot"), next=byId("next-shot");
+  const summary=byId("shot-summary"), expect=byId("shot-expect");
   const count = stage.frames;
   let playing=false, start=0, request=0, desired=0, drawing=false, session=0;
   range.max = count-1;
+  // All indices are on the resolved plan's absolute frame clock. Track widths
+  // remain proportional even for single-frame cuts; the select is the full-size
+  // keyboard alternative for short segments.
+  let first=0, active=-1;
+  const shots=stage.plan.shots.map((shot,index) => {
+    const span={shot,start:first,end:first+shot.frames-1,index};
+    first+=shot.frames;
+    const button=document.createElement("button");
+    button.type="button";
+    button.style.flexGrow=String(shot.frames);
+    button.textContent=shot.id;
+    button.title=shot.id+" · F"+span.start+"–F"+span.end;
+    button.setAttribute("aria-label",button.title);
+    button.onclick=()=>go(span.start);
+    rail.insertBefore(button,playhead);
+    const option=document.createElement("option");
+    option.value=String(index);
+    option.textContent=shot.id+" · F"+span.start+"–F"+span.end;
+    select.append(option);
+    return {...span,button};
+  });
+  const markers=[];
+  for (const item of stage.plan.qc?.reads ?? []) {
+    markers.push({frame:item.start,label:"Read start · "+item.id},
+                 {frame:item.end-1,label:"Read end · "+item.id});
+  }
+  for (const item of stage.plan.qc?.cues ?? [])
+    markers.push({frame:item.frame,label:"Audio cue · "+item.id});
+  markers.sort((a,b)=>a.frame-b.frame);
+  for (const item of markers) {
+    const option=document.createElement("option");
+    option.value=String(item.frame);
+    option.textContent="F"+item.frame+" · "+item.label;
+    markerSelect.append(option);
+  }
+  byId("marker-label").hidden=!markers.length;
+  function spanAt(frame) {
+    return shots.find(span=>frame<=span.end) ?? shots[shots.length-1];
+  }
+  function go(frame) { stop(); show(MD.clamp(frame,0,count-1)); }
+  function sync(frame) {
+    playhead.style.left="calc("+((frame+.5)/count*100)+"% - 1px)";
+    const span=spanAt(frame);
+    if (active===span.index) return;
+    if (active>=0) shots[active].button.removeAttribute("aria-current");
+    active=span.index;
+    span.button.setAttribute("aria-current","true");
+    select.value=String(active);
+    previous.disabled=active===0;
+    next.disabled=active===shots.length-1;
+    summary.textContent=(active+1)+" / "+shots.length+" · F"+span.start+"–F"+span.end+
+      " · "+(span.shot.frames/stage.fps).toFixed(2)+" s";
+    expect.textContent=span.shot.expect;
+  }
+  select.onchange=()=>go(shots[Number(select.value)].start);
+  previous.onclick=()=>{ const span=spanAt(desired); if(span.index>0)go(shots[span.index-1].start); };
+  next.onclick=()=>{ const span=spanAt(desired); if(span.index+1<shots.length)go(shots[span.index+1].start); };
+  byId("shot-start").onclick=()=>go(spanAt(desired).start);
+  byId("shot-mid").onclick=()=>{ const span=spanAt(desired); go(span.start+Math.floor(span.shot.frames/2)); };
+  byId("shot-end").onclick=()=>go(spanAt(desired).end);
+  markerSelect.onchange=()=>{ if(markerSelect.value!=="")go(Number(markerSelect.value)); markerSelect.value=""; };
   function stop() {
     session++;
     cancelAnimationFrame(request);
@@ -30,6 +95,7 @@
       while (stage.frame!==desired) await seek(desired);
       output.value=stage.shot.id + "   " + (stage.frame/stage.fps).toFixed(2) +
         " s   ·   " + stage.frame + " / " + (count-1);
+      sync(stage.frame);
     } catch (error) { fail(error); }
     finally { drawing=false; }
   }
@@ -67,9 +133,12 @@
   });
   score?.addEventListener("error",() => fail(Error("Cannot play score.wav")));
   toggle.onclick=play;
-  range.oninput=() => { stop(); show(Number(range.value)); };
+  range.oninput=() => go(Number(range.value));
   document.addEventListener("keydown", e => {
-    if (e.key === " " && e.target !== toggle) {
+    // Native select controls must retain their keyboard navigation; space on
+    // a timeline button activates that button, not the transport.
+    if (e.target.matches?.("select,textarea,input:not([type=range])")) return;
+    if (e.key === " " && !e.target.matches?.("button")) {
       e.preventDefault();
       play();
     }

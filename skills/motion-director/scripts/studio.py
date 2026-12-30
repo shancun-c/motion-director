@@ -149,15 +149,48 @@ window.__timelines.film = timeline;
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 * {{box-sizing:border-box}} body {{margin:0;background:#181818;color:#fff;font:14px system-ui}}
-main {{display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);height:100dvh;max-width:{w}px;margin:auto}}
+main {{display:grid;grid-template: minmax(0,1fr) auto auto / minmax(0,1fr);height:100dvh;max-width:1600px;margin:auto}}
 canvas {{align-self:center;justify-self:center;max-width:100%;max-height:100%;min-width:0;min-height:0}}
-nav {{display:flex;min-width:0;flex-wrap:wrap;gap:14px;padding:12px;align-items:center;min-height:68px}}
+nav {{display:flex;min-width:0;flex-wrap:wrap;gap:12px;padding:10px 16px;align-items:center}}
 input {{flex:1;min-width:30px;accent-color:#fc642b}} output {{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace}}
-button {{border:0;padding:11px 16px;min-width:76px;border-radius:2px;cursor:pointer}}
-@media(max-width:440px){{nav{{gap:4px 8px;padding:8px 12px}} output{{flex-basis:100%;font-size:11px}}}}
+button,select {{font:inherit;color:inherit;background:#30353c;border:1px solid #505864;padding:8px 12px;border-radius:6px;cursor:pointer}}
+button:disabled {{opacity:.4;cursor:default}} button:focus-visible,select:focus-visible,input:focus-visible {{outline:2px solid #ffb481;outline-offset:2px}}
+#transport {{border-top:1px solid #424750}}
+#play {{min-width:76px;background:#e85e2b;color:#151515;font-weight:700;border:0}}
+#director {{padding:10px 16px 14px;background:#22262c;border-top:1px solid #424750;max-height:44dvh;overflow:auto;min-width:0}}
+.director-heading {{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px}}
+.director-heading h1 {{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#f3ba96;margin:0}}
+#shot-summary {{font:12px monospace;color:#c9d1da;overflow-wrap:anywhere}}
+#shot-rail {{display:flex;position:relative;width:100%;height:38px;min-width:0;border:1px solid #4b535e;border-radius:4px;overflow:hidden}}
+#shot-rail button {{flex-basis:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;box-shadow:inset -1px 0 #20242a;border-radius:0;background:#41516a}}
+#shot-rail button:nth-of-type(even) {{background:#39465a}}
+#shot-rail button[aria-current="true"] {{background:#e85e2b;color:#151515;font-weight:700}}
+#shot-rail button:focus-visible {{outline-offset:-3px}}
+#playhead {{position:absolute;inset:0 auto 0 0;width:2px;background:#fff;pointer-events:none;box-shadow:0 0 2px #000}}
+.rail-labels {{display:flex;justify-content:space-between;font:11px monospace;color:#aeb8c5;margin:4px 0 9px}}
+#shot-expect {{color:#e6eaf0;overflow-wrap:anywhere;margin:0 0 8px;max-height:4em;overflow:auto}}
+.director-tools {{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}}
+.director-tools label {{color:#c9d1da;font-size:12px;display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}}
+.director-tools select {{max-width:min(100%,290px);min-width:0}}
+#marker-label[hidden] {{display:none}}
+.director-tools button {{font-size:12px}}
+@media(max-width:440px){{nav{{gap:4px 8px;padding:8px}} output{{flex-basis:100%;font-size:11px}} #director{{padding:8px;max-height:48dvh}} .director-tools{{gap:6px}} .director-tools select{{max-width:100%}}}}
 </style></head><body>
 <main>{canvas}{track}
-<nav><button>Play</button><input type="range" aria-label="Frame" min="0" step="1" value="0"><output></output></nav>
+<nav id="transport"><button id="play" type="button">Play</button><input id="frame-slider" type="range" aria-label="Frame" min="0" step="1" value="0"><output id="frame-status"></output></nav>
+<section id="director" aria-label="Director timeline">
+  <div class="director-heading"><h1>Director timeline</h1><span id="shot-summary"></span></div>
+  <div id="shot-rail" aria-label="Shot track"><span id="playhead" aria-hidden="true"></span></div>
+  <div class="rail-labels" aria-hidden="true"><span>F0</span><span>F{count-1} · {count/fps:.2f} s total</span></div>
+  <p id="shot-expect"></p>
+  <div class="director-tools">
+    <label>Shot <select id="shot-select"></select></label>
+    <button id="prev-shot" type="button">Previous shot</button><button id="shot-start" type="button">First frame</button>
+    <button id="shot-mid" type="button">Middle</button><button id="shot-end" type="button">Last frame</button>
+    <button id="next-shot" type="button">Next shot</button>
+    <label id="marker-label" hidden>Review markers <select id="marker-select"><option value="">Jump to marker…</option></select></label>
+  </div>
+</section>
 </main>
 {tags}
 <script src="motion/monitor.js"></script>
