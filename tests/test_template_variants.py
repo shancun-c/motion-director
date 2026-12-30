@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT/"skills/motion-director"
@@ -18,7 +19,7 @@ CHROME = os.environ.get("HYPERFRAMES_BROWSER_PATH")
 
 def run(*args):
     return subprocess.run([sys.executable,*map(str,args)],capture_output=True,text=True,
-                          encoding="utf-8")
+                          encoding="utf-8",env=dict(os.environ,PYTHONIOENCODING="utf-8"))
 
 
 def fingerprints(folder):
@@ -26,6 +27,41 @@ def fingerprints(folder):
 
 
 class VariantTests(unittest.TestCase):
+    def test_transient_publish_lock_retries_but_permanent_or_collision_fails(self):
+        sys.path.insert(0,str(SKILL/"scripts"))
+        import studio
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            source=root/"prepared"
+            source.mkdir()
+            target=root/"target"
+            normal=Path.rename
+            error=PermissionError("simulated sharing lock")
+            error.winerror=5
+            def once(path, dest):
+                if not seen:
+                    seen.append(True)
+                    raise error
+                return normal(path,dest)
+            seen=[]
+            with patch.object(Path,"rename",once), patch.object(studio.time,"sleep") as sleep:
+                studio.publish_folder(source,target)
+                sleep.assert_called_once_with(.05)
+            self.assertTrue(target.is_dir())
+            self.assertFalse(source.exists())
+            source.mkdir()
+            with patch.object(Path,"rename") as rename:
+                with self.assertRaises(ValueError):
+                    studio.publish_folder(source,target)
+                rename.assert_not_called()
+            target=root/"other"
+            with patch.object(Path,"rename",side_effect=error) as rename, patch.object(studio.time,"sleep"):
+                with self.assertRaises(PermissionError):
+                    studio.publish_folder(source,target)
+                self.assertEqual(rename.call_count,4)
+            self.assertTrue(source.is_dir())
+            self.assertFalse(target.exists())
+
     def test_batch_defaults_distinct_projects_and_source_unchanged(self):
         before = fingerprints(SOURCE)
         with tempfile.TemporaryDirectory() as folder:
@@ -122,7 +158,7 @@ class VariantTests(unittest.TestCase):
                             "--disable-background-networking","--no-first-run","--no-default-browser-check",
                             "--user-data-dir="+str(root/(name+orientation)),
                             "--virtual-time-budget=5000","--dump-dom",file.as_uri()],
-                            capture_output=True,text=True,encoding="utf-8",timeout=45)
+                            capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=45)
                         self.assertEqual(result.returncode,0,result.stderr[-1500:])
                         self.assertIn('data-variant-test="passed"',result.stdout,
                                       result.stdout[result.stdout.find("<body"):result.stdout.find("<body")+300])

@@ -93,9 +93,7 @@ def generate(source, batch, out, preview, short_side):
             "silent_proofs": preview, "variants": [
                 {"id":name,"project":name+"/project","props":variant["props"]}
                 for name,variant in prepared.items()]}))
-        if out.exists() or out.is_symlink():
-            raise ValueError("Output path is in use")
-        dest.rename(out)
+        studio.publish_folder(dest, out)
     print(out/"variants.json")
 
 
