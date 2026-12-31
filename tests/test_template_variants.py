@@ -163,6 +163,85 @@ class VariantTests(unittest.TestCase):
                         self.assertIn('data-variant-test="passed"',result.stdout,
                                       result.stdout[result.stdout.find("<body"):result.stdout.find("<body")+300])
 
+    @unittest.skipUnless(CHROME,"Set HYPERFRAMES_BROWSER_PATH for real editor proof")
+    def test_browser_editor_updates_same_frame_then_exports_valid_batch(self):
+        before=fingerprints(SOURCE)
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            for tall in (False,True):
+                proof=root/("portrait" if tall else "wide")
+                args=["--portrait"] if tall else []
+                result=run(STUDIO,"preview",SOURCE,"--out",proof,"--short-side","360",*args)
+                self.assertEqual(result.returncode,0,result.stderr)
+                html=(proof/"preview.html").read_text(encoding="utf-8")
+                script="""<script>
+(async()=>{try{
+ await motion.ready;
+ const s=motion.stage;
+ const field=name=>document.getElementById("prop-"+name);
+ const edit=(name,value)=>{
+   const input=field(name);
+   if(input.type==="checkbox") input.checked=value; else input.value=value;
+   input.dispatchEvent(new Event("input",{bubbles:true}));
+ };
+ const pause=()=>new Promise(resolve=>setTimeout(resolve,100));
+ const color=()=>Array.from(s.c.getImageData(2,2,1,1).data).slice(0,3).join(",");
+ const labels=()=>s.boxes.map(b=>b.text);
+ const slider=document.getElementById("frame-slider");
+ slider.value="45";slider.dispatchEvent(new Event("input"));await pause();
+ const initial=color();
+ edit("headline","Volatility");edit("accent","#f5af75");edit("level","41");
+ edit("showGrid",false);await pause();
+ if(s.frame!==45 || color()!=="245,175,117" || !labels().includes("Volatility") ||
+ !labels().includes("41 / 100") || s.plan.props.showGrid!==false) throw Error("same-frame render");
+ edit("level","101");await pause();
+ if(!document.getElementById("export-variant").disabled ||
+ field("level").getAttribute("aria-invalid")!=="true" || s.plan.props.level!==41) throw Error("invalid retained");
+ edit("level","42");await pause();
+ let exported;
+ const original=URL.createObjectURL;
+ URL.createObjectURL=blob=>{ exported=blob.text();return original(blob); };
+ const click=HTMLAnchorElement.prototype.click;
+ HTMLAnchorElement.prototype.click=function(){};
+ document.getElementById("property-form").requestSubmit();
+ HTMLAnchorElement.prototype.click=click;
+ const batch=JSON.parse(await exported);
+ if(batch[0].id!=="new-variant" || batch[0].props.level!==42 ||
+ batch[0].props.headline!=="Volatility") throw Error("batch");
+ document.body.dataset.batch=JSON.stringify(batch);
+ document.getElementById("reset-properties").click();await pause();
+ if(color()!==initial || s.plan.props.level!==72 || s.frame!==45) throw Error("reset");
+ document.body.dataset.editorTest="passed";
+}catch(e){document.body.dataset.editorTest="failed:"+e.message;}})();
+</script>"""
+                file=proof/"test-editor.html"
+                file.write_text(html.replace("</body>",script+"</body>"),encoding="utf-8")
+                result=subprocess.run([CHROME,"--headless","--disable-gpu",
+                    "--disable-background-networking","--no-first-run","--no-default-browser-check",
+                    "--user-data-dir="+str(root/("browser-"+proof.name)),
+                    "--virtual-time-budget=5000","--dump-dom",file.as_uri()],
+                    capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=45)
+                self.assertEqual(result.returncode,0,result.stderr[-1500:])
+                self.assertIn('data-editor-test="passed"',result.stdout,
+                              result.stdout[result.stdout.find("<body"):result.stdout.find("<body")+300])
+                from html.parser import HTMLParser
+                class Export(HTMLParser):
+                    batch=None
+                    def handle_starttag(self,tag,attrs):
+                        if tag=="body":
+                            self.batch=dict(attrs).get("data-batch")
+                export=Export()
+                export.feed(result.stdout)
+                batch_file=root/(proof.name+".json")
+                batch_file.write_text(export.batch,encoding="utf-8")
+                imported=root/(proof.name+"-imported")
+                result=run(CLI,SOURCE,batch_file,"--out",imported)
+                self.assertEqual(result.returncode,0,result.stderr)
+                plan=json.loads((imported/"new-variant/project/plan.json").read_text(encoding="utf-8"))
+                self.assertEqual(plan["props"]["level"],42)
+                self.assertEqual(plan["props"]["headline"],"Volatility")
+        self.assertEqual(fingerprints(SOURCE),before)
+
 
 if __name__=="__main__":
     unittest.main()

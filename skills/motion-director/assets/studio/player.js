@@ -9,9 +9,9 @@
   } : globalThis.drawFrame;
   const fonts = stage.typeKit?.ready;
   let tail = fonts || Promise.resolve(), target;
-  const seek = frame => {
+  const seek = (frame, refresh=false) => {
     if (!select && !fonts) return stage.draw(frame,paint);
-    if (frame===target) return tail;
+    if (frame===target && !refresh) return tail;
     target = frame;
     tail = tail.then(async () => {
       if (select) await select(frame);
