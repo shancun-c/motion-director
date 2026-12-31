@@ -10,7 +10,7 @@ globalThis.drawFrame = s => {
   const ink="#F5F3E8", muted="#A7B9C8", gold="#F5D297", panel="#152B38", line="#36505F";
   const margin=w*.075, content=w-2*margin;
   const label=(value,x,y,size,color=ink,maxWidth=content,align="left") =>
-    s.text(String(value),x,y,{id:value,size,color,maxWidth,align});
+    s.text(String(value),x,y,{size,color,maxWidth,align});
   const box=(x,y,ww,hh,color=panel)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,ww,hh,18);c.fill();};
   const rule=(x,y,ww,color=line)=>{c.fillStyle=color;c.fillRect(x,y,ww,3);};
   const progress=(name)=>s.keyframes(name,[{frame:0,value:0},{frame:18,value:.65,curve:motionCurve},{frame:32,value:1,curve:motionCurve}]);
@@ -72,7 +72,7 @@ globalThis.drawFrame = s => {
     label("Basis "+(b>a?"rises":"falls")+" by "+Math.abs(b-a)+" CNY / tonne",margin,h*.84,tall?51:66,gold);
     label("Magnitude shrinks: 50 → 20",margin,h*.89,38,muted);
   }
-  rule(margin,h*.935,content);
-  label("HYPOTHETICAL VALUES  ·  NOT LIVE QUOTES",margin,h*.974,31,muted,content*.86);
-  for(let i=0;i<3;i++){c.fillStyle=i===index?accent:line;c.fillRect(w-margin-24*(3-i),h*.946,16,5);}
+  rule(margin,h*.922,content);
+  label("HYPOTHETICAL VALUES  ·  NOT LIVE QUOTES",margin,h*.945,31,muted,content*.86);
+  for(let i=0;i<3;i++){c.fillStyle=i===index?accent:line;c.fillRect(w-margin-24*(3-i),h*.930,16,5);}
 };

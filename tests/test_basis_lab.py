@@ -1,5 +1,6 @@
 """Synthetic, original basis lesson: actual source/CLI and native browser proof."""
-import json, os, subprocess, tempfile, unittest
+import json, os, subprocess, tempfile, unittest, sys, re, html
+from fractions import Fraction
 from pathlib import Path
 from test_template_variants import CLI, SKILL, CHROME, run, fingerprints
 
@@ -35,18 +36,31 @@ class BasisLabTests(unittest.TestCase):
                                   [75,"calculate",[f"1000 − {future}",a]],[149,"calculate",[a]],
                                   [150,"compare",[a,b]],[239,"compare",[a,b,"Magnitude shrinks: 50 → 20"]]]
                         script="""<script>(async()=>{try{
- await motion.ready; const s=motion.stage;
+ await motion.ready; const s=motion.stage; const layouts=[];
  for(const [frame,shot,labels] of CASES) {
   await motion.seek(frame); const actual=s.boxes.map(b=>b.text);
   if(s.shot.id!==shot || !labels.every(label=>actual.includes(label))) throw Error("labels "+frame+" "+actual);
+  layouts.push({frame,boxes:JSON.parse(JSON.stringify(s.boxes))});
   for(const b of s.boxes) if(b.x<1 || b.y<1 || b.x+b.w>s.canvas.width-1 || b.y+b.h>s.canvas.height-1) throw Error("bounds "+frame+" "+JSON.stringify(b));
  }
  await motion.seek(150); const first=s.canvas.toDataURL(); await motion.seek(182);const later=s.canvas.toDataURL();
  await motion.seek(150); if(first===later || first!==s.canvas.toDataURL())throw Error("motion or seek");
- document.body.dataset.basisTest="passed";
+ document.body.dataset.basisTest="passed";document.body.dataset.layout=JSON.stringify(layouts);
 }catch(e){document.body.dataset.basisTest="failed:"+e.message;}})();</script>"""
                         script=script.replace("CASES",json.dumps(expected))
                         f=proof/"test.html";f.write_text((proof/"preview.html").read_text(encoding="utf-8").replace("</body>",script+"</body>"),encoding="utf-8")
                         p=subprocess.run([CHROME,"--headless","--disable-gpu","--disable-background-networking","--no-first-run","--no-default-browser-check","--user-data-dir="+str(root/(variant+orient)),"--virtual-time-budget=5000","--dump-dom",f.as_uri()],capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=45)
                         self.assertEqual(p.returncode,0,p.stderr[-1500:])
                         self.assertIn('data-basis-test="passed"',p.stdout,p.stdout[p.stdout.find("<body"):p.stdout.find("<body")+300])
+
+                        payload=re.search(r'data-layout="([^"]+)"',p.stdout)
+                        self.assertIsNotNone(payload)
+                        layouts=json.loads(html.unescape(payload.group(1)))
+                        sys.path.insert(0,str(SKILL/"scripts"))
+                        from qc_layout import Audit,check_boxes
+                        plan=json.loads((proof/"plan.json").read_text(encoding="utf-8"))
+                        audit=Audit(plan,Fraction(30))
+                        w,h=plan["width"],plan["height"]
+                        for layout in layouts:
+                            check_boxes(audit,layout["frame"],layout["boxes"],(.05*w,.05*h,.95*w,.95*h),0)
+                        self.assertEqual(audit.warnings,[])
