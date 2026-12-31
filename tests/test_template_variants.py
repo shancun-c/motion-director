@@ -90,7 +90,7 @@ class VariantTests(unittest.TestCase):
     def test_invalid_batched_values_fail_before_any_output(self):
         bad = [{"level":True},{"level":100.1},{"level":0},{"headline":""},
                {"headline":"x"*41},{"accent":"red"},{"showGrid":1},
-               {"undefined":"no"},{"headline":"\ud800"},{"headline":"\n"}]
+               {"undefined":"no"},{"entryEase":"toString"},{"entryEase":True},{"middleFrame":29},{"middleProgress":1.1},{"headline":"\ud800"},{"headline":"\n"}]
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             batch=root/"batch.json"
@@ -118,7 +118,9 @@ class VariantTests(unittest.TestCase):
             plan=json.loads((SOURCE/"plan.json").read_text(encoding="utf-8"))
             for patch in ({"props":{"level":True}},{"parameters":{}},
                           {"parameters":{"headline":{"type":"text","default":"x"}}},
-                          {"parameters":{"value":{"type":"number","min":0,"max":5,"default":6}}}):
+                          {"parameters":{"value":{"type":"number","min":0,"max":5,"default":6}}},
+                          {"parameters":{"curve":{"type":"choice","options":["linear","linear"],"default":"linear"}}},
+                          {"parameters":{"curve":{"type":"choice","options":["linear"],"default":"smooth"}}}):
                 (source/"plan.json").write_text(json.dumps({**plan,**patch}),encoding="utf-8")
                 out=root/"out"
                 self.assertEqual(run(STUDIO,"preview",source,"--out",out).returncode,2)
@@ -229,6 +231,23 @@ class VariantTests(unittest.TestCase):
  const eventMark=()=>Array.from(document.getElementById("marker-select").options).find(o=>o.textContent.includes("bar-reveal"));
  slider.value="20";slider.dispatchEvent(new Event("input"));await pause();
  const bar=()=>Array.from(s.c.getImageData(Math.round(s.w*s.scale*.25),Math.round(s.h*s.scale*.59),1,1).data).slice(0,3).join(",");
+ const points=[{frame:0,value:0},{frame:14,value:.55,curve:"linear"},{frame:29,value:1,curve:"smooth"}];
+ if(MD.keyframes(-1,points)!==0 || MD.keyframes(14,points)!==.55 ||
+ Math.abs(MD.keyframes(7,points)-.275)>1e-9 || MD.keyframes(40,points)!==1)throw Error("keyframe endpoints");
+ for(const bad of [[{frame:0,value:0},{frame:0,value:1}],[{frame:0,value:0},{frame:1,value:1,curve:"toString"}]]) {
+   let refused=false;try{MD.keyframes(0,bad)}catch(e){refused=true}
+   if(!refused)throw Error("invalid keyframe accepted");
+ }
+ slider.value="7";slider.dispatchEvent(new Event("input"));await pause();
+ edit("entryEase","gather");await pause();const slow=bar();
+ edit("entryEase","release");await pause();const fast=bar();
+ if(s.frame!==7 || slow===fast || s.plan.props.entryEase!=="release")throw Error("easing repaint");
+ slider.value="20";slider.dispatchEvent(new Event("input"));await pause();
+ slider.value="7";slider.dispatchEvent(new Event("input"));await pause();
+ if(bar()!==fast)throw Error("reverse seek");
+ edit("middleFrame","20");edit("middleProgress","0.8");await pause();
+ if(s.plan.props.middleFrame!==20 || s.plan.props.middleProgress!==.8)throw Error("middle keyframe");
+ slider.value="20";slider.dispatchEvent(new Event("input"));await pause();
  const beforeEvent=bar();
  event.value="20";event.dispatchEvent(new Event("input"));await pause();
  if(s.frame!==20 || s.event("bar-reveal")!==20 || bar()===beforeEvent || eventMark()?.value!=="20")
@@ -254,10 +273,11 @@ class VariantTests(unittest.TestCase):
  HTMLAnchorElement.prototype.click=click;
  const batch=JSON.parse(await exported);
  if(batch[0].id!=="new-variant" || batch[0].props.level!==42 ||
- batch[0].props.headline!=="Volatility" || batch[0].events["bar-reveal"]!==15) throw Error("batch");
+ batch[0].props.headline!=="Volatility" || batch[0].props.entryEase!=="release" ||
+ batch[0].props.middleFrame!==20 || batch[0].events["bar-reveal"]!==15) throw Error("batch");
  document.body.dataset.batch=JSON.stringify(batch);
  document.getElementById("reset-properties").click();await pause();
- if(color()!==initial || s.plan.props.level!==72 || s.frame!==45 || s.event("bar-reveal")!==0 || eventMark()?.value!=="0") throw Error("reset");
+ if(color()!==initial || s.plan.props.level!==72 || s.frame!==45 || s.event("bar-reveal")!==0 || s.plan.props.entryEase!=="glide" || eventMark()?.value!=="0") throw Error("reset");
  document.body.dataset.editorTest="passed";
 }catch(e){document.body.dataset.editorTest="failed:"+e.message;}})();
 </script>"""
@@ -288,6 +308,8 @@ class VariantTests(unittest.TestCase):
                 self.assertEqual(plan["props"]["level"],42)
                 self.assertEqual(plan["props"]["headline"],"Volatility")
                 self.assertEqual(plan["events"][0]["offset"],15)
+                self.assertEqual(plan["props"]["entryEase"],"release")
+                self.assertEqual(plan["props"]["middleFrame"],20)
         self.assertEqual(fingerprints(SOURCE),before)
 
 

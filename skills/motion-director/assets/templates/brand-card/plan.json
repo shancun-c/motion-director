@@ -10,7 +10,11 @@
     "subtitle": {"type":"text","maxLength":70,"default":"How readily a position can be traded"},
     "accent": {"type":"color","default":"#63D8BB"},
     "level": {"type":"integer","min":1,"max":100,"default":72},
-    "showGrid": {"type":"boolean","default":true}
+    "showGrid": {"type":"boolean","default":true},
+    "middleFrame": {"type":"integer","min":1,"max":28,"default":14},
+    "middleProgress": {"type":"number","min":0,"max":1,"default":0.55},
+    "entryEase": {"type":"choice","options":["linear","smooth","glide","release","gather","sine"],"default":"glide"},
+    "exitEase": {"type":"choice","options":["linear","smooth","glide","release","gather","sine"],"default":"glide"}
   },
   "events": [{"id":"bar-reveal","shot":"intro","offset":0}],
   "shots": [

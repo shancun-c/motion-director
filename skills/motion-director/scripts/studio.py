@@ -188,7 +188,7 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
 #property-editor summary {{color:#f3ba96;font-weight:700;cursor:pointer;letter-spacing:.04em}}
 #property-fields {{display:grid;gap:14px;margin:16px 0}}
 .property-field,.property-actions label {{display:grid;gap:5px;color:#d6dce4}}
-.property-field input:not([type=checkbox]),#variant-id {{font:inherit;color:#fff;background:#171a20;border:1px solid #596371;border-radius:5px;padding:8px;min-width:0;width:100%}}
+.property-field input:not([type=checkbox]),.property-field select,#variant-id {{font:inherit;color:#fff;background:#171a20;border:1px solid #596371;border-radius:5px;padding:8px;min-width:0;width:100%}}
 .property-field input[type=color] {{height:40px;padding:4px}}
 .property-field input[type=checkbox] {{justify-self:start;width:20px;height:20px}}
 .property-field input[aria-invalid=true] {{border-color:#ffad93}}

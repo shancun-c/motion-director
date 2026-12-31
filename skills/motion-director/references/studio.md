@@ -278,3 +278,24 @@ Reset restores source offsets. Each output is a new editable project; this
 only moves animation anchors, never stretches shots, changes media playback,
 moves captions or retimes an audio score. Scene code must explicitly use the
 event. Review any affected creative synchronization before final encoding.
+
+
+### Numeric keyframes and curve choices
+
+Declare finite, strictly increasing integer frame positions relative to a named
+animation event. `stage.keyframes(eventId, points)` evaluates an authored numeric
+channel directly at the current frame; it clamps to the first and last value
+and hits each exact keyframe without accumulated state. Each incoming segment
+can select an existing easing curve using its `curve` field. Numeric values are
+bounded to ±1e9 and tracks have 2–256 points. For the original market-concepts
+template, edit the midpoint frame and progress, entry and exit easing using
+the inspector's typed controls, scrub the timeline, and download the ordinary
+variant JSON to keep an independent editable project. The `choice` parameter
+type takes 1–32 unique strings and renders a native select. It does not allow
+arbitrary JavaScript expressions. Event-relative keyframes change animation
+rhythm, not shot lengths, audio or captions.
+
+This independent design is inspired by [Motion Canvas tweening](https://motioncanvas.io/docs/tweening/),
+[Manim rate functions](https://docs.manim.community/en/stable/reference/manim.utils.rate_functions.html)
+and [Remotion interactivity](https://www.remotion.dev/docs/studio/interactivity).
+No dependency or code was imported from those projects.

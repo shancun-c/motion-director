@@ -1,7 +1,7 @@
 // An original silent teaching card: same scene, editable brand and content.
 globalThis.drawFrame = s => {
   const {w,h,c} = s;
-  const {headline,subtitle,accent,level,showGrid} = s.plan.props;
+  const {headline,subtitle,accent,level,showGrid,middleFrame,middleProgress,entryEase,exitEase} = s.plan.props;
   s.fill("#111a25");
   const x=w*.085, width=w*.83;
   s.scope(c=>{
@@ -23,7 +23,7 @@ globalThis.drawFrame = s => {
     c.fillStyle="#34465a";
     c.fillRect(x,h*.58,width,h*.021);
     c.fillStyle=accent;
-    c.fillRect(x,h*.58,width*level/100*s.atEvent("bar-reveal",30,"glide"),h*.021);
+    c.fillRect(x,h*.58,width*level/100*s.keyframes("bar-reveal", [{frame:0,value:0},{frame:middleFrame,value:middleProgress,curve:entryEase},{frame:29,value:1,curve:exitEase}]),h*.021);
   });
   s.text(String(level)+" / 100",x,h*.72,{id:"illustrative",size:s.tall?82:106,color:accent,maxWidth:width});
   s.text("TEACHING SCALE · SYNTHETIC DATA",x,h*.85,{id:"notice",size:35,color:"#98a9bc",maxWidth:width});
