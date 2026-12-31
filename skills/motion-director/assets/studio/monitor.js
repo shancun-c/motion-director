@@ -10,7 +10,7 @@
   const summary=byId("shot-summary"), expect=byId("shot-expect");
   const count = stage.frames;
   let playing=false, start=0, request=0, desired=0, drawing=false, session=0;
-  let pendingProps=null;
+  let pendingDraft=null;
   range.max = count-1;
   // All indices are on the resolved plan's absolute frame clock. Track widths
   // remain proportional even for single-frame cuts; the select is the full-size
@@ -40,14 +40,20 @@
   }
   for (const item of stage.plan.qc?.cues ?? [])
     markers.push({frame:item.frame,label:"Audio cue · "+item.id});
-  markers.sort((a,b)=>a.frame-b.frame);
-  for (const item of markers) {
+  function updateMarkers() {
+    markerSelect.replaceChildren(new Option("Jump to marker…",""));
+    const all=[...markers,...(stage.plan.events ?? []).map(event=>({
+      frame:stage.event(event.id),label:"Animation event · "+event.id}))];
+    all.sort((a,b)=>a.frame-b.frame);
+    for (const item of all) {
     const option=document.createElement("option");
     option.value=String(item.frame);
     option.textContent="F"+item.frame+" · "+item.label;
-    markerSelect.append(option);
+      markerSelect.append(option);
+    }
+    byId("marker-label").hidden=!all.length;
   }
-  byId("marker-label").hidden=!markers.length;
+  updateMarkers();
   function spanAt(frame) {
     return shots.find(span=>frame<=span.end) ?? shots[shots.length-1];
   }
@@ -93,9 +99,14 @@
     try {
       // While an image is decoding, coalesce rapid slider events into the newest ask.
       await ready;
-      while (stage.frame!==desired || pendingProps!==null) {
-        const refresh=pendingProps!==null;
-        if (refresh) { stage.plan.props=pendingProps; pendingProps=null; }
+      while (stage.frame!==desired || pendingDraft!==null) {
+        const refresh=pendingDraft!==null;
+        if (refresh) {
+          stage.plan.props=pendingDraft.props;
+          if (pendingDraft.events) stage.plan.events=pendingDraft.events;
+          pendingDraft=null;
+          updateMarkers();
+        }
         await seek(desired,refresh);
       }
       output.value=stage.shot.id + "   " + (stage.frame/stage.fps).toFixed(2) +
@@ -160,9 +171,9 @@
     show(Number.isInteger(n)?MD.clamp(n,0,count-1):0);
   }
   window.addEventListener("hashchange",jump);
-  window.motion.updatePreviewProps = props => {
+  window.motion.updatePreviewProps = (props,events) => {
     stop();
-    pendingProps={...props};
+    pendingDraft={props:{...props},events};
     return show(desired);
   };
   jump();

@@ -127,6 +127,41 @@ class VariantTests(unittest.TestCase):
             self.assertEqual(run(STUDIO,"preview",source,"--out",out).returncode,0)
             self.assertEqual(json.loads((out/"plan.json").read_text(encoding="utf-8"))["props"]["level"],72)
 
+    def test_named_event_offset_and_review_boundaries(self):
+        sys.path.insert(0,str(SKILL/"scripts"))
+        import review
+        plan=json.loads((SOURCE/"plan.json").read_text(encoding="utf-8"))
+        plan["events"]=[{"id":"bar-reveal","shot":"explain","offset":15}]
+        _,count,points=review.timeline(plan)
+        self.assertEqual(count,90)
+        self.assertTrue({44,45,46}.issubset(points))
+        self.assertEqual(list(points), sorted(points))
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            source=root/"source";source.mkdir()
+            (source/"scene.js").write_bytes((SOURCE/"scene.js").read_bytes())
+            (source/"plan.json").write_text(json.dumps(plan),encoding="utf-8")
+            before=fingerprints(source)
+            batch=root/"batch.json";out=root/"retimed"
+            for bad in ({"absent":0},{"bar-reveal":True},{"bar-reveal":60},{"bar-reveal":-1},{"bar-reveal":1.5},{}):
+                batch.write_text(json.dumps([{"id":"retimed","props":{},"events":bad}]),encoding="utf-8")
+                result=run(CLI,source,batch,"--out",out,"--preview")
+                self.assertEqual(result.returncode,2,result.stderr)
+                self.assertFalse(out.exists())
+            batch.write_text(json.dumps([{"id":"retimed","props":{},"events":{"bar-reveal":20}}]),encoding="utf-8")
+            result=run(CLI,source,batch,"--out",out,"--preview")
+            self.assertEqual(result.returncode,0,result.stderr)
+            updated=json.loads((out/"retimed/project/plan.json").read_text(encoding="utf-8"))
+            self.assertEqual(updated["events"],[{"id":"bar-reveal","shot":"explain","offset":20}])
+            self.assertEqual(updated["shots"],plan["shots"])
+            self.assertEqual(fingerprints(source),before)
+        for invalid in (None,[{"id":"bad","shot":"missing","offset":0}],
+                        [{"id":"bad","shot":"intro","offset":30}],
+                        [{"id":"bad","shot":"intro","offset":True}],
+                        [plan["events"][0]]*2):
+            with self.assertRaises(ValueError):
+                review.timeline({**plan,"events":invalid})
+
     @unittest.skipUnless(CHROME,"Set HYPERFRAMES_BROWSER_PATH for real Chrome proof")
     def test_actual_browser_paints_four_variants(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -190,6 +225,18 @@ class VariantTests(unittest.TestCase):
  const slider=document.getElementById("frame-slider");
  slider.value="45";slider.dispatchEvent(new Event("input"));await pause();
  const initial=color();
+ const event=document.getElementById("event-bar-reveal");
+ const eventMark=()=>Array.from(document.getElementById("marker-select").options).find(o=>o.textContent.includes("bar-reveal"));
+ slider.value="20";slider.dispatchEvent(new Event("input"));await pause();
+ const bar=()=>Array.from(s.c.getImageData(Math.round(s.w*s.scale*.25),Math.round(s.h*s.scale*.59),1,1).data).slice(0,3).join(",");
+ const beforeEvent=bar();
+ event.value="20";event.dispatchEvent(new Event("input"));await pause();
+ if(s.frame!==20 || s.event("bar-reveal")!==20 || bar()===beforeEvent || eventMark()?.value!=="20")
+   throw Error("event re-render or marker");
+ event.value="30";event.dispatchEvent(new Event("input"));await pause();
+ if(!document.getElementById("export-variant").disabled || s.event("bar-reveal")!==20)throw Error("out of shot");
+ event.value="15";event.dispatchEvent(new Event("input"));await pause();
+ slider.value="45";slider.dispatchEvent(new Event("input"));await pause();
  edit("headline","Volatility");edit("accent","#f5af75");edit("level","41");
  edit("showGrid",false);await pause();
  if(s.frame!==45 || color()!=="245,175,117" || !labels().includes("Volatility") ||
@@ -207,10 +254,10 @@ class VariantTests(unittest.TestCase):
  HTMLAnchorElement.prototype.click=click;
  const batch=JSON.parse(await exported);
  if(batch[0].id!=="new-variant" || batch[0].props.level!==42 ||
- batch[0].props.headline!=="Volatility") throw Error("batch");
+ batch[0].props.headline!=="Volatility" || batch[0].events["bar-reveal"]!==15) throw Error("batch");
  document.body.dataset.batch=JSON.stringify(batch);
  document.getElementById("reset-properties").click();await pause();
- if(color()!==initial || s.plan.props.level!==72 || s.frame!==45) throw Error("reset");
+ if(color()!==initial || s.plan.props.level!==72 || s.frame!==45 || s.event("bar-reveal")!==0 || eventMark()?.value!=="0") throw Error("reset");
  document.body.dataset.editorTest="passed";
 }catch(e){document.body.dataset.editorTest="failed:"+e.message;}})();
 </script>"""
@@ -240,6 +287,7 @@ class VariantTests(unittest.TestCase):
                 plan=json.loads((imported/"new-variant/project/plan.json").read_text(encoding="utf-8"))
                 self.assertEqual(plan["props"]["level"],42)
                 self.assertEqual(plan["props"]["headline"],"Volatility")
+                self.assertEqual(plan["events"][0]["offset"],15)
         self.assertEqual(fingerprints(SOURCE),before)
 
 

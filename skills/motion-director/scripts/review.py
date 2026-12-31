@@ -58,6 +58,27 @@ def timeline(plan, step=None, handles=0):
             points[frame] = {"shot": name, "expect": expect}
         require(len(points) <= 2000, "Over 2000 samples. Split the review.")
         start += count
+    events = plan.get("events", [])
+    require(isinstance(events, list) and len(events) <= 128, "Provide at most 128 named animation events")
+    names, starts, cursor = set(), {}, 0
+    for shot in shots:
+        starts[shot["id"]] = (cursor, shot)
+        cursor += shot["frames"]
+    for event in events:
+        require(isinstance(event, dict) and set(event) == {"id", "shot", "offset"},
+                "Each event needs id, shot and frame offset")
+        name, shot_id, offset = event["id"], event["shot"], event["offset"]
+        require(isinstance(name, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,39}", name)
+                and name not in names, "Use unique lowercase event IDs")
+        require(isinstance(shot_id, str) and shot_id in starts, "Unknown event shot")
+        first, shot = starts[shot_id]
+        require(type(offset) is int and 0 <= offset < shot["frames"], "Event offset outside shot")
+        names.add(name)
+        for frame in (max(first, first+offset-1), first+offset,
+                      min(first+shot["frames"]-1, first+offset+1)):
+            points[frame] = {"shot": shot_id, "expect": shot["expect"]}
+    require(len(points) <= 2000, "Over 2000 samples. Split the review.")
+    points = dict(sorted(points.items()))
     validate_qc(plan, start)
     return rate, start, points
 

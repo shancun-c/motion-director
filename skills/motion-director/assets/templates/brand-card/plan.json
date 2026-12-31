@@ -12,6 +12,7 @@
     "level": {"type":"integer","min":1,"max":100,"default":72},
     "showGrid": {"type":"boolean","default":true}
   },
+  "events": [{"id":"bar-reveal","shot":"intro","offset":0}],
   "shots": [
     {"id":"intro","frames":30,"expect":"Headline and definition with moving bar"},
     {"id":"explain","frames":60,"expect":"Normalized illustrative value, not market data"}

@@ -144,6 +144,17 @@
       if (!this.typeKit) throw Error("Declare a font in plan.fonts before requesting "+id);
       return this.typeKit.stack(id);
     }
+    event(name) {
+      const event = this.plan.events?.find(e => e.id === name);
+      if (!event) throw Error("Unknown animation event: " + name);
+      let start=0;
+      for (const shot of this.plan.shots) {
+        if (shot.id === event.shot) return start + event.offset;
+        start += shot.frames;
+      }
+      throw Error("Unknown event shot: " + event.shot);
+    }
+    atEvent(name, frames, curve) { return this.at(this.event(name), frames, curve); }
     at(start, frames, curve) { return progress(this.frame, start, frames, curve); }
     scope(fn) {
       this.c.save();
