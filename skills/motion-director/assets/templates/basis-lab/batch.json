@@ -1,0 +1,4 @@
+[
+  {"id":"contango","props":{}},
+  {"id":"backwardation","props":{"scenario":"backwardation","accent":"#F5B477","motionCurve":"glide"}}
+]

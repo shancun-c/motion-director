@@ -1,0 +1,23 @@
+{
+  "title": "Basis Lab · three-scene market lesson",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "none",
+  "style": "alloy",
+  "parameters": {
+    "scenario": {"type":"choice","options":["contango","backwardation"],"default":"contango"},
+    "accent": {"type":"color","default":"#73D8BD"},
+    "motionCurve": {"type":"choice","options":["linear","smooth","glide","release","gather","sine"],"default":"smooth"}
+  },
+  "events": [
+    {"id":"price-reveal","shot":"quotes","offset":0},
+    {"id":"basis-reveal","shot":"calculate","offset":0},
+    {"id":"gap-change","shot":"compare","offset":0}
+  ],
+  "shots": [
+    {"id":"quotes","frames":75,"expect":"Spot and same-contract futures prices at time A"},
+    {"id":"calculate","frames":75,"expect":"Signed spot minus futures calculation with unit"},
+    {"id":"compare","frames":90,"expect":"Compare basis at A and B; time B spot price held fixed"}
+  ]
+}
