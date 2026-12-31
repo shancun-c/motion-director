@@ -50,8 +50,8 @@ def generate(source, batch, out, preview, short_side):
         raise ValueError("Provide an array of 1–32 variants")
     prepared = {}
     for row in rows:
-        if not isinstance(row, dict) or set(row) != {"id", "props"}:
-            raise ValueError("Each variant requires id and props")
+        if not isinstance(row, dict) or set(row) not in ({"id", "props"}, {"id", "props", "events"}):
+            raise ValueError("Each variant requires id and props, with optional event offsets")
         name, props = row["id"], row["props"]
         if (not isinstance(name, str) or not ID.fullmatch(name) or name in prepared
                 or not isinstance(props, dict)):
@@ -60,6 +60,15 @@ def generate(source, batch, out, preview, short_side):
         variant = deepcopy(plan)
         variant["props"].update(props)
         template_props.resolve(variant)
+        if "events" in row:
+            offsets = row["events"]
+            declared = {event["id"]: event for event in variant.get("events", [])}
+            if not isinstance(offsets, dict) or not offsets or set(offsets) - declared.keys():
+                raise ValueError("Override only declared animation event offsets")
+            for key, offset in offsets.items():
+                declared[key]["offset"] = offset
+            # Validate the new clock before any staged output.
+            studio.review.timeline(variant)
         prepared[name] = variant
     if preview and plan["width"] <= plan["height"]:
         raise ValueError("Dual-orientation proofs require a landscape-authored template")
@@ -91,7 +100,7 @@ def generate(source, batch, out, preview, short_side):
         studio.write(dest/"variants.json", studio.dump({
             "format": "motion-director-variants/1", "template": fingerprints,
             "silent_proofs": preview, "variants": [
-                {"id":name,"project":name+"/project","props":variant["props"]}
+                {"id":name,"project":name+"/project","props":variant["props"], **({"events":variant["events"]} if "events" in variant else {})}
                 for name,variant in prepared.items()]}))
         studio.publish_folder(dest, out)
     print(out/"variants.json")

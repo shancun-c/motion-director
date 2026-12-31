@@ -6,8 +6,9 @@
   const schema=motion.stage.plan.parameters, source={...motion.stage.plan.props};
   const fields=document.querySelector("#property-fields"), status=document.querySelector("#property-status");
   const id=document.querySelector("#variant-id"), download=document.querySelector("#export-variant");
-  const rows=[];
-  let props={...source};
+  const rows=[], eventRows=[];
+  const initialEvents=motion.stage.plan.events ?? [];
+  let props={...source}, offsets=Object.fromEntries(initialEvents.map(e=>[e.id,e.offset]));
   function check(spec,input) {
     let value=input.value;
     if (spec.type==="boolean") return input.checked;
@@ -39,6 +40,15 @@
         error ||= name+": "+e.message;
       }
     }
+    const eventDraft={};
+    for (const {event,input,hint,max} of eventRows) {
+      const n=input.valueAsNumber;
+      const valid=Number.isInteger(n) && n>=0 && n<=max;
+      input.setAttribute("aria-invalid",String(!valid));
+      hint.textContent=valid?hint.dataset.help:"Enter whole frame 0–"+max;
+      if (!valid) error ||= event.id+": "+hint.textContent;
+      else eventDraft[event.id]=n;
+    }
     // Mirror the portable variants.py ID restriction, including Windows devices.
     const validId=/^[a-z][a-z0-9-]{0,39}$/.test(id.value) &&
       !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id.value);
@@ -46,9 +56,10 @@
     id.setAttribute("aria-invalid",String(!validId));
     download.disabled=!!error || !validId;
     if(error) {status.value=error+" · Last valid preview kept"; return false;}
-    if (JSON.stringify(props)!==JSON.stringify(draft)) {
+    if (JSON.stringify(props)!==JSON.stringify(draft) || JSON.stringify(offsets)!==JSON.stringify(eventDraft)) {
       props=draft;
-      motion.updatePreviewProps(props);
+      offsets=eventDraft;
+      motion.updatePreviewProps(props,initialEvents.map(e=>({...e,offset:offsets[e.id]})));
     }
     status.value=validId?"Editing a local preview · Source unchanged":"Choose a portable lowercase variant ID";
     return validId;
@@ -71,17 +82,35 @@
     rows.push({name,spec,input,hint});
     input.addEventListener("input",read);
   }
+  if (initialEvents.length) {
+    const heading=document.createElement("h3");
+    heading.textContent="Animation event timing";
+    fields.append(heading);
+  }
+  for (const event of initialEvents) {
+    const label=document.createElement("label"), title=document.createElement("span");
+    const input=document.createElement("input"), hint=document.createElement("span");
+    const max=motion.stage.plan.shots.find(s=>s.id===event.shot).frames-1;
+    label.className="property-field"; title.textContent=event.id; hint.className="property-hint";
+    input.id="event-"+event.id; hint.id=input.id+"-hint";
+    input.setAttribute("aria-describedby",hint.id);
+    input.type="number"; input.min=0; input.max=max; input.step=1; input.value=event.offset;
+    hint.dataset.help=event.shot+" · local frame 0–"+max; hint.textContent=hint.dataset.help;
+    label.append(title,input,hint);fields.append(label);eventRows.push({event,input,hint,max});
+    input.addEventListener("input",read);
+  }
   id.addEventListener("input",read);
   document.querySelector("#reset-properties").onclick=()=>{
     for(const {name,spec,input} of rows) {
       if(spec.type==="boolean") input.checked=source[name]; else input.value=source[name];
     }
+    for (const {event,input} of eventRows) input.value=event.offset;
     read();
   };
   form.addEventListener("submit",e=>{
     e.preventDefault();
     if (!read()) return;
-    const blob=new Blob([JSON.stringify([{id:id.value,props}],null,2)+"\n"],{type:"application/json"});
+    const blob=new Blob([JSON.stringify([{id:id.value,props,...(initialEvents.length?{events:offsets}:{})}],null,2)+"\n"],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url; link.download=id.value+".json"; document.body.append(link);

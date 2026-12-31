@@ -257,3 +257,24 @@ downloaded single-variant array as input to `variants.py SOURCE BATCH --out NEW
 without modifying the source. The browser does not write a project directly.
 Properties affect only scene code explicitly reading them; the inspector is not
 a freeform layer or keyframe editor.
+
+### Named animation events
+
+Inspired by [Motion Canvas time events](https://motioncanvas.io/docs/time-events/)
+and shot-relative [OpenTimelineIO markers](https://opentimelineio.readthedocs.io/en/latest/tutorials/time-ranges.html),
+a Studio plan can declare up to 128 distinct animation events:
+
+```json
+"events": [{"id":"bar-reveal","shot":"intro","offset":0}]
+```
+
+Offsets are zero-based whole frames within that shot. Use `s.event("bar-reveal")`
+for its absolute frame or `s.atEvent("bar-reveal",30,"glide")` for a seekable
+animation. Review samples now include the event and its immediate neighbours
+inside the shot. Preview markers jump to the current event frame. In parameterized
+templates the inspector edits event offsets, preserves the last valid frame
+when input is invalid, and exports event overrides in the same variants batch.
+Reset restores source offsets. Each output is a new editable project; this
+only moves animation anchors, never stretches shots, changes media playback,
+moves captions or retimes an audio score. Scene code must explicitly use the
+event. Review any affected creative synchronization before final encoding.
