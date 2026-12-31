@@ -240,3 +240,20 @@ copy and layout for each variant. See the
 [bundled plan](../assets/templates/brand-card/plan.json) and
 [scene](../assets/templates/brand-card/scene.js) for an independently authored,
 data-driven example inspired by composition input-property workflows.
+
+### Visual template inspector
+
+A preview of a plan declaring `parameters` now opens with a Template properties
+inspector. Scrub the existing timeline to a meaningful frame, edit the typed
+fields (text, color, number, integer, boolean), and observe that same frame
+repaint. Edits pause playback, invalid values keep the last valid preview, and
+Reset to source restores the resolved values originally loaded. Non-parameterized
+scenes retain the read-only timeline. The inspector is preview-only and never
+appears in encoded video.
+
+Give the draft a portable variant ID and choose Download batch JSON. Use the
+downloaded single-variant array as input to `variants.py SOURCE BATCH --out NEW
+--preview`; this creates a new editable project and silent wide/portrait proofs,
+without modifying the source. The browser does not write a project directly.
+Properties affect only scene code explicitly reading them; the inspector is not
+a freeform layer or keyframe editor.

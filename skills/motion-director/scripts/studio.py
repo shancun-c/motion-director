@@ -148,6 +148,13 @@ window.__timelines = window.__timelines || {{}};
 window.__timelines.film = timeline;
 </script>
 </body></html>'''
+    editor = '''<details id="property-editor" open>
+  <summary>Template properties</summary>
+  <form id="property-form"><div id="property-fields"></div>
+  <div class="property-actions"><label>Variant ID <input id="variant-id" value="new-variant" required></label>
+  <button id="reset-properties" type="button">Reset to source</button><button id="export-variant" type="submit">Download batch JSON</button></div>
+  <output id="property-status" role="status" aria-live="polite"></output></form>
+</details>''' if "parameters" in plan else ""
     return f'''{head}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -175,6 +182,21 @@ button:disabled {{opacity:.4;cursor:default}} button:focus-visible,select:focus-
 .director-tools {{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}}
 .director-tools label {{color:#c9d1da;font-size:12px;display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}}
 .director-tools select {{max-width:min(100%,290px);min-width:0}}
+#property-editor {{background:#22262c;border-left:1px solid #424750;padding:14px;min-width:0;overflow:auto}}
+main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}}
+#property-editor {{grid-column:2;grid-row:1 / 4}}
+#property-editor summary {{color:#f3ba96;font-weight:700;cursor:pointer;letter-spacing:.04em}}
+#property-fields {{display:grid;gap:14px;margin:16px 0}}
+.property-field,.property-actions label {{display:grid;gap:5px;color:#d6dce4}}
+.property-field input:not([type=checkbox]),#variant-id {{font:inherit;color:#fff;background:#171a20;border:1px solid #596371;border-radius:5px;padding:8px;min-width:0;width:100%}}
+.property-field input[type=color] {{height:40px;padding:4px}}
+.property-field input[type=checkbox] {{justify-self:start;width:20px;height:20px}}
+.property-field input[aria-invalid=true] {{border-color:#ffad93}}
+.property-hint {{color:#aeb8c5;font-size:11px}}
+.property-actions {{display:grid;gap:8px}}
+#export-variant {{background:#e85e2b;color:#151515;font-weight:700}}
+#property-status {{display:block;color:#f3ba96;margin-top:12px}}
+@media(max-width:760px){{main:has(#property-editor){{height:auto;min-height:100dvh;grid-template: minmax(200px,38dvh) auto auto auto / minmax(0,1fr)}} #property-editor{{grid-column:1;grid-row:4;border-left:0;border-top:1px solid #424750}}}}
 #marker-label[hidden] {{display:none}}
 .director-tools button {{font-size:12px}}
 @media(max-width:440px){{nav{{gap:4px 8px;padding:8px}} output{{flex-basis:100%;font-size:11px}} #director{{padding:8px;max-height:48dvh}} .director-tools{{gap:6px}} .director-tools select{{max-width:100%}}}}
@@ -194,9 +216,11 @@ button:disabled {{opacity:.4;cursor:default}} button:focus-visible,select:focus-
     <label id="marker-label" hidden>Review markers <select id="marker-select"><option value="">Jump to marker…</option></select></label>
   </div>
 </section>
+{editor}
 </main>
 {tags}
 <script src="motion/monitor.js"></script>
+<script src="motion/properties.js"></script>
 </body></html>'''
 
 
@@ -288,7 +312,7 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
         libraries.append("media.js")
     include_notice(root)
     (root/"motion").mkdir()
-    for filename in [*libraries, "monitor.js", "player.js"]:
+    for filename in [*libraries, "monitor.js", "player.js", "properties.js"]:
         shutil.copyfile(STUDIO/filename, root/"motion"/filename)
     for filename in [*modules, "scene.js"]:
         shutil.copyfile(source/filename, root/filename)

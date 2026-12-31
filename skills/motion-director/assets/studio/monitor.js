@@ -10,6 +10,7 @@
   const summary=byId("shot-summary"), expect=byId("shot-expect");
   const count = stage.frames;
   let playing=false, start=0, request=0, desired=0, drawing=false, session=0;
+  let pendingProps=null;
   range.max = count-1;
   // All indices are on the resolved plan's absolute frame clock. Track widths
   // remain proportional even for single-frame cuts; the select is the full-size
@@ -92,7 +93,11 @@
     try {
       // While an image is decoding, coalesce rapid slider events into the newest ask.
       await ready;
-      while (stage.frame!==desired) await seek(desired);
+      while (stage.frame!==desired || pendingProps!==null) {
+        const refresh=pendingProps!==null;
+        if (refresh) { stage.plan.props=pendingProps; pendingProps=null; }
+        await seek(desired,refresh);
+      }
       output.value=stage.shot.id + "   " + (stage.frame/stage.fps).toFixed(2) +
         " s   ·   " + stage.frame + " / " + (count-1);
       sync(stage.frame);
@@ -155,5 +160,10 @@
     show(Number.isInteger(n)?MD.clamp(n,0,count-1):0);
   }
   window.addEventListener("hashchange",jump);
+  window.motion.updatePreviewProps = props => {
+    stop();
+    pendingProps={...props};
+    return show(desired);
+  };
   jump();
 })();
