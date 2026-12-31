@@ -13,6 +13,8 @@ def checked(name, spec, value):
         valid = valid and not any(0xD800 <= ord(c) <= 0xDFFF or ord(c) < 32 for c in value)
     elif kind == "color":
         valid = isinstance(value, str) and COLOR.fullmatch(value)
+    elif kind == "choice":
+        valid = isinstance(value, str) and value in spec["options"]
     elif kind == "boolean":
         valid = type(value) is bool
     else:
@@ -51,6 +53,14 @@ def resolve(plan):
             size = spec.get("maxLength")
             if type(size) is not int or not 1 <= size <= 500:
                 raise ValueError(f"Give {name!r} a maxLength between 1 and 500")
+        elif kind == "choice":
+            keys = common | {"options"}
+            options = spec.get("options")
+            if (not isinstance(options, list) or not 1 <= len(options) <= 32 or
+                    not all(isinstance(v, str) and 0 < len(v) <= 80 and
+                            not any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in v)
+                            for v in options) or len(set(options)) != len(options)):
+                raise ValueError(f"Invalid unique choice options for {name!r}")
         elif kind in ("color", "boolean"):
             keys = common
         elif kind in ("number", "integer"):

@@ -19,6 +19,28 @@
     if (frame < start) return 0;
     return frames === 1 || frame >= start+frames-1 ? 1 : f((frame-start)/(frames-1));
   }
+  // Numeric keyframes are evaluated against an explicit integer frame clock.
+  // A curve belongs to the segment entering its keyframe. Endpoints clamp.
+  function keyframes(frame, points) {
+    if (!Number.isInteger(frame) || !Array.isArray(points) || points.length < 2 || points.length > 256)
+      throw Error("Expected an integer frame and 2–256 keyframes");
+    let previous=-1;
+    for (const point of points) {
+      if (!point || !Number.isSafeInteger(point.frame) || point.frame<0 ||
+          point.frame<=previous || !Number.isFinite(point.value) ||
+          Math.abs(point.value)>1e9 || (point.curve!==undefined &&
+          (typeof point.curve!=="string" || !Object.hasOwn(ease,point.curve))))
+        throw Error("Invalid or unordered keyframe");
+      previous=point.frame;
+    }
+    if(frame<=points[0].frame)return points[0].value;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      if(frame===b.frame)return b.value;
+      if(frame<b.frame)return mix(a.value,b.value,ease[b.curve??"linear"]((frame-a.frame)/(b.frame-a.frame)));
+    }
+    return points[points.length-1].value;
+  }
   // Stateless, addressable noise. A seek never depends on which frames have played.
   function noise(index, seed = 0) {
     let n = Math.imul(index ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed, 0x27d4eb2f);
@@ -154,6 +176,7 @@
       }
       throw Error("Unknown event shot: " + event.shot);
     }
+    keyframes(name, points) { return keyframes(this.frame-this.event(name),points); }
     atEvent(name, frames, curve) { return this.at(this.event(name), frames, curve); }
     at(start, frames, curve) { return progress(this.frame, start, frames, curve); }
     scope(fn) {
@@ -319,6 +342,6 @@
     }
   }
 
-  globalThis.MD = Object.freeze({Stage, register, style, styles, look, looks, registry, progress, perspective, mix, clamp,
+  globalThis.MD = Object.freeze({Stage, register, style, styles, look, looks, registry, progress, keyframes, perspective, mix, clamp,
                                   ease, noise, TAU:Math.PI*2});
 })();

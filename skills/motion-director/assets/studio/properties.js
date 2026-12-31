@@ -12,6 +12,10 @@
   function check(spec,input) {
     let value=input.value;
     if (spec.type==="boolean") return input.checked;
+    if (spec.type==="choice") {
+      if (!spec.options.includes(value)) throw Error("Select a declared option");
+      return value;
+    }
     if (spec.type==="text") {
       if (!value || [...value].length>spec.maxLength || /[\u0000-\u001f\uD800-\uDFFF]/u.test(value)) throw Error("Enter 1–"+spec.maxLength+" characters");
       return value;
@@ -66,11 +70,13 @@
   }
   for(const [name,spec] of Object.entries(schema)) {
     const label=document.createElement("label"), title=document.createElement("span");
-    const input=document.createElement("input"), hint=document.createElement("span");
+    const input=document.createElement(spec.type==="choice"?"select":"input"), hint=document.createElement("span");
     label.className="property-field"; title.textContent=name; hint.className="property-hint";
     input.id="prop-"+name; hint.id=input.id+"-hint";
     input.setAttribute("aria-describedby",hint.id);
-    input.type={text:"text",color:"color",boolean:"checkbox",number:"number",integer:"number"}[spec.type];
+    if(spec.type==="choice") {
+      for(const option of spec.options)input.append(new Option(option,option));
+    } else input.type={text:"text",color:"color",boolean:"checkbox",number:"number",integer:"number"}[spec.type];
     if (input.type==="number") {
       input.min=spec.min; input.max=spec.max;
       input.step=spec.type==="integer"?"1":"any";
