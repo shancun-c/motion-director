@@ -299,3 +299,25 @@ This independent design is inspired by [Motion Canvas tweening](https://motionca
 [Manim rate functions](https://docs.manim.community/en/stable/reference/manim.utils.rate_functions.html)
 and [Remotion interactivity](https://www.remotion.dev/docs/studio/interactivity).
 No dependency or code was imported from those projects.
+
+### Three-scene Basis Lab
+
+`assets/templates/basis-lab` uses a deliberately separate visual hierarchy
+for quote comparison, signed basis calculation, and changes in the same
+contract. The two variants use hypothetical CNY/tonne observations:
+spot 1000, futures 1050 → 1020 (basis −50 → −20), or futures
+950 → 980 (basis +50 → +20). These are explanatory values, not live
+prices, trade instructions, or a claim about market direction. The price
+gap rails share the same zero and scale. Control the scenario, accent
+and easing in the existing inspector; named animation anchors can be
+retimed without mutating the source project. Generate both orientations
+and both scenario projects with:
+
+```sh
+python3 scripts/variants.py assets/templates/basis-lab assets/templates/basis-lab/batch.json --out /tmp/basis-lab --preview
+```
+
+Design inspiration (independently written scene and assets): [Manim scene
+building blocks](https://docs.manim.community/en/stable/tutorials/building_blocks.html),
+[Motion Canvas time events](https://motioncanvas.io/docs/time-events/), and
+[Remotion composition schemas](https://www.remotion.dev/docs/schemas).
