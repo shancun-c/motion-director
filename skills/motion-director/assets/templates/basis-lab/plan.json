@@ -15,6 +15,10 @@
     {"id":"basis-reveal","shot":"calculate","offset":0},
     {"id":"gap-change","shot":"compare","offset":0}
   ],
+  "transitions": [
+    {"after":"quotes","out":8,"in":8,"color":"#0B1B26","curve":"smooth"},
+    {"after":"calculate","out":8,"in":8,"color":"#0B1B26","curve":"smooth"}
+  ],
   "shots": [
     {"id":"quotes","frames":75,"expect":"Spot and same-contract futures prices at time A"},
     {"id":"calculate","frames":75,"expect":"Signed spot minus futures calculation with unit"},

@@ -43,6 +43,19 @@ class BasisLabTests(unittest.TestCase):
   layouts.push({frame,boxes:JSON.parse(JSON.stringify(s.boxes))});
   for(const b of s.boxes) if(b.x<1 || b.y<1 || b.x+b.w>s.canvas.width-1 || b.y+b.h>s.canvas.height-1) throw Error("bounds "+frame+" "+JSON.stringify(b));
  }
+ // Both adjacent cut frames are the same exact dark plate, while caption/event clocks remain fixed.
+ for(const [start,cut,end] of [[67,75,82],[142,150,157]]) {
+  const data=[];
+  for(const frame of [start,cut-4,cut-1,cut,cut+3,end]) {
+   const audit=await motion.seek(frame); const t=audit.transition;
+   if(!t || t.cut!==cut || t.start!==start || t.end!==end) throw Error("transition clock "+frame);
+   data.push([t.opacity,s.canvas.toDataURL()]);
+  }
+  if(data[0][0]!==0 || data[5][0]!==0 || data[2][0]!==1 || data[3][0]!==1 ||
+      data[2][1]!==data[3][1] || !(data[1][0]>0&&data[1][0]<1&&data[4][0]>0&&data[4][0]<1)) throw Error("dip curve");
+  await motion.seek(cut-4);if(data[1][1]!==s.canvas.toDataURL())throw Error("dip reverse seek");
+ }
+ if(s.event("basis-reveal")!==75||s.event("gap-change")!==150||s.frames!==240)throw Error("retimed edit");
  await motion.seek(150); const first=s.canvas.toDataURL(); await motion.seek(182);const later=s.canvas.toDataURL();
  await motion.seek(150); if(first===later || first!==s.canvas.toDataURL())throw Error("motion or seek");
  document.body.dataset.basisTest="passed";document.body.dataset.layout=JSON.stringify(layouts);

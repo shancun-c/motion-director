@@ -51,7 +51,7 @@ class FontTest(unittest.TestCase):
             self.save()
             studio.build(self.src,self.out,self.root,announce=False)
             self.assertFalse((self.out/"motion/fonts.js").exists())
-            self.assertNotIn("font-info.js",(self.out/"preview.html").read_text())
+            self.assertNotIn("font-info.js",(self.out/"preview.html").read_text(encoding="utf-8"))
 
     def test_declarations(self):
         (self.src/"link.ttf").symlink_to(self.src/self.face["file"])
