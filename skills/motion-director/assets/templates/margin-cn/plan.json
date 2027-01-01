@@ -1,18 +1,72 @@
 {
-  "title":"期货小课堂 · 保证金不是最大亏损",
-  "width":1920,"height":1080,"fps":30,"audio":"none","style":"alloy",
-  "parameters":{
-    "rate":{"type":"choice","options":["10%","15%"],"default":"10%"},
-    "accent":{"type":"color","default":"#B9E589"}
+  "title": "期货小课堂 · 保证金不是最大亏损",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "audio": "none",
+  "style": "alloy",
+  "parameters": {
+    "rate": {
+      "type": "choice",
+      "options": [
+        "10%",
+        "15%"
+      ],
+      "default": "10%"
+    },
+    "accent": {
+      "type": "color",
+      "default": "#B9E589"
+    }
   },
-  "events":[{"id":"allocate","shot":"deposit","offset":12},{"id":"loss","shot":"shock","offset":12}],
-  "transitions":[
-    {"after":"notional","out":6,"in":6,"color":"#102622","curve":"smooth"},
-    {"after":"deposit","out":6,"in":6,"color":"#102622","curve":"smooth"}
+  "events": [
+    {
+      "id": "allocate",
+      "shot": "deposit",
+      "offset": 12
+    },
+    {
+      "id": "loss",
+      "shot": "shock",
+      "offset": 12
+    }
   ],
-  "shots":[
-    {"id":"notional","frames":105,"expect":"合约价值与保证金概念"},
-    {"id":"deposit","frames":120,"expect":"保证金占合约价值的比例"},
-    {"id":"shock","frames":135,"expect":"多头价格下跌1%的损失和保证金占比"}
-  ]
+  "transitions": [
+    {
+      "after": "notional",
+      "out": 6,
+      "in": 6,
+      "color": "#102622",
+      "curve": "smooth"
+    },
+    {
+      "after": "deposit",
+      "out": 6,
+      "in": 6,
+      "color": "#102622",
+      "curve": "smooth"
+    }
+  ],
+  "shots": [
+    {
+      "id": "notional",
+      "frames": 105,
+      "expect": "合约价值与保证金概念"
+    },
+    {
+      "id": "deposit",
+      "frames": 120,
+      "expect": "保证金占合约价值的比例"
+    },
+    {
+      "id": "shock",
+      "frames": 135,
+      "expect": "多头价格下跌1%的损失和保证金占比"
+    }
+  ],
+  "captions": {
+    "file": "narration.json",
+    "mode": "sidecar",
+    "size": 48
+  }
 }

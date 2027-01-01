@@ -61,11 +61,42 @@
     byId("marker-label").hidden=!all.length;
   }
   updateMarkers();
+  // Read-only review: both burned and sidecar cues use the compiled
+  // half-open frame intervals, never an approximate wall-clock conversion.
+  const track=globalThis.MD_REVIEW_CAPTIONS;
+  const captionSelect=byId("caption-select"), after=byId("caption-after");
+  let lastVisible=null;
+  if (track) {
+    byId("caption-inspector").hidden=false;
+    byId("caption-info").textContent=track.mode+" · "+track.cues.length+" cues · "+track.warnings.length+" review candidates — timing only, not audio transcription";
+    for (const cue of track.cues) {
+      const warnings=track.warnings.filter(w=>w.cue===cue.id);
+      const label="F"+cue.start+"–"+(cue.end-1)+" · "+cue.cps+" chars/s · "+cue.text+
+        (warnings.length?" · "+warnings.map(w=>w.code).join(", "):"");
+      captionSelect.append(new Option(label,String(cue.id)));
+    }
+    const selected=()=>track.cues.find(c=>String(c.id)===captionSelect.value);
+    const refresh=()=>{after.disabled=selected().end>=count;};
+    captionSelect.onchange=()=>{refresh();go(selected().start);};
+    byId("caption-first").onclick=()=>go(selected().start);
+    byId("caption-last").onclick=()=>go(selected().end-1);
+    after.onclick=()=>go(selected().end);
+    refresh();
+  }
+  function syncCaptions(frame) {
+    if (!track) return;
+    const visible=track.cues.filter(c=>c.start<=frame && frame<c.end);
+    const key=visible.map(c=>c.id).join(",");
+    if (key===lastVisible) return;
+    lastVisible=key;
+    byId("caption-now").textContent=visible.length?visible.map(c=>"Cue "+c.id+": "+c.text).join("\n"):"No caption at this frame";
+  }
   function spanAt(frame) {
     return shots.find(span=>frame<=span.end) ?? shots[shots.length-1];
   }
   function go(frame) { stop(); show(MD.clamp(frame,0,count-1)); }
   function sync(frame) {
+    syncCaptions(frame);
     playhead.style.left="calc("+((frame+.5)/count*100)+"% - 1px)";
     const span=spanAt(frame);
     if (active===span.index) return;
