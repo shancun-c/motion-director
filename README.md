@@ -152,3 +152,7 @@ python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out rende
 
 ### 中文保证金短片
 `skills/motion-director/assets/templates/margin-cn` 是原创中文三镜头讲解：10万元名义价值、10% 或 15% 初始保证金及多头下跌 1% 的假设损失。运行 `python3 skills/motion-director/scripts/variants.py skills/motion-director/assets/templates/margin-cn skills/motion-director/assets/templates/margin-cn/batch.json --out renders/margin-cn --preview`，生成横竖版并可在导演预览调整比例、颜色。使用本机 PingFang SC、Microsoft YaHei、Noto Sans CJK SC 等中文字体回退，不附带字体文件；不同宿主字形可能有差异，输出前检查字形及阅读时间。示例不代表实时行情、实际保证金规则或交易建议。
+
+### Frame-accurate caption review
+
+The standalone director preview now lists compiled SRT, VTT or JSON cues in the **Caption review** panel, including sidecar-only tracks. The current painted frame displays every overlapping cue; select a cue to jump to its first frame, its last visible frame or the first frame after its half-open interval (disabled at the edit end). Reading-speed and compiler warning codes are visible in the cue selector. The Chinese margin template includes a scenario-neutral original caption draft. This reviews authored timing and text, not spoken-audio alignment or transcription; the example stays silent. No source cue or rendering clock is modified.

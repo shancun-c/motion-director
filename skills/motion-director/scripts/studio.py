@@ -116,7 +116,7 @@ def plan_for(source, portrait=False, short_side=None, silent=False):
     return plan, count
 
 
-def page(plan, count, scripts, scored, render):
+def page(plan, count, scripts, scored, render, caption_track=None):
     w, h, fps = plan["width"], plan["height"], plan["fps"]
     duration = f"{count/fps:.10f}".rstrip("0").rstrip(".")
     title = escape(str(plan.get("title", "Motion Director")))
@@ -155,6 +155,9 @@ window.__timelines.film = timeline;
   <button id="reset-properties" type="button">Reset to source</button><button id="export-variant" type="submit">Download batch JSON</button></div>
   <output id="property-status" role="status" aria-live="polite"></output></form>
 </details>''' if "parameters" in plan else ""
+    # Inline only compiled caption data in the standalone monitor. Escape
+    # HTML script delimiters even when captions contain literal angle brackets.
+    caption_json = dump(caption_track).replace("<", r"\u003c") if caption_track else "null"
     return f'''{head}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -197,7 +200,11 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
 #export-variant {{background:#e85e2b;color:#151515;font-weight:700}}
 #property-status {{display:block;color:#f3ba96;margin-top:12px}}
 @media(max-width:760px){{main:has(#property-editor){{height:auto;min-height:100dvh;grid-template: minmax(200px,38dvh) auto auto auto / minmax(0,1fr)}} #property-editor{{grid-column:1;grid-row:4;border-left:0;border-top:1px solid #424750}}}}
-#marker-label[hidden] {{display:none}}
+#marker-label[hidden],#caption-inspector[hidden] {{display:none}}
+#caption-inspector {{border-top:1px solid #424750;margin-top:10px;padding-top:8px;color:#e6eaf0;overflow-wrap:anywhere}}
+#caption-now {{white-space:pre-wrap;margin:6px 0}}
+#caption-inspector h2 {{font-size:12px;color:#f3ba96;margin:0 0 6px}}
+#caption-info {{color:#c9d1da;font:12px monospace}}
 .director-tools button {{font-size:12px}}
 @media(max-width:440px){{nav{{gap:4px 8px;padding:8px}} output{{flex-basis:100%;font-size:11px}} #director{{padding:8px;max-height:48dvh}} .director-tools{{gap:6px}} .director-tools select{{max-width:100%}}}}
 </style></head><body>
@@ -215,10 +222,21 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
     <button id="next-shot" type="button">Next shot</button>
     <label id="marker-label" hidden>Review markers <select id="marker-select"><option value="">Jump to marker…</option></select></label>
   </div>
+  <section id="caption-inspector" hidden aria-label="Caption review">
+    <h2>Caption review</h2><p id="caption-info"></p>
+    <p id="caption-now"></p>
+    <div class="director-tools">
+      <label>Cue <select id="caption-select"></select></label>
+      <button id="caption-first" type="button">First visible frame</button>
+      <button id="caption-last" type="button">Last visible frame</button>
+      <button id="caption-after" type="button">First frame after cue</button>
+    </div>
+  </section>
 </section>
 {editor}
 </main>
 {tags}
+<script>globalThis.MD_REVIEW_CAPTIONS = {caption_json};</script>
 <script src="motion/monitor.js"></script>
 <script src="motion/properties.js"></script>
 </body></html>'''
@@ -328,7 +346,7 @@ def _prepare(source, root, tools, portrait, short_side, silent, render):
     scripts = ["plan.js", *tracks, *("motion/"+name for name in libraries), *modules, "scene.js", "motion/player.js"]
     if scored:
         scripts.insert(1, "peaks.js")
-    write(root/"preview.html", page(plan, count, scripts, scored, False))
+    write(root/"preview.html", page(plan, count, scripts, scored, False, text))
     if render:
         shutil.copyfile(gsap, root/"gsap.min.js")
         write(root/"index.html", page(plan, count, scripts, scored, True))
