@@ -153,6 +153,7 @@
         c.beginPath();
       }
       const audit={frame, shot:this.shot.id, boxes:this.boxes};
+      if (this.plan.transitions?.length) audit.transition=this.transition(frame);
       if (this.typeKit) audit.fonts=this.typeKit.stats(this.typeUse);
       return audit;
     }
@@ -175,6 +176,28 @@
         start += shot.frames;
       }
       throw Error("Unknown event shot: " + event.shot);
+    }
+    // A dip preserves the original edit and all event/audio/caption timing.
+    transition(frame=this.frame) {
+      let cut=0;
+      for (const shot of this.plan.shots) {
+        cut+=shot.frames;
+        const t=this.plan.transitions?.find(item=>item.after===shot.id);
+        if (!t || frame<cut-t.out || frame>=cut+t.in) continue;
+        const opacity=frame<cut
+          ? progress(frame,cut-t.out,t.out,t.curve)
+          : 1-progress(frame,cut,t.in,t.curve);
+        return {after:t.after,cut,start:cut-t.out,end:cut+t.in-1,opacity,color:t.color};
+      }
+      return null;
+    }
+    dip() {
+      const t=this.transition();
+      if (!t || !t.opacity) return;
+      this.scope(c=>{
+        c.globalAlpha=t.opacity;
+        this.fill(t.color);
+      });
     }
     keyframes(name, points) { return keyframes(this.frame-this.event(name),points); }
     atEvent(name, frames, curve) { return this.at(this.event(name), frames, curve); }

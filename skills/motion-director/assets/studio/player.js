@@ -3,10 +3,12 @@
   "use strict";
   const stage = new MD.Stage(document.querySelector("#frame"), MD_PLAN, globalThis.MD_PEAKS);
   const select = globalThis.MD_MEDIA ? createMedia(stage, MD_MEDIA) : null;
-  const paint = globalThis.MD_CAPTIONS ? s => {
+  const paint = !stage.plan.transitions?.length && !globalThis.MD_CAPTIONS ? globalThis.drawFrame : s => {
     s.scope(()=>globalThis.drawFrame(s));
-    drawCaptions(s, MD_CAPTIONS);
-  } : globalThis.drawFrame;
+    s.dip();
+    // Retain narration captions over the dip; never retime their clock.
+    if(globalThis.MD_CAPTIONS) drawCaptions(s, MD_CAPTIONS);
+  };
   const fonts = stage.typeKit?.ready;
   let tail = fonts || Promise.resolve(), target;
   const seek = (frame, refresh=false) => {

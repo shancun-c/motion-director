@@ -77,6 +77,35 @@ def timeline(plan, step=None, handles=0):
         for frame in (max(first, first+offset-1), first+offset,
                       min(first+shot["frames"]-1, first+offset+1)):
             points[frame] = {"shot": shot_id, "expect": shot["expect"]}
+    # Dip transitions occupy existing frame handles; never move cut, caption or audio clocks.
+    transitions = plan.get("transitions", [])
+    require(isinstance(transitions, list) and len(transitions) <= 128,
+            "Provide at most 128 transitions")
+    occupied, previous_end = set(), -1
+    for transition in transitions:
+        require(isinstance(transition, dict) and set(transition) ==
+                {"after", "out", "in", "color", "curve"}, "Invalid transition fields")
+        after = transition["after"]
+        index = next((i for i, shot in enumerate(shots) if shot["id"] == after), -1)
+        require(isinstance(after, str) and 0 <= index < len(shots)-1 and after not in occupied,
+                "Transition must follow a unique nonfinal shot")
+        outgoing, incoming = shots[index:index+2]
+        left, right = transition["out"], transition["in"]
+        require(type(left) is int and type(right) is int and
+                2 <= left <= outgoing["frames"] and 2 <= right <= incoming["frames"],
+                "Transition handles must each contain at least two frames inside adjacent shots")
+        require(isinstance(transition["color"], str) and
+                re.fullmatch(r"#[0-9a-fA-F]{6}", transition["color"]) is not None,
+                "Transition color must be #RRGGBB")
+        require(transition["curve"] in ("linear", "smooth", "glide", "sine"),
+                "Choose a monotone transition curve")
+        cut = starts[incoming["id"]][0]
+        require(cut-left > previous_end, "Transitions must be ordered and not overlap")
+        previous_end = cut+right-1
+        occupied.add(after)
+        for frame in (cut-left, cut-left+left//2, cut-1, cut, cut+right//2, cut+right-1):
+            shot = outgoing if frame < cut else incoming
+            points[frame] = {"shot": shot["id"], "expect": shot["expect"]}
     require(len(points) <= 2000, "Over 2000 samples. Split the review.")
     points = dict(sorted(points.items()))
     validate_qc(plan, start)

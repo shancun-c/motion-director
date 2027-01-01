@@ -40,6 +40,13 @@
   }
   for (const item of stage.plan.qc?.cues ?? [])
     markers.push({frame:item.frame,label:"Audio cue · "+item.id});
+  let cut=0;
+  for(const shot of stage.plan.shots){
+    cut+=shot.frames;
+    const t=stage.plan.transitions?.find(item=>item.after===shot.id);
+    if(t) markers.push({frame:cut-t.out,label:"Dip start · "+shot.id},
+      {frame:cut,label:"Dip cut · "+shot.id},{frame:cut+t.in-1,label:"Dip end · "+shot.id});
+  }
   function updateMarkers() {
     markerSelect.replaceChildren(new Option("Jump to marker…",""));
     const all=[...markers,...(stage.plan.events ?? []).map(event=>({
@@ -111,6 +118,8 @@
       }
       output.value=stage.shot.id + "   " + (stage.frame/stage.fps).toFixed(2) +
         " s   ·   " + stage.frame + " / " + (count-1);
+      const dip=stage.transition();
+      if(dip) output.value+="   ·   Dip "+Math.round(dip.opacity*100)+"%";
       sync(stage.frame);
     } catch (error) { fail(error); }
     finally { drawing=false; }
