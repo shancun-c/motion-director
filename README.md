@@ -156,3 +156,13 @@ python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out rende
 ### Frame-accurate caption review
 
 The standalone director preview now lists compiled SRT, VTT or JSON cues in the **Caption review** panel, including sidecar-only tracks. The current painted frame displays every overlapping cue; select a cue to jump to its first frame, its last visible frame or the first frame after its half-open interval (disabled at the edit end). Reading-speed and compiler warning codes are visible in the cue selector. The Chinese margin template includes a scenario-neutral original caption draft. This reviews authored timing and text, not spoken-audio alignment or transcription; the example stays silent. No source cue or rendering clock is modified.
+
+### 按字幕帧区间装配真实旁白
+
+先录制每条字幕对应的 `cue-1.wav`、`cue-2.wav` 等（48kHz、单声道、16位PCM），再运行：
+
+```sh
+python3 skills/motion-director/scripts/narration.py project/plan.json --clips recordings --out narration-output
+```
+
+每段必须完整放入该字幕的半开帧区间；超长、空音频或重叠区间会拒绝，不自动截词、压缩语速或修改剪辑。短余量填静音。输出 `narration.wav`、`score.json` 和含采样边界及PCM摘要的验收记录。复制前两者到独立的项目副本并将 plan.audio 设为 required，即可用 studio.py preview 检查旁白、字幕与动画。验收仅验证音频放置，并不识别发音、文本或语义；交付前须实际听审。
