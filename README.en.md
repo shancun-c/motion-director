@@ -152,3 +152,7 @@ Optional `plan.json` **transitions** entries: `{"after":"quotes","out":8,"in":8,
 
 ### Chinese margin lesson
 `skills/motion-director/assets/templates/margin-cn` is an original three-shot Chinese-language explanation of hypothetical notional value, initial margin (10% or 15%) and a 1% adverse price move for a long position. Run `python3 skills/motion-director/scripts/variants.py skills/motion-director/assets/templates/margin-cn skills/motion-director/assets/templates/margin-cn/batch.json --out renders/margin-cn --preview`. Local Chinese system fonts are selected through a fallback stack, never bundled; verify glyphs and reading time on the delivery host. The values are educational, not market quotes, actual margin rules or trading advice.
+
+### Fit recorded narration to caption cues
+
+Record each authored cue as `cue-1.wav`, `cue-2.wav`, etc. (48 kHz mono PCM16). Run `python3 skills/motion-director/scripts/narration.py project/plan.json --clips recordings --out narration-output`. The entire clip must fit its half-open caption interval; overlong, silent and overlapping inputs fail, rather than truncating words or retiming the edit. Short clips are padded with silence. Copy the generated narration.wav and score.json into a separate project copy, set plan.audio to required, then use studio.py preview. The receipt records frame/sample boundaries and PCM digests, not transcription or intelligibility. Listen before delivery.
