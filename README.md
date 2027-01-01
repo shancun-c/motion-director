@@ -149,3 +149,6 @@ python3 tools/premiere.py --renders renders/masters --tools "$TOOLS" --out rende
 ### 保持时间轴的淡入淡出转场
 
 在 `plan.json` 中可选配置 `transitions`：`{"after":"quotes","out":8,"in":8,"color":"#0B1B26","curve":"smooth"}`。转场使用原镜头首尾帧而非缩短或移动剪辑：前镜头从原画淡至纯色，后镜头由同一纯色淡回原画。两侧至少两帧，支持 linear/smooth/glide/sine，按镜头顺序配置且不得重叠。导演时间轴的标记菜单可直接跳转到转场开始、切点和结束。声音、字幕、动画事件、镜头长度保持原时间轴，声明式字幕绘制在转场上方。布局检查仅覆盖源场景几何位置，不能保证转场期间文字可见，请为阅读文字留出足够的完整显示时间，并检查转场采样画面。
+
+### 中文保证金短片
+`skills/motion-director/assets/templates/margin-cn` 是原创中文三镜头讲解：10万元名义价值、10% 或 15% 初始保证金及多头下跌 1% 的假设损失。运行 `python3 skills/motion-director/scripts/variants.py skills/motion-director/assets/templates/margin-cn skills/motion-director/assets/templates/margin-cn/batch.json --out renders/margin-cn --preview`，生成横竖版并可在导演预览调整比例、颜色。使用本机 PingFang SC、Microsoft YaHei、Noto Sans CJK SC 等中文字体回退，不附带字体文件；不同宿主字形可能有差异，输出前检查字形及阅读时间。示例不代表实时行情、实际保证金规则或交易建议。
