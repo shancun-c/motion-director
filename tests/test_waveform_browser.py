@@ -33,6 +33,14 @@ try{
  check(id("audio-frame").value.includes("zero mono peak"),"quiet padding");
  id("caption-after").click();await frame(8);
  check(!id("wave-cues").children[0].classList.contains("active"),"half-open boundary");
+ id("caption-start").value="4";id("caption-end").value="9";
+ id("caption-edit-form").dispatchEvent(new Event("submit",{cancelable:true}));
+ for(let i=0;i<100 && !id("wave-cues").children[0].classList.contains("active");i++)
+   await new Promise(resolve=>setTimeout(resolve,10));
+ check(id("wave-cues").children[0].classList.contains("active"),"edited caption rail at F8");
+ check(Math.abs(parseFloat(id("wave-cues").children[0].style.left)-4/30*100)<.001,"rail start");
+ await frame(8);
+ check(id("audio-frame").value.includes("zero mono peak"),"audio clock unchanged");
  id("frame-slider").value="20";id("frame-slider").dispatchEvent(new Event("input"));await frame(20);
  check(id("audio-frame").value.includes("dBFS mono"),"second pulse");
  location.hash="frame=0";await frame(0);

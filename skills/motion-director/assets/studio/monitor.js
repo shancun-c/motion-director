@@ -10,7 +10,7 @@
   const summary=byId("shot-summary"), expect=byId("shot-expect");
   const count = stage.frames;
   let playing=false, start=0, request=0, desired=0, drawing=false, session=0;
-  let pendingDraft=null;
+  let pendingDraft=null, captionDirty=false;
   range.max = count-1;
   // All indices are on the resolved plan's absolute frame clock. Track widths
   // remain proportional even for single-frame cuts; the select is the full-size
@@ -61,27 +61,89 @@
     byId("marker-label").hidden=!all.length;
   }
   updateMarkers();
-  // Read-only review: both burned and sidecar cues use the compiled
-  // half-open frame intervals, never an approximate wall-clock conversion.
+  // Draft timing is local-only. Rendering still uses the original compiled
+  // caption geometry and the source draft is not written by the browser.
   const track=globalThis.MD_REVIEW_CAPTIONS;
   const captionSelect=byId("caption-select"), after=byId("caption-after");
-  let lastVisible=null;
-  if (track) {
-    byId("caption-inspector").hidden=false;
-    byId("caption-info").textContent=track.mode+" · "+track.cues.length+" cues · "+track.warnings.length+" review candidates — timing only, not audio transcription";
-    for (const cue of track.cues) {
+  const captionStart=byId("caption-start"), captionEnd=byId("caption-end");
+  const captionStatus=byId("caption-edit-status");
+  const sourceCues=track?.cues.map(c=>({...c})) ?? [];
+  let lastVisible=null, changed=false;
+  const selected=()=>track.cues.find(c=>String(c.id)===captionSelect.value);
+  function overlaps(){
+    let far=0, total=0;
+    for(const c of track.cues){if(c.start<far)total++;far=Math.max(far,c.end);}
+    return total;
+  }
+  function refreshCaptions(){
+    const id=captionSelect.value || String(track.cues[0].id);
+    captionSelect.replaceChildren();
+    for(const cue of track.cues){
+      const original=sourceCues.find(c=>c.id===cue.id);
+      const edited=cue.start!==original.start || cue.end!==original.end;
       const warnings=track.warnings.filter(w=>w.cue===cue.id);
-      const label="F"+cue.start+"–"+(cue.end-1)+" · "+cue.cps+" chars/s · "+cue.text+
-        (warnings.length?" · "+warnings.map(w=>w.code).join(", "):"");
+      const label="F"+cue.start+"–"+(cue.end-1)+" · "+(edited?"edited · ":cue.cps+" chars/s · ")+cue.text+
+        (!changed && warnings.length?" · "+warnings.map(w=>w.code).join(", "):"");
       captionSelect.append(new Option(label,String(cue.id)));
     }
-    const selected=()=>track.cues.find(c=>String(c.id)===captionSelect.value);
-    const refresh=()=>{after.disabled=selected().end>=count;};
-    captionSelect.onchange=()=>{refresh();go(selected().start);};
+    captionSelect.value=id;
+    const cue=selected();
+    captionStart.value=cue.start;
+    captionEnd.value=cue.end;
+    after.disabled=cue.end>=count;
+    byId("caption-info").textContent=track.mode+" · "+track.cues.length+" cues · "+
+      (changed?overlaps()+" overlapping cues · Draft timing changed; recompile for reading/layout diagnostics":
+        track.warnings.length+" review candidates — timing only, not audio transcription");
+  }
+  function redrawCaptions(){
+    changed=track.cues.some((c,i)=>c.start!==sourceCues[i].start || c.end!==sourceCues[i].end);
+    for(const [i,c] of track.cues.entries()){
+      if(globalThis.MD_CAPTIONS) Object.assign(MD_CAPTIONS.cues[i],{start:c.start,end:c.end});
+    }
+    for(const {cue,span} of waveCues){
+      span.style.left=cue.start/count*100+"%";
+      span.style.width=(cue.end-cue.start)/count*100+"%";
+    }
+    lastVisible=null;
+    refreshCaptions();
+    captionDirty=true;
+    go(desired);
+  }
+  if (track) {
+    byId("caption-inspector").hidden=false;
+    captionStart.max=count-1;
+    captionEnd.max=count;
+    captionSelect.onchange=()=>{refreshCaptions();captionStatus.textContent="";go(selected().start);};
     byId("caption-first").onclick=()=>go(selected().start);
     byId("caption-last").onclick=()=>go(selected().end-1);
     after.onclick=()=>go(selected().end);
-    refresh();
+    byId("caption-edit-form").onsubmit=e=>{
+      e.preventDefault();
+      const a=captionStart.valueAsNumber,b=captionEnd.valueAsNumber;
+      const cue=selected(), i=track.cues.indexOf(cue);
+      if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||a>=b||b>count||
+         (i>0 && a<track.cues[i-1].start)||(i+1<track.cues.length && a>track.cues[i+1].start)){
+        captionStatus.textContent="Use ordered whole frame starts and 0 ≤ start < end ≤ "+count+".";
+        return;
+      }
+      cue.start=a;cue.end=b;
+      redrawCaptions();
+      captionStatus.textContent="Draft applied · "+overlaps()+" overlapping cues. Audio unchanged.";
+    };
+    byId("caption-reset").onclick=()=>{
+      for(const [i,c] of sourceCues.entries())Object.assign(track.cues[i],{start:c.start,end:c.end});
+      redrawCaptions();captionStatus.textContent="Restored source timing.";
+    };
+    byId("caption-export").onclick=()=>{
+      const draft={version:1,fps:track.fps,cues:track.cues.map(c=>({
+        start:c.start,end:c.end,text:c.text,...(c.position?{position:c.position}:{})}))};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)+"\n"],{type:"application/json"}));
+      const link=document.createElement("a");
+      link.href=url;link.download="captions-edited.json";link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      captionStatus.textContent="Draft downloaded. Source, sidecars and audio unchanged; recompile in a project copy.";
+    };
+    refreshCaptions();
   }
   // These are already quantized PCM peak bins from the exact mastered score,
   // not transcript confidence, stereo loudness, or inferred voice activity.
@@ -181,9 +243,10 @@
     try {
       // While an image is decoding, coalesce rapid slider events into the newest ask.
       await ready;
-      while (stage.frame!==desired || pendingDraft!==null) {
-        const refresh=pendingDraft!==null;
-        if (refresh) {
+      while (stage.frame!==desired || pendingDraft!==null || captionDirty) {
+        const refresh=pendingDraft!==null || captionDirty;
+        captionDirty=false;
+        if (pendingDraft!==null) {
           stage.plan.props=pendingDraft.props;
           if (pendingDraft.events) stage.plan.events=pendingDraft.events;
           pendingDraft=null;
