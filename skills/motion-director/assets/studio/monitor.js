@@ -83,6 +83,44 @@
     after.onclick=()=>go(selected().end);
     refresh();
   }
+  // These are already quantized PCM peak bins from the exact mastered score,
+  // not transcript confidence, stereo loudness, or inferred voice activity.
+  const peaks=globalThis.MD_PEAKS, wave=byId("waveform"), cueRail=byId("wave-cues");
+  const audioReview=Boolean(score && Array.isArray(peaks) && peaks.length===count);
+  const waveCues=[];
+  if (audioReview) {
+    byId("audio-review").hidden=false;
+    const bins=Math.min(1000,count), bars=[];
+    for(let i=0;i<bins;i++){
+      const lo=Math.floor(i*count/bins), hi=Math.floor((i+1)*count/bins);
+      let peak=0;
+      for(let f=lo;f<hi;f++)peak=Math.max(peak,peaks[f]);
+      const x=(i+.5)*1000/bins, height=48*peak;
+      if(height>0)bars.push("M"+x+" "+(50-height)+"V"+(50+height));
+    }
+    byId("wave-bars").setAttribute("d",bars.join(" "));
+    cueRail.hidden=!track;
+    for(const cue of track?.cues ?? []){
+      const span=document.createElement("span");
+      span.style.left=cue.start/count*100+"%";
+      span.style.width=(cue.end-cue.start)/count*100+"%";
+      cueRail.append(span); waveCues.push({cue,span});
+    }
+    wave.onclick=e=>{
+      if(!e.detail){ range.focus(); return; }
+      const rect=wave.getBoundingClientRect();
+      go(Math.floor((e.clientX-rect.left-wave.clientLeft)/wave.clientWidth*count));
+    };
+    // The decoded local score follows manual paused scrubbing as well as play.
+    score.addEventListener("loadedmetadata",()=>{if(!playing)score.currentTime=desired/stage.fps;});
+  }
+  function syncAudio(frame){
+    if(!audioReview)return;
+    byId("wave-cursor").style.left="calc("+((frame+.5)/count*100)+"% - 1px)";
+    byId("audio-frame").value="F"+frame+" · "+(frame/stage.fps).toFixed(2)+" s · "+
+      (peaks[frame]>0?(20*Math.log10(peaks[frame])).toFixed(1)+" dBFS mono":"zero mono peak");
+    for(const {cue,span} of waveCues)span.classList.toggle("active",cue.start<=frame && frame<cue.end);
+  }
   function syncCaptions(frame) {
     if (!track) return;
     const visible=track.cues.filter(c=>c.start<=frame && frame<c.end);
@@ -94,9 +132,15 @@
   function spanAt(frame) {
     return shots.find(span=>frame<=span.end) ?? shots[shots.length-1];
   }
-  function go(frame) { stop(); show(MD.clamp(frame,0,count-1)); }
+  function go(frame) {
+    stop();
+    const target=MD.clamp(frame,0,count-1);
+    if(score && score.readyState>=1)score.currentTime=target/stage.fps;
+    show(target);
+  }
   function sync(frame) {
     syncCaptions(frame);
+    syncAudio(frame);
     playhead.style.left="calc("+((frame+.5)/count*100)+"% - 1px)";
     const span=spanAt(frame);
     if (active===span.index) return;
@@ -200,15 +244,13 @@
     }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      stop();
-      show(MD.clamp(desired + (e.key === "ArrowRight" ? 1 : -1),0,count-1));
+      go(desired + (e.key === "ArrowRight" ? 1 : -1));
     }
   });
   function jump(){
     const value=new URLSearchParams(location.hash.slice(1)).get("frame");
     const n=Number(value);
-    stop();
-    show(Number.isInteger(n)?MD.clamp(n,0,count-1):0);
+    go(Number.isInteger(n)?n:0);
   }
   window.addEventListener("hashchange",jump);
   window.motion.updatePreviewProps = (props,events) => {
