@@ -156,3 +156,7 @@ Optional `plan.json` **transitions** entries: `{"after":"quotes","out":8,"in":8,
 ### Fit recorded narration to caption cues
 
 Record each authored cue as `cue-1.wav`, `cue-2.wav`, etc. (48 kHz mono PCM16). Run `python3 skills/motion-director/scripts/narration.py project/plan.json --clips recordings --out narration-output`. The entire clip must fit its half-open caption interval; overlong, silent and overlapping inputs fail, rather than truncating words or retiming the edit. Short clips are padded with silence. Copy the generated narration.wav and score.json into a separate project copy, set plan.audio to required, then use studio.py preview. The receipt records frame/sample boundaries and PCM digests, not transcription or intelligibility. Listen before delivery.
+
+### Review the score on the frame clock
+
+A scored Studio preview shows the mastered PCM mono-mix peak envelope and authored caption coverage alongside the shot rail. Click anywhere in the waveform to seek the painted frame and pause/seek the local WAV; use the frame slider or arrow keys for exact keyboard navigation. The current frame reports its mono peak in dBFS, with zero explicitly distinguished from nonzero peaks. Long edits use maximum-bin display aggregation while seeking still uses every frame. This is not stereo loudness measurement, speech detection, or transcription; listen to the output to verify narration. Silent previews do not show a score waveform.

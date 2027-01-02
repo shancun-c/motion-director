@@ -200,10 +200,21 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
 #export-variant {{background:#e85e2b;color:#151515;font-weight:700}}
 #property-status {{display:block;color:#f3ba96;margin-top:12px}}
 @media(max-width:760px){{main:has(#property-editor){{height:auto;min-height:100dvh;grid-template: minmax(200px,38dvh) auto auto auto / minmax(0,1fr)}} #property-editor{{grid-column:1;grid-row:4;border-left:0;border-top:1px solid #424750}}}}
-#marker-label[hidden],#caption-inspector[hidden] {{display:none}}
+#marker-label[hidden],#caption-inspector[hidden],#audio-review[hidden] {{display:none}}
 #caption-inspector {{border-top:1px solid #424750;margin-top:10px;padding-top:8px;color:#e6eaf0;overflow-wrap:anywhere}}
 #caption-now {{white-space:pre-wrap;margin:6px 0}}
 #caption-inspector h2 {{font-size:12px;color:#f3ba96;margin:0 0 6px}}
+#audio-review {{margin-bottom:10px}}
+.audio-heading {{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}}
+.audio-heading h2 {{font-size:12px;color:#9ce6d3;margin:0}}
+#audio-frame {{font:11px monospace;color:#c9d1da}}
+#waveform {{position:relative;display:block;width:100%;height:64px;border:1px solid #475967;background:#121d26;padding:0;touch-action:manipulation;overflow:hidden}}
+#waveform svg {{display:block;width:100%;height:100%;pointer-events:none}}
+#wave-cues {{position:relative;height:14px;background:#28343f;border-radius:2px;margin-top:3px}}
+#wave-cues span {{position:absolute;top:2px;bottom:2px;background:#4a8e99;border-right:1px solid #a7e4d7}}
+#wave-cues span.active {{background:#f4bd8b}}
+#wave-cursor {{position:absolute;inset:0 auto 0 0;width:2px;background:#fff;pointer-events:none}}
+#waveform:focus-visible {{outline-offset:2px}}
 #caption-info {{color:#c9d1da;font:12px monospace}}
 .director-tools button {{font-size:12px}}
 @media(max-width:440px){{nav{{gap:4px 8px;padding:8px}} output{{flex-basis:100%;font-size:11px}} #director{{padding:8px;max-height:48dvh}} .director-tools{{gap:6px}} .director-tools select{{max-width:100%}}}}
@@ -214,6 +225,11 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
   <div class="director-heading"><h1>Director timeline</h1><span id="shot-summary"></span></div>
   <div id="shot-rail" aria-label="Shot track"><span id="playhead" aria-hidden="true"></span></div>
   <div class="rail-labels" aria-hidden="true"><span>F0</span><span>F{count-1} · {count/fps:.2f} s total</span></div>
+  <section id="audio-review" hidden aria-label="Audio review">
+    <div class="audio-heading"><h2>Score waveform · mono-mix peak</h2><output id="audio-frame"></output></div>
+    <button id="waveform" type="button" aria-label="Audio waveform, click to seek; enter to focus frame slider"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="1000" y1="50" y2="50" stroke="#4a6070"/><path id="wave-bars" fill="none" stroke="#8ddbc7" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><span id="wave-cursor" aria-hidden="true"></span></button>
+    <div id="wave-cues" aria-hidden="true" title="Caption timing coverage"></div>
+  </section>
   <p id="shot-expect"></p>
   <div class="director-tools">
     <label>Shot <select id="shot-select"></select></label>
