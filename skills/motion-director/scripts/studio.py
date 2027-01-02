@@ -216,6 +216,11 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
 #wave-cursor {{position:absolute;inset:0 auto 0 0;width:2px;background:#fff;pointer-events:none}}
 #waveform:focus-visible {{outline-offset:2px}}
 #caption-info {{color:#c9d1da;font:12px monospace}}
+#caption-edit-form {{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}}
+#caption-edit-form label {{display:grid;gap:4px;flex:0 1 130px;min-width:96px}}
+#caption-edit-form input {{width:100%;color:inherit;background:#15191e;border:1px solid #56616d;padding:8px;border-radius:4px}}
+#caption-edit-status {{display:block;color:#9ce6d3;margin-top:6px}}
+#caption-export {{background:#e85e2b;color:#151515;font-weight:700}}
 .director-tools button {{font-size:12px}}
 @media(max-width:440px){{nav{{gap:4px 8px;padding:8px}} output{{flex-basis:100%;font-size:11px}} #director{{padding:8px;max-height:48dvh}} .director-tools{{gap:6px}} .director-tools select{{max-width:100%}}}}
 </style></head><body>
@@ -247,6 +252,14 @@ main:has(#property-editor) {{grid-template-columns:minmax(0,1fr) minmax(250px,32
       <button id="caption-last" type="button">Last visible frame</button>
       <button id="caption-after" type="button">First frame after cue</button>
     </div>
+    <form id="caption-edit-form" novalidate aria-label="Edit caption timing">
+      <label>Start frame <input type="number" id="caption-start" min="0" step="1" required></label>
+      <label>End frame (exclusive) <input type="number" id="caption-end" min="1" step="1" required></label>
+      <button type="submit">Apply timing</button>
+      <button id="caption-reset" type="button">Reset all timing</button>
+      <button id="caption-export" type="button">Download caption draft</button>
+    </form>
+    <p id="caption-edit-status" role="status" aria-live="polite">Edits are local; audio and source files stay unchanged.</p>
   </section>
 </section>
 {editor}

@@ -170,3 +170,7 @@ python3 skills/motion-director/scripts/narration.py project/plan.json --clips re
 ### 音轨波形与逐帧审阅
 
 Studio 有声预览显示母带 PCM 单声道混合峰值包络、字幕覆盖区间与分镜轨道。点击波形可暂停并定位画面及本地 WAV；键盘移动可使用帧滑块或方向键。当前帧显示单声道混合峰值 dBFS，明确区分零峰值。长片以最大值分桶显示，但定位仍按逐帧进行。此功能并非立体声响度测量、语音识别或转录，旁白仍需实际听审；无声预览不显示波形。
+
+### 非破坏字幕时间轴编辑
+
+在 Studio 字幕审阅面板选择字幕，输入包含起始帧和不包含的结束帧，点击 Apply timing 即时更新画面与字幕轨道。需保持起始帧顺序及片长边界；重叠允许并明确计数，不静默消除。Reset all timing 恢复原时间码；Download caption draft 下载保留文字、位置的版本 1 帧制 JSON。将新稿保存到独立项目副本，修改 `plan.captions.file` 并重新运行 Studio 预览或 `captions.py`，生成新字幕及阅读与布局诊断。旁白和 WAV 不会随字幕时间码改变，需重新检查同步。此功能不编辑文字、不覆盖原稿。借鉴 Remotion 字幕编辑与 Motion Canvas 时间事件的交互思路，独立实现。

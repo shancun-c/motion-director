@@ -1,5 +1,7 @@
 """Real browser caption review, including sidecar-only tracks and exact boundaries."""
 import json
+import html
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -36,6 +38,34 @@ try{
  check(id("caption-after").disabled,"no out of edit frame");
  id("caption-last").click();await frame(29);
  check(id("caption-now").textContent.includes("结束"),"last cue");
+ select.value="1";select.dispatchEvent(new Event("change"));await frame(3);
+ const start=id("caption-start"),end=id("caption-end"),form=id("caption-edit-form");
+ const submit=()=>form.dispatchEvent(new Event("submit",{cancelable:true}));
+ start.value="6";end.value="9";submit();
+ await frame(3);
+ for(let i=0;i<80 && id("caption-now").textContent!=="No caption at this frame";i++)
+   await new Promise(resolve=>setTimeout(resolve,10));
+ check(id("caption-now").textContent==="No caption at this frame","same-frame refresh");
+ check((motion.stage.canvas.toDataURL()!==pixels)===Boolean(globalThis.MD_CAPTIONS),"burn-only pixel redraw");
+ id("caption-first").click();await frame(6);
+ check(id("caption-now").textContent.includes("中文"),"edited start");
+ start.value="9";end.value="8";submit();
+ check(id("caption-edit-status").textContent.includes("whole frame"),"invalid range rejected");
+ id("caption-first").click();await frame(6);
+ start.value="12";end.value="16";submit();
+ check(id("caption-edit-status").textContent.includes("whole frame"),"out of order rejected");
+ let captured;
+ const make=URL.createObjectURL;
+ URL.createObjectURL=b=>{captured=b;return make(b)};
+ HTMLAnchorElement.prototype.click=function(){check(this.download==="captions-edited.json","download filename")};
+ id("caption-export").click();
+ const draft=JSON.parse(await captured.text());
+ check(draft.version===1 && draft.fps==="30" && draft.cues[0].start===6 &&
+   draft.cues[0].end===9 && draft.cues[0].text==="中文 & < 1" &&
+   draft.cues[1].position==="top" && !("lines" in draft.cues[0]),"portable draft");
+ document.body.dataset.editedDraft=JSON.stringify(draft);
+ id("caption-reset").click();id("caption-first").click();await frame(3);
+ check(id("caption-now").textContent.includes("中文"),"reset source timing");
  check(document.documentElement.scrollWidth<=window.innerWidth,"narrow layout");
  document.body.dataset.captionTest="passed";
 }catch(e){document.body.dataset.captionTest="failed: "+e.message;}
@@ -56,10 +86,11 @@ class CaptionInspectorTests(unittest.TestCase):
                 (source/"plan.json").write_text(json.dumps(plan),encoding="utf8")
                 (source/"scene.js").write_text('globalThis.drawFrame=s=>s.fill("#102622");',encoding="utf8")
                 (source/"draft.json").write_text(json.dumps({"version":1,"fps":30,"cues":[
-                    {"start":3,"end":8,"text":"中文 & < 1"},{"start":7,"end":15,"text":"重叠"},
+                    {"start":3,"end":8,"text":"中文 & < 1"},{"start":7,"end":15,"text":"重叠","position":"top"},
                     {"start":20,"end":30,"text":"结束"}]},ensure_ascii=False),encoding="utf8")
+                original=(source/"draft.json").read_bytes()
                 out=root/(mode+"-out")
-                cmd=[sys.executable,str(SCRIPT),"preview",str(source),"--out",str(out),"--silent"]
+                cmd=[sys.executable,*["-O"]*sys.flags.optimize,str(SCRIPT),"preview",str(source),"--out",str(out),"--silent"]
                 if mode=="burn":cmd.append("--portrait")
                 subprocess.run(cmd,check=True,capture_output=True)
                 self.assertEqual((out/"cues.js").exists(),mode=="burn")
@@ -70,3 +101,11 @@ class CaptionInspectorTests(unittest.TestCase):
                     capture_output=True,text=True,encoding="utf8",timeout=45)
                 self.assertEqual(run.returncode,0,run.stderr[-2000:])
                 self.assertIn('data-caption-test="passed"',run.stdout,run.stdout[run.stdout.find("<body"):run.stdout.find("<body")+300])
+                self.assertEqual((source/"draft.json").read_bytes(),original)
+                exported=json.loads(html.unescape(re.search(r'data-edited-draft="([^"]*)"',run.stdout).group(1)))
+                (source/"draft.json").write_text(json.dumps(exported),encoding="utf8")
+                compiled=root/(mode+"-edited")
+                edited_cmd=[*cmd]
+                edited_cmd[edited_cmd.index(str(out))]=str(compiled)
+                subprocess.run(edited_cmd,check=True,capture_output=True)
+                self.assertIn('"start": 6', (compiled/"captions.json").read_text(encoding="utf8"))
